@@ -1,0 +1,704 @@
+import { SkillSfxKey } from '../core/skillTypes';
+
+/**
+ * Procedural Web Audio synthesizer for fighting game SFX and upbeat console BGM.
+ * Zero external MP3 dependencies — unlocks gracefully on first user interaction.
+ */
+
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private muted = false;
+  private musicEnabled = true;
+  private musicTimer: number | null = null;
+  private musicStep = 0;
+  private musicPlaying = false;
+  private musicGain: GainNode | null = null;
+
+  unlock(): void {
+    if (!this.ctx) {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = this.muted || !this.musicEnabled ? 0 : 0.11;
+      this.musicGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.musicPlaying && this.musicEnabled && !this.muted && this.musicTimer === null) {
+      this.scheduleMusicLoop();
+    }
+  }
+
+  setMuted(m: boolean): void {
+    this.muted = m;
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setTargetAtTime(m || !this.musicEnabled ? 0 : 0.11, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  setMusicEnabled(enabled: boolean): void {
+    this.musicEnabled = enabled;
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setTargetAtTime(this.muted || !enabled ? 0 : 0.11, this.ctx.currentTime, 0.06);
+    }
+    if (enabled && this.musicPlaying && this.musicTimer === null && this.ctx) {
+      this.scheduleMusicLoop();
+    } else if (!enabled && this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  isMusicEnabled(): boolean {
+    return this.musicEnabled;
+  }
+
+  startMusic(): void {
+    this.musicPlaying = true;
+    if (!this.ctx || !this.musicEnabled) return;
+    if (this.musicTimer === null) {
+      this.scheduleMusicLoop();
+    }
+  }
+
+  stopMusic(): void {
+    this.musicPlaying = false;
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  private scheduleMusicLoop(): void {
+    if (this.musicTimer !== null) return;
+    // Bright heroic console arena loop (D major / B minor upbeat 140 BPM 8th notes)
+    const bassLine = [146.83, 146.83, 110.0, 110.0, 123.47, 123.47, 98.0, 110.0];
+    const leadLine = [
+      587.33, 0, 659.25, 739.99, 880.0, 0, 739.99, 659.25,
+      587.33, 0, 554.37, 493.88, 554.37, 659.25, 587.33, 0,
+      493.88, 0, 587.33, 659.25, 739.99, 0, 880.0, 987.77,
+      880.0, 739.99, 659.25, 587.33, 659.25, 0, 739.99, 0,
+    ];
+    const arpChords = [
+      [293.66, 369.99, 440.0],
+      [220.0, 277.18, 329.63],
+      [246.94, 293.66, 369.99],
+      [196.0, 246.94, 293.66],
+    ];
+
+    const stepMs = 152; // crisp upbeat tempo
+    this.musicTimer = window.setInterval(() => {
+      if (!this.musicPlaying || !this.musicEnabled || this.muted || !this.ctx || !this.musicGain) return;
+      if (this.ctx.state !== 'running') return;
+      const ctx = this.ctx;
+      const out = this.musicGain;
+      const now = ctx.currentTime;
+      const s = this.musicStep % 32;
+
+      // Punchy bass on quarter-note pulses
+      if (s % 4 === 0) {
+        const bFreq = bassLine[Math.floor(s / 4) % bassLine.length];
+        const bOsc = ctx.createOscillator();
+        const bG = ctx.createGain();
+        bOsc.type = 'sawtooth';
+        const bFilt = ctx.createBiquadFilter();
+        bFilt.type = 'lowpass';
+        bFilt.frequency.setValueAtTime(520, now);
+        bOsc.frequency.setValueAtTime(bFreq, now);
+        bG.gain.setValueAtTime(0.45, now);
+        bG.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        bOsc.connect(bFilt).connect(bG).connect(out);
+        bOsc.start(now);
+        bOsc.stop(now + 0.3);
+      }
+
+      // Soft pulsing kick drum
+      if (s % 4 === 0 || s % 8 === 6) {
+        const kOsc = ctx.createOscillator();
+        const kG = ctx.createGain();
+        kOsc.type = 'sine';
+        kOsc.frequency.setValueAtTime(125, now);
+        kOsc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+        kG.gain.setValueAtTime(0.55, now);
+        kG.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        kOsc.connect(kG).connect(out);
+        kOsc.start(now);
+        kOsc.stop(now + 0.12);
+      }
+
+      // Crisp synth arpeggio sparkle
+      const chord = arpChords[Math.floor(s / 8) % arpChords.length];
+      const arpFreq = chord[s % 3] * (s % 2 === 0 ? 1 : 2);
+      const aOsc = ctx.createOscillator();
+      const aG = ctx.createGain();
+      aOsc.type = 'triangle';
+      aOsc.frequency.setValueAtTime(arpFreq, now);
+      aG.gain.setValueAtTime(0.14, now);
+      aG.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      aOsc.connect(aG).connect(out);
+      aOsc.start(now);
+      aOsc.stop(now + 0.14);
+
+      // Heroic lead motif
+      const lFreq = leadLine[s];
+      if (lFreq > 0) {
+        const lOsc = ctx.createOscillator();
+        const lG = ctx.createGain();
+        lOsc.type = 'square';
+        const lFilt = ctx.createBiquadFilter();
+        lFilt.type = 'lowpass';
+        lFilt.frequency.setValueAtTime(1600, now);
+        lOsc.frequency.setValueAtTime(lFreq, now);
+        lG.gain.setValueAtTime(0.18, now);
+        lG.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        lOsc.connect(lFilt).connect(lG).connect(out);
+        lOsc.start(now);
+        lOsc.stop(now + 0.21);
+      }
+
+      this.musicStep++;
+    }, stepMs);
+  }
+
+  private getReady(): AudioContext | null {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return null;
+    return this.ctx;
+  }
+
+  playHit(impact: 'light' | 'medium' | 'heavy' | 'super', blocked: boolean): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (blocked) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.08);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+      return;
+    }
+
+    const strength = impact === 'super' ? 1.0 : impact === 'heavy' ? 0.78 : impact === 'medium' ? 0.52 : 0.34;
+    const dur = impact === 'super' ? 0.32 : impact === 'heavy' ? 0.2 : 0.11;
+
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = impact === 'super' ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(impact === 'super' ? 180 : 150, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + dur);
+    oscGain.gain.setValueAtTime(0.32 * strength, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(oscGain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(impact === 'light' ? 2200 : 1100, now);
+    filter.Q.value = 0.9;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.28 * strength, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+  }
+
+  playJump(doubleJump: boolean): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(doubleJump ? 290 : 190, now);
+    osc.frequency.exponentialRampToValueAtTime(doubleJump ? 620 : 410, now + 0.11);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  playDash(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.12;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(900, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+  }
+
+  playProjectile(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  playItem(pickup: boolean): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = pickup ? [587.33, 880] : [523.25, 659.25, 1046.5];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.045;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  }
+
+  playExplosion(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.48;
+    // Deep boom
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(24, now + dur);
+    oGain.gain.setValueAtTime(0.36, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(oGain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+    // Noise roar
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.32, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+  }
+
+  playSuper(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = [293.66, 440, 587.33, 880];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(2400, now);
+      const t = now + idx * 0.04;
+      osc.frequency.setValueAtTime(f * 0.8, t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.14);
+      gain.gain.setValueAtTime(0.13, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(filt).connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.48);
+    });
+  }
+
+  playClash(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const freq of [980, 1480]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.14);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+  }
+
+  playKO(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(120, now + 0.65);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.7);
+  }
+
+  playBell(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const [f, v] of [[523.25, 0.12], [783.99, 0.08], [1046.5, 0.06]]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      gain.gain.setValueAtTime(v, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.56);
+    }
+  }
+
+  playClick(): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  playSkillSfx(sfxKey: SkillSfxKey): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const noiseBurst = (dur: number, freq: number, q: number, vol: number, type: BiquadFilterType = 'bandpass') => {
+      const size = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, size, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < size; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 1.8);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = type;
+      filt.frequency.setValueAtTime(freq, now);
+      filt.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filt).connect(g).connect(ctx.destination);
+      src.start(now);
+    };
+
+    const chirp = (fStart: number, fEnd: number, dur: number, vol: number, type: OscillatorType = 'sawtooth', delay = 0) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      const t = now + delay;
+      osc.frequency.setValueAtTime(fStart, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, fEnd), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    };
+
+    switch (sfxKey) {
+      case 'electric_zap':
+        chirp(1480, 320, 0.14, 0.16, 'sawtooth');
+        chirp(2200, 620, 0.1, 0.08, 'square', 0.02);
+        noiseBurst(0.11, 3200, 1.8, 0.14, 'highpass');
+        break;
+      case 'electric_dash':
+        chirp(880, 2100, 0.14, 0.13, 'sawtooth');
+        noiseBurst(0.18, 2800, 1.2, 0.16, 'bandpass');
+        break;
+      case 'electric_boom':
+        chirp(280, 48, 0.34, 0.24, 'sawtooth');
+        chirp(1800, 240, 0.22, 0.12, 'square');
+        noiseBurst(0.32, 1600, 0.9, 0.24, 'bandpass');
+        break;
+      case 'electric_pillar':
+        chirp(1600, 110, 0.4, 0.22, 'sawtooth');
+        chirp(120, 40, 0.46, 0.25, 'sine');
+        noiseBurst(0.42, 2400, 1.1, 0.22, 'bandpass');
+        break;
+      case 'electric_whip':
+        chirp(920, 2400, 0.12, 0.14, 'square');
+        chirp(2400, 480, 0.16, 0.14, 'sawtooth', 0.07);
+        noiseBurst(0.2, 3400, 1.5, 0.14, 'highpass');
+        break;
+      case 'electric_upper':
+        chirp(360, 2250, 0.28, 0.18, 'sawtooth');
+        chirp(540, 1800, 0.24, 0.1, 'triangle', 0.04);
+        noiseBurst(0.22, 2600, 1.4, 0.15, 'bandpass');
+        break;
+      case 'electric_tornado':
+        for (let i = 0; i < 4; i++) {
+          chirp(420 + i * 260, 1200 + i * 180, 0.14, 0.1, 'sawtooth', i * 0.07);
+        }
+        noiseBurst(0.42, 1800, 2.2, 0.2, 'bandpass');
+        break;
+      case 'electric_cross':
+        chirp(1800, 520, 0.14, 0.18, 'square');
+        chirp(2200, 380, 0.16, 0.18, 'sawtooth', 0.12);
+        chirp(260, 42, 0.36, 0.25, 'sawtooth', 0.24);
+        noiseBurst(0.38, 2200, 1.0, 0.2, 'bandpass');
+        break;
+      case 'electric_super':
+        chirp(220, 880, 0.22, 0.16, 'sawtooth');
+        chirp(880, 1760, 0.22, 0.16, 'square', 0.14);
+        chirp(260, 34, 0.56, 0.3, 'sawtooth', 0.24);
+        noiseBurst(0.55, 1900, 0.85, 0.28, 'bandpass');
+        break;
+      case 'electric_rain':
+        for (let i = 0; i < 4; i++) {
+          chirp(1950 - i * 140, 280, 0.16, 0.12, 'sawtooth', i * 0.085);
+        }
+        noiseBurst(0.4, 3000, 1.3, 0.16, 'highpass');
+        break;
+      case 'electric_static_hop':
+        // Cheek-rub rapid tiny static crackles
+        chirp(2200, 2850, 0.06, 0.06, 'square', 0.0);
+        chirp(2550, 3200, 0.06, 0.07, 'square', 0.065);
+        noiseBurst(0.14, 3800, 2.2, 0.11, 'highpass');
+        // Playful elastic boing-flick launch right at release (~0.18s)
+        chirp(360, 1180, 0.14, 0.16, 'sine', 0.16);
+        chirp(1180, 620, 0.11, 0.1, 'triangle', 0.21);
+        break;
+      case 'electric_zigzag':
+        // 3 sharp ascending Z-refraction blink snaps
+        chirp(1200, 2600, 0.055, 0.13, 'square', 0.0);
+        chirp(1650, 3200, 0.055, 0.14, 'square', 0.085);
+        chirp(2100, 3900, 0.065, 0.15, 'sawtooth', 0.17);
+        noiseBurst(0.22, 4200, 2.4, 0.12, 'highpass');
+        break;
+      case 'electric_repel':
+        // Bristling hair-raise hum -> explosive hedgehog quill pop
+        chirp(340, 1120, 0.18, 0.11, 'triangle', 0.0);
+        chirp(2400, 190, 0.24, 0.2, 'sawtooth', 0.18);
+        chirp(140, 46, 0.26, 0.22, 'sine', 0.18);
+        noiseBurst(0.26, 2600, 1.5, 0.19, 'bandpass');
+        break;
+      case 'electric_merge':
+        // Negative needle ping -> dipole magnetic zip -> snap merge discharge
+        chirp(1980, 1460, 0.08, 0.11, 'sine', 0.0);
+        chirp(260, 2400, 0.16, 0.14, 'triangle', 0.14);
+        chirp(1800, 92, 0.22, 0.22, 'sawtooth', 0.28);
+        noiseBurst(0.18, 3400, 1.9, 0.16, 'highpass');
+        break;
+      case 'electric_capacitor':
+        // Twin springy metallic copper capacitor boings + induction arc snap
+        chirp(480, 1240, 0.11, 0.15, 'triangle', 0.0);
+        chirp(640, 1680, 0.12, 0.15, 'triangle', 0.14);
+        chirp(2350, 940, 0.12, 0.1, 'square', 0.24);
+        noiseBurst(0.16, 2900, 1.7, 0.12, 'bandpass');
+        break;
+      case 'electric_ironwhip':
+        // Metallic steel ring clang + low floor scrape hiss
+        chirp(860, 420, 0.14, 0.14, 'triangle', 0.0);
+        chirp(2920, 1640, 0.26, 0.08, 'sine', 0.04);
+        chirp(360, 140, 0.2, 0.18, 'sawtooth', 0.1);
+        noiseBurst(0.32, 2200, 2.6, 0.18, 'bandpass');
+        break;
+      case 'electric_lorentz':
+        // 3 sequential copper coil launch pings accelerating skyward
+        chirp(380, 920, 0.1, 0.12, 'sine', 0.0);
+        chirp(580, 1480, 0.11, 0.14, 'sine', 0.08);
+        chirp(860, 2450, 0.18, 0.16, 'triangle', 0.16);
+        noiseBurst(0.26, 2400, 1.8, 0.14, 'bandpass');
+        break;
+      case 'electric_ballslam':
+        // Swirling sub-buzz hum -> heavy drop thud -> crackling skitter pops
+        chirp(180, 120, 0.24, 0.15, 'sawtooth', 0.0);
+        chirp(150, 38, 0.26, 0.28, 'sine', 0.24);
+        chirp(1800, 620, 0.09, 0.09, 'square', 0.36);
+        chirp(2100, 740, 0.08, 0.08, 'square', 0.48);
+        noiseBurst(0.28, 1200, 0.9, 0.2, 'lowpass');
+        break;
+      case 'electric_faraday':
+        // 4 metallic brass stake clinks -> rising cage hum -> crisp implosion pinch
+        [0, 0.055, 0.11, 0.165].forEach((d, i) => chirp(1320 + i * 160, 660 + i * 90, 0.09, 0.09, 'triangle', d));
+        chirp(160, 640, 0.34, 0.14, 'sawtooth', 0.2);
+        chirp(1900, 56, 0.32, 0.26, 'sawtooth', 0.56);
+        noiseBurst(0.32, 2600, 1.2, 0.2, 'bandpass');
+        break;
+      case 'electric_railgun':
+        // Capacitor whine up -> deafening supersonic Mach crack!
+        chirp(220, 1980, 0.26, 0.15, 'sine', 0.0);
+        chirp(440, 3960, 0.26, 0.08, 'triangle', 0.0);
+        chirp(1480, 48, 0.28, 0.3, 'sawtooth', 0.26);
+        noiseBurst(0.36, 3600, 0.85, 0.28, 'highpass');
+        break;
+      case 'electric_aurora':
+        // Ethereal shimmering plasma ribbon chord sweep + soft ionized sparkle
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => chirp(f, f * 1.12, 0.55, 0.08, 'sine', i * 0.05));
+        chirp(1318.5, 987.77, 0.45, 0.06, 'triangle', 0.18);
+        noiseBurst(0.55, 2100, 2.8, 0.1, 'bandpass');
+        break;
+      case 'electric_storm':
+        // Deep cumulonimbus rumble + 3 staggered sharp thunder cracks
+        chirp(96, 42, 0.65, 0.18, 'sawtooth', 0.0);
+        [0.18, 0.36, 0.54].forEach((d, i) => {
+          chirp(2150 - i * 180, 120, 0.16, 0.18, 'sawtooth', d);
+        });
+        noiseBurst(0.68, 950, 0.75, 0.22, 'lowpass');
+        break;
+      case 'electric_scope':
+        // Twin detuned oscilloscope FM sweep locking into harmonic resonance burst
+        chirp(320, 1680, 0.42, 0.12, 'sine', 0.0);
+        chirp(960, 310, 0.42, 0.12, 'triangle', 0.0);
+        chirp(2200, 62, 0.26, 0.26, 'square', 0.44);
+        noiseBurst(0.24, 3100, 1.4, 0.2, 'bandpass');
+        break;
+      case 'electric_emp':
+        // Dramatic vacuum blackout drop-down -> titanic bass EMP shock boom
+        chirp(880, 58, 0.36, 0.2, 'sine', 0.0);
+        chirp(180, 24, 0.62, 0.34, 'sawtooth', 0.38);
+        chirp(2600, 140, 0.34, 0.14, 'square', 0.38);
+        noiseBurst(0.54, 1400, 0.7, 0.28, 'lowpass');
+        break;
+      case 'cloud_puff':
+        noiseBurst(0.24, 720, 0.8, 0.18, 'lowpass');
+        chirp(480, 260, 0.14, 0.09, 'sine');
+        break;
+      case 'cloud_swirl':
+        noiseBurst(0.32, 1100, 1.4, 0.18, 'bandpass');
+        chirp(360, 740, 0.26, 0.1, 'triangle');
+        break;
+      case 'sweet_chime':
+        [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => chirp(f, f * 1.03, 0.22, 0.1, 'triangle', idx * 0.045));
+        break;
+      case 'web_thwip':
+        noiseBurst(0.09, 3400, 2.5, 0.2, 'bandpass');
+        chirp(1200, 420, 0.08, 0.11, 'triangle');
+        break;
+      case 'web_swing':
+        noiseBurst(0.24, 1500, 1.4, 0.16, 'bandpass');
+        chirp(520, 980, 0.2, 0.09, 'sine');
+        break;
+      case 'web_net':
+        noiseBurst(0.18, 2200, 1.1, 0.18, 'highpass');
+        chirp(840, 240, 0.16, 0.12, 'sawtooth');
+        break;
+      case 'pit_toss':
+        chirp(240, 110, 0.18, 0.16, 'sine');
+        noiseBurst(0.14, 620, 1.2, 0.14, 'lowpass');
+        break;
+      case 'avo_crash':
+        chirp(180, 52, 0.3, 0.24, 'sawtooth');
+        noiseBurst(0.28, 700, 0.9, 0.22, 'lowpass');
+        break;
+      case 'avo_counter':
+        chirp(140, 380, 0.18, 0.18, 'triangle');
+        chirp(320, 48, 0.34, 0.26, 'sawtooth', 0.16);
+        break;
+    }
+  }
+
+  /** Playful elastic electric boing-zap synchronized to each Static Hop ground bounce! */
+  playStaticBounce(bounceIndex: number): void {
+    const ctx = this.getReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const lift = Math.pow(1.18, Math.min(4, bounceIndex));
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(270 * lift, now);
+    osc.frequency.exponentialRampToValueAtTime(640 * lift, now + 0.09);
+    g.gain.setValueAtTime(0.15, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+
+    const zOsc = ctx.createOscillator();
+    const zG = ctx.createGain();
+    zOsc.type = 'sawtooth';
+    zOsc.frequency.setValueAtTime(1600 * lift, now);
+    zOsc.frequency.exponentialRampToValueAtTime(720 * lift, now + 0.065);
+    zG.gain.setValueAtTime(0.055, now);
+    zG.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    zOsc.connect(zG).connect(ctx.destination);
+    zOsc.start(now);
+    zOsc.stop(now + 0.08);
+  }
+
+  dispose(): void {
+    this.stopMusic();
+    if (this.ctx) {
+      this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
+  }
+}

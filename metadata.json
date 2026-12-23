@@ -1,0 +1,6 @@
+{
+  "name": "裂界對決 Rift Clash",
+  "description": "可擴充架構的 2.5D 格鬥與亂鬥遊戲引擎，支援 Smash 擊飛與 KOF 血條兩種模式，內建決定性 60Hz 模擬核心、角色註冊表與連線介面。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
