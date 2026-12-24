@@ -198,9 +198,9 @@ export default function OnlineLobby({
   const allReady = players.length >= 2 && players.every((p) => !p.online || p.ready || p.slot === mySlot);
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm border-[4px] border-black bg-[#141824] p-5 text-white shadow-[8px_8px_0_#000]">
-        <div className="mb-1 text-2xl font-black italic">線上對戰</div>
+    <div className="screen-in absolute inset-0 z-40 flex items-center justify-center bg-[#050d1f]/70 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="w-full max-w-sm border border-white/15 rounded-[28px] bg-[#0f1c38] p-6 text-white shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
+        <div className="mb-1 text-2xl font-black">線上對戰</div>
         <p className="mb-4 text-xs text-zinc-300">{status}</p>
         {code && (
           <div className="mb-4 bg-yellow-300 py-2 text-center text-3xl font-black tracking-[0.3em] text-black">
@@ -228,8 +228,8 @@ export default function OnlineLobby({
                 <button
                   key={c.id}
                   onClick={() => pickCharacter(c.id)}
-                  className={`border-[3px] border-black py-2 text-xs font-black shadow-[3px_3px_0_#000] ${
-                    characterId === c.id ? 'bg-yellow-300 text-black' : 'bg-zinc-700 text-white'
+                  className={`border border-white/15 rounded-2xl py-2 text-xs font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)] ${
+                    characterId === c.id ? 'bg-yellow-300 text-black' : 'bg-[#17294d] text-white'
                   }`}
                 >
                   {c.name}
@@ -242,8 +242,8 @@ export default function OnlineLobby({
                   <button
                     key={st.id}
                     onClick={() => transportRef.current?.hostUpdateMeta({ stageId: st.id })}
-                    className={`border-[3px] border-black py-2 text-xs font-black shadow-[3px_3px_0_#000] ${
-                      meta.stageId === st.id ? 'bg-[#2081f5] text-white' : 'bg-zinc-700 text-white'
+                    className={`border border-white/15 rounded-2xl py-2 text-xs font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)] ${
+                      meta.stageId === st.id ? 'bg-[#2081f5] text-white' : 'bg-[#17294d] text-white'
                     }`}
                   >
                     {st.name}
@@ -258,7 +258,7 @@ export default function OnlineLobby({
             )}
             <button
               onClick={toggleReady}
-              className={`mb-2 w-full border-[3px] border-black py-3 font-black shadow-[4px_4px_0_#000] ${
+              className={`mb-2 w-full border border-white/15 rounded-2xl py-3 font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)] ${
                 ready ? 'bg-zinc-600 text-white' : 'bg-emerald-500 text-white'
               }`}
             >
@@ -268,7 +268,7 @@ export default function OnlineLobby({
               <button
                 onClick={hostStart}
                 disabled={onlineCount < 2}
-                className="mb-2 w-full border-[3px] border-black bg-[#e6232f] py-3 font-black shadow-[4px_4px_0_#000] disabled:opacity-40"
+                className="mb-2 w-full border border-white/15 rounded-2xl bg-[#1689ff] py-3 font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)] disabled:opacity-40"
               >
                 {onlineCount < 2 ? '等待玩家加入…' : allReady ? '開始對戰！' : '開始對戰（有人未準備）'}
               </button>
@@ -278,7 +278,7 @@ export default function OnlineLobby({
           <>
             <button
               onClick={() => void setup(true)}
-              className="mb-2 w-full border-[3px] border-black bg-[#e6232f] py-3 font-black shadow-[4px_4px_0_#000]"
+              className="mb-2 w-full border border-white/15 rounded-2xl bg-[#1689ff] py-3 font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               建立房間
             </button>
@@ -288,11 +288,11 @@ export default function OnlineLobby({
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder="輸入 6 碼房間代碼"
                 maxLength={6}
-                className="min-w-0 flex-1 border-[3px] border-black bg-white px-3 py-2 font-black tracking-widest text-black"
+                className="min-w-0 flex-1 border border-white/15 rounded-2xl bg-white px-3 py-2 font-black tracking-widest text-black"
               />
               <button
                 onClick={() => void setup(false)}
-                className="border-[3px] border-black bg-[#2081f5] px-4 py-2 font-black shadow-[4px_4px_0_#000]"
+                className="border border-white/15 rounded-2xl bg-[#2081f5] px-4 py-2 font-black shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
               >
                 加入
               </button>

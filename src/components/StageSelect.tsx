@@ -32,7 +32,7 @@ export function StageSelect({
   };
 
   return (
-    <div className="pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto bg-[#0f172a]/70">
+    <div className="screen-in pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto bg-[#081426]/80 backdrop-blur-sm">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -41,20 +41,17 @@ export function StageSelect({
               onClickSound();
               onBack();
             }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#e6232f] hover:bg-[#c81d28] text-white font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-1.5 px-4 py-2 bg-[#1689ff] hover:bg-[#c81d28] text-white font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
-            <ArrowLeft className="w-4 h-4" strokeWidth={3} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>返回選角</span>
+            <ArrowLeft className="w-4 h-4" strokeWidth={3} />
+            <span>返回選角</span>
           </button>
 
           <div
-            className="px-6 py-1.5 bg-yellow-300 border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="px-6 py-1.5 bg-yellow-300 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
             <h2
               className="text-lg sm:text-2xl font-black tracking-wider text-black"
-              style={{ transform: 'skewX(10deg)' }}
             >
               選擇舞台與規則
             </h2>
@@ -66,7 +63,7 @@ export function StageSelect({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 my-4 flex-1 items-center max-w-6xl mx-auto w-full">
         {/* Stage Showcase & Thumbnails */}
         <div className="lg:col-span-7 flex flex-col gap-3">
-          <div className="relative aspect-[16/9] w-full overflow-hidden border-[4px] border-black shadow-[8px_8px_0_#000] bg-zinc-900">
+          <div className="relative aspect-[16/9] w-full overflow-hidden border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] bg-[#0a1730]">
             {stage.previewUrl && (
               <img
                 src={stage.previewUrl}
@@ -80,7 +77,7 @@ export function StageSelect({
                 {stage.themeLabel}
               </div>
               <div className="flex items-baseline gap-3">
-                <h3 className="text-3xl sm:text-4xl font-black text-white drop-shadow-[2px_3px_0_#000]">
+                <h3 className="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                   {stage.name}
                 </h3>
                 <span className="text-xs sm:text-sm font-black tracking-widest text-zinc-200">
@@ -106,8 +103,8 @@ export function StageSelect({
                   }}
                   className={`relative aspect-[16/9] overflow-hidden border-[3px] transition-transform hover:scale-[1.03] ${
                     selected
-                      ? 'border-yellow-300 shadow-[0_0_0_2px_#000,5px_5px_0_#000]'
-                      : 'border-black shadow-[3px_3px_0_#000]'
+                      ? 'border-yellow-300 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
+                      : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
                   }`}
                 >
                   {st.previewUrl && (
@@ -124,7 +121,7 @@ export function StageSelect({
                     </div>
                   </div>
                   {selected && (
-                    <span className="absolute top-1 right-1 px-1.5 py-0.5 bg-yellow-300 text-black text-[9px] font-black border border-black">
+                    <span className="absolute top-1 right-1 px-1.5 py-0.5 bg-yellow-300 text-black text-[9px] font-black border border-white/15">
                       已選
                     </span>
                   )}
@@ -135,7 +132,7 @@ export function StageSelect({
         </div>
 
         {/* Rules Panel */}
-        <div className="lg:col-span-5 bg-[#141824] border-[4px] border-black shadow-[8px_8px_0_#000] p-5 text-white flex flex-col gap-5">
+        <div className="lg:col-span-5 bg-[#0f1c38] border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] p-5 text-white flex flex-col gap-5">
           <div>
             <div className="text-xs font-black tracking-[0.2em] text-yellow-300 mb-2 flex items-center gap-1.5">
               <Trophy className="w-4 h-4" /> 對戰模式
@@ -151,10 +148,10 @@ export function StageSelect({
                 <button
                   key={id}
                   onClick={() => setMode(id)}
-                  className={`py-2.5 flex flex-col items-center gap-1 border-[3px] border-black font-black text-xs shadow-[3px_3px_0_#000] ${
+                  className={`py-2.5 flex flex-col items-center gap-1 border border-white/15 rounded-2xl font-black text-xs shadow-[0_10px_24px_rgba(2,6,24,0.45)] ${
                     config.mode === id
                       ? 'bg-[#2081f5] text-white'
-                      : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
+                      : 'bg-[#0f1c38] text-zinc-200 hover:bg-[#17294d]'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -179,10 +176,10 @@ export function StageSelect({
                       onClickSound();
                       onChange({ ...config, stocks: n });
                     }}
-                    className={`py-1.5 font-black text-sm border-2 border-black ${
+                    className={`py-1.5 font-black text-sm border border-white/15 rounded-full ${
                       config.stocks === n
                         ? 'bg-yellow-300 text-black'
-                        : 'bg-zinc-800 text-white hover:bg-zinc-700'
+                        : 'bg-[#0f1c38] text-white hover:bg-[#17294d]'
                     }`}
                   >
                     {n}
@@ -206,10 +203,10 @@ export function StageSelect({
                     onClickSound();
                     onChange({ ...config, timerMinutes: m });
                   }}
-                  className={`py-1.5 font-black text-sm border-2 border-black ${
+                  className={`py-1.5 font-black text-sm border border-white/15 rounded-full ${
                     config.timerMinutes === m
                       ? 'bg-yellow-300 text-black'
-                      : 'bg-zinc-800 text-white hover:bg-zinc-700'
+                      : 'bg-[#0f1c38] text-white hover:bg-[#17294d]'
                   }`}
                 >
                   {m} 分
@@ -231,10 +228,10 @@ export function StageSelect({
                     onClickSound();
                     onChange({ ...config, itemFrequency: opt.id });
                   }}
-                  className={`py-1.5 font-black text-xs border-2 border-black ${
+                  className={`py-1.5 font-black text-xs border border-white/15 rounded-full ${
                     config.itemFrequency === opt.id
                       ? 'bg-[#22c55e] text-black'
-                      : 'bg-zinc-800 text-white hover:bg-zinc-700'
+                      : 'bg-[#0f1c38] text-white hover:bg-[#17294d]'
                   }`}
                 >
                   {opt.label}
@@ -249,11 +246,10 @@ export function StageSelect({
               onClickSound();
               onStartMatch();
             }}
-            className="mt-1 w-full py-4 flex items-center justify-center gap-2.5 bg-[#e6232f] hover:bg-[#ff2f3d] text-yellow-300 font-black text-2xl italic tracking-wider border-[4px] border-black shadow-[6px_6px_0_#000] active:translate-x-[3px] active:translate-y-[3px]"
-            style={{ transform: 'skewX(-6deg)' }}
+            className="mt-1 w-full py-4 flex items-center justify-center gap-2.5 bg-[#1689ff] hover:bg-[#3aa0ff] text-yellow-300 font-black text-2xl tracking-wider border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] active:translate-x-[3px] active:translate-y-[3px]"
           >
-            <Play className="w-6 h-6 fill-yellow-300" style={{ transform: 'skewX(6deg)' }} />
-            <span style={{ transform: 'skewX(6deg)' }}>開戰!</span>
+            <Play className="w-6 h-6 fill-yellow-300" />
+            <span>開戰!</span>
           </button>
         </div>
       </div>

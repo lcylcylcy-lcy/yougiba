@@ -62,22 +62,22 @@ export function DevDrawer({
   };
 
   return (
-    <div className="pointer-events-auto fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#111827] text-white border-l-[4px] border-black shadow-[-8px_0_0_rgba(0,0,0,0.65)] flex flex-col">
+    <div className="pointer-events-auto fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#111827] text-white border-l-[4px] border-white/15 shadow-[-8px_0_0_rgba(0,0,0,0.65)] flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-[#e6232f] border-b-[3px] border-black">
+      <div className="flex items-center justify-between px-4 py-3 bg-[#1689ff] border-white/10 border-white/15">
         <div className="font-black text-base tracking-wider text-yellow-300">
           開發者工具 & 操作指南
         </div>
         <button
           onClick={onClose}
-          className="w-8 h-8 flex items-center justify-center bg-black text-white border-2 border-white hover:bg-zinc-800"
+          className="w-8 h-8 flex items-center justify-center bg-black text-white border-2 border-white hover:bg-[#0f1c38]"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 border-b-[3px] border-black bg-[#1f2937] text-xs font-black">
+      <div className="grid grid-cols-3 border-white/10 border-white/15 bg-[#1f2937] text-xs font-black">
         {(
           [
             { id: 'debug', label: '偵錯/按鍵', icon: Eye },
@@ -88,8 +88,8 @@ export function DevDrawer({
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`py-2.5 flex items-center justify-center gap-1.5 border-r border-black last:border-r-0 ${
-              tab === id ? 'bg-yellow-300 text-black' : 'text-zinc-200 hover:bg-zinc-700'
+            className={`py-2.5 flex items-center justify-center gap-1.5 border-r border-white/15 last:border-r-0 ${
+              tab === id ? 'bg-yellow-300 text-black' : 'text-zinc-200 hover:bg-[#17294d]'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -121,7 +121,7 @@ export function DevDrawer({
               />
               <button
                 onClick={onResetPositions}
-                className="w-full py-2 flex items-center justify-center gap-2 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black text-xs border-2 border-black shadow-[3px_3px_0_#000]"
+                className="w-full py-2 flex items-center justify-center gap-2 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black text-xs border border-white/15 rounded-full shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> 重置角色位置與傷害
               </button>
@@ -159,7 +159,7 @@ export function DevDrawer({
             />
             {status && (
               <div
-                className={`p-2 text-xs font-bold border-2 border-black ${
+                className={`p-2 text-xs font-bold border border-white/15 rounded-full ${
                   status.ok ? 'bg-emerald-500 text-black' : 'bg-red-500 text-white'
                 }`}
               >
@@ -168,7 +168,7 @@ export function DevDrawer({
             )}
             <button
               onClick={handleRegister}
-              className="w-full py-2.5 flex items-center justify-center gap-2 bg-yellow-300 hover:bg-yellow-200 text-black font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000]"
+              className="w-full py-2.5 flex items-center justify-center gap-2 bg-yellow-300 hover:bg-yellow-200 text-black font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               <Check className="w-4 h-4" strokeWidth={3} /> 驗證並註冊角色
             </button>
@@ -216,14 +216,14 @@ function ToggleRow({
   return (
     <button
       onClick={onClick}
-      className="w-full px-3 py-2 flex items-center justify-between bg-[#1f2937] hover:bg-[#374151] border-2 border-black text-xs font-bold"
+      className="w-full px-3 py-2 flex items-center justify-between bg-[#1f2937] hover:bg-[#374151] border border-white/15 rounded-full text-xs font-bold"
     >
       <span className="flex items-center gap-2 text-left">
         {Icon && <Icon className="w-3.5 h-3.5 text-yellow-300" />}
         {label}
       </span>
       <span
-        className={`px-2 py-0.5 text-[10px] font-black border border-black ${
+        className={`px-2 py-0.5 text-[10px] font-black border border-white/15 ${
           on ? 'bg-[#22c55e] text-black' : 'bg-zinc-600 text-zinc-200'
         }`}
       >

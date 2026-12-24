@@ -71,7 +71,7 @@ export function CharacterSelect({
   };
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
+    <div className="screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
       {/* Top Console Header */}
       <div className="pointer-events-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -80,20 +80,17 @@ export function CharacterSelect({
               onClickSound();
               onBack();
             }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#e6232f] hover:bg-[#c81d28] text-white font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000] active:translate-x-[2px] active:translate-y-[2px]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-1.5 px-4 py-2 bg-[#1689ff] hover:bg-[#c81d28] text-white font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] active:translate-x-[2px] active:translate-y-[2px]"
           >
-            <ArrowLeft className="w-4 h-4" strokeWidth={3} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>返回</span>
+            <ArrowLeft className="w-4 h-4" strokeWidth={3} />
+            <span>返回</span>
           </button>
 
           <div
-            className="px-6 py-1.5 bg-yellow-300 border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="px-6 py-1.5 bg-yellow-300 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
             <h2
               className="text-lg sm:text-2xl font-black tracking-wider text-black"
-              style={{ transform: 'skewX(10deg)' }}
             >
               選擇鬥士
             </h2>
@@ -115,14 +112,13 @@ export function CharacterSelect({
                 onClickSound();
                 onChange({ ...config, mode: m.id });
               }}
-              className={`px-3.5 py-1.5 text-xs font-black border-[3px] border-black shadow-[3px_3px_0_#000] transition-colors ${
+              className={`px-3.5 py-1.5 text-xs font-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] transition-colors ${
                 config.mode === m.id
                   ? 'bg-[#2081f5] text-white'
                   : 'bg-white text-black hover:bg-zinc-100'
               }`}
-              style={{ transform: 'skewX(-10deg)' }}
             >
-              <span className="inline-block" style={{ transform: 'skewX(10deg)' }}>
+              <span className="inline-block">
                 {m.label}
               </span>
             </button>
@@ -135,11 +131,10 @@ export function CharacterSelect({
             onClickSound();
             onNext();
           }}
-          className="flex items-center gap-1.5 px-5 py-2 bg-[#facc15] hover:bg-[#fde047] text-black font-black text-sm sm:text-base border-[3px] border-black shadow-[4px_4px_0_#000] active:translate-x-[2px] active:translate-y-[2px]"
-          style={{ transform: 'skewX(-10deg)' }}
+          className="flex items-center gap-1.5 px-5 py-2 bg-[#facc15] hover:bg-[#fde047] text-black font-black text-sm sm:text-base border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] active:translate-x-[2px] active:translate-y-[2px]"
         >
-          <span style={{ transform: 'skewX(10deg)' }}>選擇地圖 ({activeCount}人)</span>
-          <ChevronRight className="w-5 h-5" strokeWidth={3} style={{ transform: 'skewX(10deg)' }} />
+          <span>選擇地圖 ({activeCount}人)</span>
+          <ChevronRight className="w-5 h-5" strokeWidth={3} />
         </button>
       </div>
 
@@ -147,10 +142,10 @@ export function CharacterSelect({
       <div className="flex-1 flex items-center justify-between gap-4 my-3 min-h-0">
         {/* Left: Compact Smash Portrait Wall */}
         <div className="pointer-events-auto w-[236px] sm:w-[276px] flex flex-col gap-2">
-          <div className="text-[11px] font-black tracking-widest text-white bg-black/75 px-3 py-1 border-2 border-black inline-block self-start">
+          <div className="text-[11px] font-black tracking-widest text-white bg-black/75 px-3 py-1 border border-white/15 rounded-full inline-block self-start">
             ROSTER・目前編輯 {PLAYER_COLORS[activeSlot].label}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 p-2.5 bg-[#121622]/90 border-[3px] border-black shadow-[6px_6px_0_#000]">
+          <div className="grid grid-cols-2 gap-2.5 p-2.5 bg-[#121622]/90 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
             {roster.map((c) => {
               const pucks = config.slots.filter(
                 (s) => s.controller !== 'off' && s.characterId === c.id
@@ -163,14 +158,14 @@ export function CharacterSelect({
                   onMouseEnter={() => onFocusCharacter(c.id)}
                   className={`relative aspect-square overflow-hidden border-[3px] transition-transform hover:scale-[1.04] ${
                     isFocused
-                      ? 'border-yellow-300 shadow-[0_0_0_2px_#000,4px_4px_0_#000]'
-                      : 'border-black shadow-[3px_3px_0_#000]'
+                      ? 'border-yellow-300 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
+                      : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
                   }`}
                   style={{ backgroundColor: c.seriesColor }}
                 >
                   <FighterPortrait characterId={c.id} className="w-full h-full" />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 pb-1 pt-4 flex items-baseline justify-between">
-                    <span className="text-sm font-black text-white drop-shadow-[1px_1px_0_#000]">
+                    <span className="text-sm font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                       {c.name}
                     </span>
                     <span className="text-[9px] font-black text-yellow-300">
@@ -183,7 +178,7 @@ export function CharacterSelect({
                       {pucks.map((s) => (
                         <span
                           key={s.slot}
-                          className="px-1 py-0.5 text-[9px] font-black text-white border border-black shadow-[1px_1px_0_#000]"
+                          className="px-1 py-0.5 text-[9px] font-black text-white border border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
                           style={{ backgroundColor: PLAYER_COLORS[s.slot].hex }}
                         >
                           {PLAYER_COLORS[s.slot].label}
@@ -191,7 +186,7 @@ export function CharacterSelect({
                       ))}
                     </div>
                   )}
-                  <div className="absolute top-1 right-1 px-1 py-px rounded text-[8px] font-black border border-black/70 bg-black/80 text-yellow-300">
+                  <div className="absolute top-1 right-1 px-1 py-px rounded text-[8px] font-black border border-white/20 bg-black/80 text-yellow-300">
                     {c.skillsReady ? '15/15 招' : '基礎 1/2/3'}
                   </div>
                 </button>
@@ -208,16 +203,16 @@ export function CharacterSelect({
         </div>
 
         {/* Right: Focused Character Bio & Skills Card */}
-        <div className="pointer-events-auto hidden sm:flex flex-col w-[264px] md:w-[300px] bg-[#141824]/95 border-[3px] border-black shadow-[6px_6px_0_#000] overflow-hidden">
+        <div className="pointer-events-auto hidden sm:flex flex-col w-[264px] md:w-[300px] bg-[#0f1c38]/95 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] overflow-hidden">
           <div
-            className="px-4 py-2.5 border-b-[3px] border-black flex items-baseline justify-between"
+            className="px-4 py-2.5 border-white/10 border-white/15 flex items-baseline justify-between"
             style={{ backgroundColor: focusedChar.seriesColor }}
           >
             <div>
               <div className="text-[10px] font-black tracking-[0.2em] text-yellow-200">
                 {focusedChar.title}
               </div>
-              <div className="text-2xl font-black text-white drop-shadow-[2px_2px_0_#000]">
+              <div className="text-2xl font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                 {focusedChar.name}
                 <span className="ml-2 text-xs text-white/85">{focusedChar.englishName}</span>
               </div>
@@ -281,10 +276,9 @@ export function CharacterSelect({
       {activeCount >= 2 && (
         <button
           onClick={() => { onClickSound(); onNext(); }}
-          className="pointer-events-auto self-center px-10 py-2 bg-[#e6232f] hover:bg-[#ff2f3d] text-white border-[4px] border-black shadow-[6px_6px_0_#000] font-black italic tracking-[0.18em] text-lg sm:text-2xl animate-pulse"
-          style={{ transform: 'skewX(-12deg)' }}
+          className="pointer-events-auto self-center px-10 py-2 bg-[#1689ff] hover:bg-[#3aa0ff] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black tracking-[0.18em] text-lg sm:text-2xl animate-pulse"
         >
-          <span className="inline-block" style={{ transform: 'skewX(12deg)' }}>READY TO FIGHT!</span>
+          <span className="inline-block">READY TO FIGHT!</span>
         </button>
       )}
 
@@ -313,8 +307,8 @@ export function CharacterSelect({
               }}
               className={`relative cursor-pointer border-[3px] transition-transform overflow-hidden ${
                 isSelected
-                  ? 'border-yellow-300 -translate-y-1 shadow-[0_0_0_2px_#000,6px_6px_0_#000]'
-                  : 'border-black shadow-[4px_4px_0_#000]'
+                  ? 'border-yellow-300 -translate-y-1 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
+                  : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
               }`}
               style={{
                 background: isOff
@@ -324,7 +318,7 @@ export function CharacterSelect({
             >
               <div className="flex items-stretch h-[92px] sm:h-[104px]">
                 {/* Portrait */}
-                <div className="w-[82px] sm:w-[94px] shrink-0 overflow-hidden border-r-[3px] border-black bg-zinc-800 relative">
+                <div className="w-[82px] sm:w-[94px] shrink-0 overflow-hidden border-white/10 border-white/15 bg-[#0f1c38] relative">
                   {isOff ? (
                     <div className="w-full h-full flex items-center justify-center text-3xl font-black text-zinc-400">
                       +
@@ -333,7 +327,7 @@ export function CharacterSelect({
                     <FighterPortrait characterId={slotCfg.characterId} className="w-full h-full" />
                   )}
                   <span
-                    className="absolute bottom-0 left-0 px-1.5 py-0.5 text-[10px] font-black text-white border-t-2 border-r-2 border-black"
+                    className="absolute bottom-0 left-0 px-1.5 py-0.5 text-[10px] font-black text-white border-t-2 border-r-2 border-white/15"
                     style={{ backgroundColor: cardColor }}
                   >
                     {slotCol.label}
@@ -343,7 +337,7 @@ export function CharacterSelect({
                 {/* Slot Details */}
                 <div className="flex-1 p-2 flex flex-col justify-between min-w-0 text-white">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-sm sm:text-base font-black truncate drop-shadow-[1px_1px_0_#000]">
+                    <span className="text-sm sm:text-base font-black truncate drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                       {isOff ? '未加入' : ch.name}
                     </span>
                     <button
@@ -351,7 +345,7 @@ export function CharacterSelect({
                         e.stopPropagation();
                         cycleController(slotCfg.slot);
                       }}
-                      className="px-2 py-0.5 text-[10px] font-black bg-white text-black border-2 border-black hover:bg-yellow-200 shrink-0"
+                      className="px-2 py-0.5 text-[10px] font-black bg-white text-black border border-white/15 rounded-full hover:bg-yellow-200 shrink-0"
                     >
                       {CONTROLLER_LABEL[slotCfg.controller]}
                     </button>
@@ -361,7 +355,7 @@ export function CharacterSelect({
                   <div className="flex items-center justify-between gap-1">
                     {slotCfg.controller === 'ai' ? (
                       <div
-                        className="flex items-center gap-1 bg-black/70 border border-black px-1.5 py-0.5"
+                        className="flex items-center gap-1 bg-black/70 border border-white/15 px-1.5 py-0.5"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span className="text-[10px] font-black text-zinc-300">LV</span>
@@ -403,7 +397,7 @@ export function CharacterSelect({
                           e.stopPropagation();
                           toggleTeam(slotCfg.slot);
                         }}
-                        className={`flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-black border border-black ${
+                        className={`flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-black border border-white/15 ${
                           slotCfg.team === 'red' ? 'bg-red-500 text-white' : 'bg-blue-500 text-white'
                         }`}
                       >

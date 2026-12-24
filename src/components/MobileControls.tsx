@@ -213,7 +213,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                 key={idx}
                 className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center border transition-all ${
                   queuedSk
-                    ? 'border-yellow-300 scale-110 bg-slate-900'
+                    ? 'border-yellow-300 scale-110 bg-[#0a1730]'
                     : 'bg-white/10 border-white/15'
                 }`}
               >

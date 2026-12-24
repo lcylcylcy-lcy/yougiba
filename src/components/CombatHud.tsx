@@ -75,7 +75,7 @@ function FighterPlate({
 
   return (
     <div
-      className={`relative flex items-stretch rounded-xl overflow-hidden bg-[#0c1322]/85 border transition-transform duration-100 select-none ${
+      className={`relative flex items-stretch rounded-xl overflow-hidden bg-[#0a1730]/85 border transition-transform duration-100 select-none ${
         f.state === 'hitstun' ? '-translate-y-1' : ''
       } ${isKO ? 'opacity-40 grayscale' : ''}`}
       style={{
@@ -212,7 +212,7 @@ export function CombatHud({
       {/* Minimal Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <div className="px-3 py-1 rounded-full bg-[#0c1322]/78 border border-white/15 text-[11px] font-semibold tracking-wide text-slate-100">
+          <div className="px-3 py-1 rounded-full bg-[#0a1730]/78 border border-white/15 text-[11px] font-semibold tracking-wide text-slate-100">
             優級吧！・
             {config.mode === 'stock'
               ? `${config.stocks}命`
@@ -225,7 +225,7 @@ export function CombatHud({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border transition-colors ${
               showcaseOpen
                 ? 'bg-yellow-300 border-white text-slate-950'
-                : 'bg-[#0c1322]/82 border-amber-300/60 text-amber-200 hover:bg-[#17223a]'
+                : 'bg-[#0a1730]/82 border-amber-300/60 text-amber-200 hover:bg-[#17223a]'
             }`}
           >
             <BookOpen className="w-3 h-3" />
@@ -234,7 +234,7 @@ export function CombatHud({
         </div>
 
         {/* Crisp Centered Timer Pill */}
-        <div className="px-5 py-1 rounded-full bg-[#0c1322]/85 border border-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.3)]">
+        <div className="px-5 py-1 rounded-full bg-[#0a1730]/85 border border-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.3)]">
           <span className="text-base sm:text-xl font-black tabular-nums tracking-wider text-white">
             {formatTimer(hud.timerSeconds)}
           </span>
@@ -248,7 +248,7 @@ export function CombatHud({
             className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors ${
               touchEnabled
                 ? 'bg-sky-500/85 border-white/50 text-white'
-                : 'bg-[#0c1322]/75 border-white/15 text-slate-300'
+                : 'bg-[#0a1730]/75 border-white/15 text-slate-300'
             }`}
           >
             <Gamepad2 className="w-3.5 h-3.5" />
@@ -258,8 +258,8 @@ export function CombatHud({
             title={musicEnabled ? '關閉音樂' : '開啟音樂'}
             className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors ${
               musicEnabled
-                ? 'bg-[#0c1322]/85 border-amber-400/60 text-amber-300'
-                : 'bg-[#0c1322]/60 border-white/15 text-slate-400'
+                ? 'bg-[#0a1730]/85 border-amber-400/60 text-amber-300'
+                : 'bg-[#0a1730]/60 border-white/15 text-slate-400'
             }`}
           >
             <Music className="w-3.5 h-3.5" />
@@ -267,14 +267,14 @@ export function CombatHud({
           <button
             onClick={onToggleMute}
             title={muted ? '取消靜音' : '靜音'}
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0c1322]/80 hover:bg-[#17223a] border border-white/15 text-slate-100"
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0a1730]/80 hover:bg-[#17223a] border border-white/15 text-slate-100"
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={onOpenDev}
             title="開發者 / 判定框"
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0c1322]/80 hover:bg-[#17223a] border border-white/15 text-slate-100"
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0a1730]/80 hover:bg-[#17223a] border border-white/15 text-slate-100"
           >
             <Wrench className="w-3.5 h-3.5" />
           </button>
@@ -291,8 +291,8 @@ export function CombatHud({
       {/* Center Action Callouts */}
       <div className="flex-1 flex items-center justify-center">
         {hud.phase === 'intro' && (
-          <div className="px-8 py-2 rounded-2xl bg-[#0c1322]/80 border border-amber-300/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-            <span className="text-4xl sm:text-6xl font-black italic tracking-widest text-amber-300">
+          <div className="px-8 py-2 rounded-2xl bg-[#0a1730]/80 border border-amber-300/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+            <span className="text-4xl sm:text-6xl font-black tracking-widest text-amber-300">
               READY
             </span>
           </div>
@@ -303,10 +303,10 @@ export function CombatHud({
           hud.frame - hud.lastKo.frame < 110 && (
             <div
               key={hud.lastKo.frame}
-              className="px-7 py-2 bg-[#e6232f] border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)] -skew-x-12"
+              className="px-7 py-2 bg-[#1689ff] border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)] -skew-x-12"
             >
               <div className="skew-x-12 flex items-baseline gap-3">
-                <span className="text-4xl sm:text-6xl font-black italic tracking-wider text-white drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+                <span className="text-4xl sm:text-6xl font-black tracking-wider text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                   KO!
                 </span>
                 <span className="text-xs sm:text-sm font-black text-white/95">
@@ -323,7 +323,7 @@ export function CombatHud({
 
         {hud.phase === 'ko_slow' && (
           <div className="px-10 py-2.5 rounded-2xl bg-amber-400 border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)]">
-            <span className="text-5xl sm:text-7xl font-black italic tracking-wider text-slate-950">
+            <span className="text-5xl sm:text-7xl font-black tracking-wider text-slate-950">
               GAME!
             </span>
           </div>

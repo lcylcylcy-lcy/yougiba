@@ -63,23 +63,21 @@ export function ResultsScreen({
         : '對戰結束!';
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
+    <div className="screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
       {/* Top Winner Ribbon (center kept open for the live 3D Victory Podium!) */}
       <div className="flex items-start justify-between">
         <div
-          className="px-6 sm:px-9 py-2.5 bg-yellow-300 border-[4px] border-black shadow-[6px_6px_0_#000] flex items-center gap-3"
-          style={{ transform: 'skewX(-12deg)' }}
+          className="px-6 sm:px-9 py-2.5 bg-yellow-300 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-3"
         >
           <Trophy
-            className="w-7 h-7 sm:w-9 sm:h-9 text-[#e6232f]"
+            className="w-7 h-7 sm:w-9 sm:h-9 text-[#f59e0b]"
             strokeWidth={2.8}
-            style={{ transform: 'skewX(12deg)' }}
           />
-          <div style={{ transform: 'skewX(12deg)' }}>
+          <div>
             <div className="text-[11px] font-black tracking-[0.22em] text-black/80">
               RESULTS・結算
             </div>
-            <div className="text-2xl sm:text-4xl font-black italic text-[#e6232f] drop-shadow-[1px_2px_0_#000]">
+            <div className="text-2xl sm:text-4xl font-black text-[#f59e0b] drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
               {winnerBannerText}
             </div>
           </div>
@@ -96,20 +94,20 @@ export function ResultsScreen({
             return (
               <div
                 key={f.slot}
-                className={`border-[3px] border-black shadow-[5px_5px_0_#000] overflow-hidden ${
-                  isFirst ? 'bg-yellow-300 text-black' : 'bg-[#141824]/95 text-white'
+                className={`border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] overflow-hidden ${
+                  isFirst ? 'bg-yellow-300 text-black' : 'bg-[#0f1c38]/95 text-white'
                 }`}
               >
                 <div
-                  className="flex items-center gap-2.5 px-2.5 py-2 border-b-[3px] border-black"
+                  className="flex items-center gap-2.5 px-2.5 py-2 border-white/10 border-white/15"
                   style={{
-                    backgroundColor: isFirst ? '#e6232f' : slotCol.hex,
+                    backgroundColor: isFirst ? '#f59e0b' : slotCol.hex,
                   }}
                 >
-                  <span className="text-xl font-black italic text-yellow-300 drop-shadow-[1px_1px_0_#000]">
+                  <span className="text-xl font-black text-yellow-300 drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                     {ordinal[idx] ?? `#${idx + 1}`}
                   </span>
-                  <div className="w-10 h-10 border-2 border-black overflow-hidden shrink-0 bg-zinc-900">
+                  <div className="w-10 h-10 border border-white/15 rounded-full overflow-hidden shrink-0 bg-[#0a1730]">
                     <FighterPortrait characterId={f.characterId} className="w-full h-full" />
                   </div>
                   <div className="min-w-0 text-white">
@@ -123,7 +121,7 @@ export function ResultsScreen({
                 {awardFor(f.slot).length > 0 && (
                   <div className="flex flex-wrap gap-1 px-2.5 pt-2">
                     {awardFor(f.slot).map((a) => (
-                      <span key={a} className="px-1.5 py-0.5 text-[10px] font-black bg-[#e6232f] text-yellow-300 border border-black">
+                      <span key={a} className="px-1.5 py-0.5 text-[10px] font-black bg-[#1689ff] text-yellow-300 border border-white/15">
                         {a}
                       </span>
                     ))}
@@ -164,35 +162,31 @@ export function ResultsScreen({
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={onRematch}
-            className="flex items-center gap-2 px-7 py-3 bg-[#e6232f] hover:bg-[#ff2f3d] text-yellow-300 font-black text-base border-[3px] border-black shadow-[5px_5px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-2 px-7 py-3 bg-[#1689ff] hover:bg-[#3aa0ff] text-yellow-300 font-black text-base border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
-            <RotateCcw className="w-4 h-4" strokeWidth={3} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>再戰一局</span>
+            <RotateCcw className="w-4 h-4" strokeWidth={3} />
+            <span>再戰一局</span>
           </button>
           <button
             onClick={onCharSelect}
-            className="flex items-center gap-2 px-5 py-3 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-2 px-5 py-3 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
-            <Users className="w-4 h-4" strokeWidth={2.8} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>重選鬥士</span>
+            <Users className="w-4 h-4" strokeWidth={2.8} />
+            <span>重選鬥士</span>
           </button>
           <button
             onClick={onStageSelect}
-            className="flex items-center gap-2 px-5 py-3 bg-white hover:bg-zinc-100 text-black font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-2 px-5 py-3 bg-white hover:bg-zinc-100 text-black font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
-            <Map className="w-4 h-4" strokeWidth={2.8} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>切換地圖</span>
+            <Map className="w-4 h-4" strokeWidth={2.8} />
+            <span>切換地圖</span>
           </button>
           <button
             onClick={onMainMenu}
-            className="flex items-center gap-2 px-5 py-3 bg-zinc-800 hover:bg-zinc-700 text-white font-black text-sm border-[3px] border-black shadow-[4px_4px_0_#000]"
-            style={{ transform: 'skewX(-10deg)' }}
+            className="flex items-center gap-2 px-5 py-3 bg-[#0f1c38] hover:bg-[#17294d] text-white font-black text-sm border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
           >
-            <Home className="w-4 h-4" strokeWidth={2.8} style={{ transform: 'skewX(10deg)' }} />
-            <span style={{ transform: 'skewX(10deg)' }}>主選單</span>
+            <Home className="w-4 h-4" strokeWidth={2.8} />
+            <span>主選單</span>
           </button>
         </div>
       </div>

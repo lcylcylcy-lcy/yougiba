@@ -72,7 +72,7 @@ export function SkillShowcase({ open, player, onClose, onCastSkill }: SkillShowc
                       }`}
                     >
                       {/* Real standalone PNG skill icon */}
-                      <div className="w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-white/25 bg-slate-950">
+                      <div className="w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-white/25 bg-[#050d1f]">
                         {sk.iconUrl ? (
                           <img
                             src={sk.iconUrl}
@@ -89,7 +89,7 @@ export function SkillShowcase({ open, player, onClose, onCastSkill }: SkillShowc
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-1.5 py-px rounded bg-slate-950 border border-white/20 text-[10px] font-black text-yellow-300 tabular-nums shrink-0">
+                          <span className="px-1.5 py-px rounded bg-[#050d1f] border border-white/20 text-[10px] font-black text-yellow-300 tabular-nums shrink-0">
                             {sk.id.split('').join('→')}
                           </span>
                           <span className="text-xs font-black truncate">{sk.label}</span>

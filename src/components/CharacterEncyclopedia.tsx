@@ -148,9 +148,9 @@ export function CharacterEncyclopedia({
   // ── 1. HOME GRID VIEW ─────────────────────────────────────────────────────
   if (view === 'grid') {
     return (
-      <div className="pointer-events-auto absolute inset-0 z-30 flex flex-col bg-[#080e1c]/88 text-white overflow-y-auto">
+      <div className="screen-in pointer-events-auto absolute inset-0 z-30 flex flex-col bg-[#081426]/92 text-white overflow-y-auto">
         {/* Header Bar */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 bg-[#0c1428] border-b-2 border-yellow-300/60 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 bg-[#0c1428] border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
@@ -166,7 +166,7 @@ export function CharacterEncyclopedia({
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-yellow-300" />
               <div>
-                <h2 className="text-lg sm:text-xl font-black italic tracking-wide leading-tight">
+                <h2 className="text-lg sm:text-xl font-black tracking-wide leading-tight">
                   角色圖鑑
                 </h2>
                 <p className="text-[10px] sm:text-xs text-slate-300 font-semibold">
@@ -209,7 +209,7 @@ export function CharacterEncyclopedia({
                           ? 'bg-emerald-400 text-slate-950'
                           : readyCount > 0
                             ? 'bg-amber-400 text-slate-950'
-                            : 'bg-slate-800/90 text-slate-200'
+                            : 'bg-[#0f1c38]/90 text-slate-200'
                       }`}
                     >
                       {readyCount === 15 ? '已完成 15/15' : readyCount > 0 ? `樣板 ${readyCount}/15` : '待重製 0/15'}
@@ -242,7 +242,7 @@ export function CharacterEncyclopedia({
                           return (
                             <div
                               key={sid}
-                              className="w-7 h-7 rounded-md overflow-hidden border border-white/25 bg-slate-950"
+                              className="w-7 h-7 rounded-md overflow-hidden border border-white/25 bg-[#050d1f]"
                             >
                               {sk?.iconUrl && (
                                 <img
@@ -274,7 +274,7 @@ export function CharacterEncyclopedia({
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between text-white overflow-hidden">
       {/* Top Bar */}
-      <div className="pointer-events-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-3 bg-[#0a1223]/92 border-b border-white/15">
+      <div className="pointer-events-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-3 bg-[#081426]/92 border-b border-white/15">
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -306,7 +306,7 @@ export function CharacterEncyclopedia({
                     : 'bg-white/5 text-slate-200 border-white/15 hover:bg-white/15'
                 }`}
               >
-                <div className="w-5 h-5 rounded overflow-hidden bg-slate-900">
+                <div className="w-5 h-5 rounded overflow-hidden bg-[#0a1730]">
                   <FighterPortrait characterId={c.id} className="w-full h-full object-cover" />
                 </div>
                 {c.name}
@@ -322,7 +322,7 @@ export function CharacterEncyclopedia({
               onClearSkill();
               onSelectForBattle(charId);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#e6232f] hover:bg-[#ff2f3d] border border-white/30 text-xs font-black shadow-md"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1689ff] hover:bg-[#3aa0ff] border border-white/30 text-xs font-black shadow-md"
           >
             <Swords className="w-3.5 h-3.5" />
             選用出戰
@@ -334,10 +334,10 @@ export function CharacterEncyclopedia({
       <div className="flex-1 flex flex-col lg:flex-row items-stretch justify-between min-h-0 overflow-hidden">
         {/* LEFT PANEL: Detail Info OR 15-Skill Icon Grid */}
         {view === 'detail' ? (
-          <div className="pointer-events-auto w-full lg:w-[340px] max-h-[44vh] lg:max-h-none overflow-y-auto p-4 sm:p-5 bg-[#0a1223]/90 border-b lg:border-b-0 lg:border-r border-white/15 flex flex-col gap-4 order-2 lg:order-1">
+          <div className="pointer-events-auto w-full lg:w-[340px] max-h-[44vh] lg:max-h-none overflow-y-auto p-4 sm:p-5 bg-[#081426]/90 border-b lg:border-b-0 lg:border-r border-white/15 flex flex-col gap-4 order-2 lg:order-1">
             <div className="flex items-center gap-3">
               <div
-                className="w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 bg-slate-900"
+                className="w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 bg-[#0a1730]"
                 style={{ borderColor: def.seriesColor }}
               >
                 <FighterPortrait characterId={def.id} className="w-full h-full object-cover" />
@@ -346,7 +346,7 @@ export function CharacterEncyclopedia({
                 <div className="text-[10px] font-mono text-slate-400 tracking-widest">
                   {def.englishName}
                 </div>
-                <h2 className="text-2xl font-black italic leading-none text-white">{def.name}</h2>
+                <h2 className="text-2xl font-black leading-none text-white">{def.name}</h2>
                 <div className="mt-1 flex items-center gap-1.5">
                   <span
                     className="px-2 py-0.5 rounded text-[10px] font-black text-white"
@@ -403,7 +403,7 @@ export function CharacterEncyclopedia({
           </div>
         ) : (
           /* SKILL ENCYCLOPEDIA LIST PANEL */
-          <div className="pointer-events-auto w-full lg:w-[360px] max-h-[46vh] lg:max-h-none flex flex-col bg-[#0a1223]/92 border-b lg:border-b-0 lg:border-r border-white/15 order-2 lg:order-1">
+          <div className="pointer-events-auto w-full lg:w-[360px] max-h-[46vh] lg:max-h-none flex flex-col bg-[#081426]/92 border-b lg:border-b-0 lg:border-r border-white/15 order-2 lg:order-1">
             {/* Category Tabs: Single (3) / Double (6) / Triple (6) */}
             <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-[#0e182e] border-b border-white/15 shrink-0">
               {CATEGORY_TABS.map((tab) => {
@@ -453,12 +453,12 @@ export function CharacterEncyclopedia({
                   >
                     <span
                       className={`absolute top-1 left-1 z-10 px-1 py-px rounded text-[8px] font-black leading-none ${
-                        isBench ? 'bg-amber-400 text-slate-950' : 'bg-slate-800/90 text-slate-300'
+                        isBench ? 'bg-amber-400 text-slate-950' : 'bg-[#0f1c38]/90 text-slate-300'
                       }`}
                     >
                       {isBench ? '★完成' : '待重製'}
                     </span>
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 bg-slate-950 shrink-0">
+                    <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 bg-[#050d1f] shrink-0">
                       {sk.iconUrl && (
                         <img
                           src={sk.iconUrl}
@@ -537,9 +537,9 @@ export function CharacterEncyclopedia({
 
         {/* RIGHT PANEL (Only in Skills view): Selected Skill Real Spec Inspector + Replay */}
         {view === 'skills' && (
-          <div className="pointer-events-auto w-full lg:w-[300px] p-4 bg-[#0a1223]/92 border-t lg:border-t-0 lg:border-l border-white/15 flex flex-col gap-3 order-3 overflow-y-auto shrink-0">
+          <div className="pointer-events-auto w-full lg:w-[300px] p-4 bg-[#081426]/92 border-t lg:border-t-0 lg:border-l border-white/15 flex flex-col gap-3 order-3 overflow-y-auto shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-xl overflow-hidden border-2 border-yellow-300 bg-slate-950 shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.3)]">
+              <div className="w-16 h-16 rounded-xl overflow-hidden border-2 border-yellow-300 bg-[#050d1f] shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.3)]">
                 {selectedSkill.iconUrl && (
                   <img
                     src={selectedSkill.iconUrl}
@@ -558,7 +558,7 @@ export function CharacterEncyclopedia({
                     className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
                       selectedSkill.qualityStatus === 'benchmark'
                         ? 'bg-amber-400 text-slate-950'
-                        : 'bg-slate-700 text-slate-200'
+                        : 'bg-[#17294d] text-slate-200'
                     }`}
                   >
                     {selectedSkill.qualityStatus === 'benchmark' ? '★ 獨立實作已完成' : '待重製（舊草稿）'}
