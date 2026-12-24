@@ -8,7 +8,7 @@ export const STAGES: StageDef[] = [
     themeLabel: '陽光浮島・經典三平台',
     description: '懸浮於碧藍瀑布海之上的大理石遺跡，設有發光符文浮台與遠景浮空列島。',
     theme: 'sky_sanctum',
-    previewUrl: '/src/assets/images/stage_sanctum_1798029033045.jpg',
+    previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_sanctum_1798029033045.jpg`,
     mainGroundY: 0,
     mainWidth: 32,
     platforms: [
@@ -31,7 +31,7 @@ export const STAGES: StageDef[] = [
     themeLabel: '黃昏齒輪・雙高台要塞',
     description: '佇立於暮色峽谷上空的青銅機械堡壘，巨大黃銅齒輪與熔光導管交織。',
     theme: 'solar_foundry',
-    previewUrl: '/src/assets/images/stage_foundry_1798029032688.jpg',
+    previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_foundry_1798029032688.jpg`,
     mainGroundY: 0,
     mainWidth: 34,
     platforms: [
@@ -54,7 +54,7 @@ export const STAGES: StageDef[] = [
     themeLabel: '暮櫻庭園・對稱決鬥台',
     description: '飄滿櫻花瓣與紅燈籠的朱漆庭園高台，節奏緊湊，適合高手正面對決。',
     theme: 'blossom_spire',
-    previewUrl: '/src/assets/images/stage_sanctum_1798029033045.jpg',
+    previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_sanctum_1798029033045.jpg`,
     mainGroundY: 0,
     mainWidth: 30,
     platforms: [
