@@ -438,19 +438,108 @@ const DRAWERS: Record<CharacterModelArchetype, (ctx: Ctx) => void> = {
 };
 
 const canvasCache = new Map<CharacterModelArchetype, HTMLCanvasElement>();
+const edgeCanvasCache = new Map<CharacterModelArchetype, HTMLCanvasElement>();
 const textureCache = new Map<CharacterModelArchetype, THREE.CanvasTexture>();
 const edgeTextureCache = new Map<CharacterModelArchetype, THREE.CanvasTexture>();
 const urlCache = new Map<CharacterModelArchetype, string>();
+const imageStarted = new Set<CharacterModelArchetype>();
+
+/**
+ * User-supplied character artwork (background-removed, height-normalized in
+ * public/assets/characters/). Avocado keeps the procedural illustration.
+ * Custom characters later = drop in another PNG + one entry here.
+ */
+const IMAGE_ART: Partial<Record<CharacterModelArchetype, { file: string; targetH: number }>> = {
+  pikachu: { file: 'pikachu.png', targetH: 580 },
+  cinnamoroll: { file: 'cinnamoroll.png', targetH: 460 },
+  spiderman: { file: 'spiderman.png', targetH: 560 },
+};
+
+/** Canvas is wider for Cinnamoroll (long ears) so height stays comparable. */
+const CANVAS_W: Record<CharacterModelArchetype, number> = {
+  pikachu: PAPER_CANVAS_SIZE,
+  cinnamoroll: 1024,
+  spiderman: PAPER_CANVAS_SIZE,
+  avocado: PAPER_CANVAS_SIZE,
+};
+
+export function getPaperAspect(arch: CharacterModelArchetype): number {
+  return CANVAS_W[arch] / PAPER_CANVAS_SIZE;
+}
+
+function artUrl(arch: CharacterModelArchetype): string {
+  return `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/characters/${IMAGE_ART[arch]!.file}`;
+}
+
+function makeCanvas(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+function drawProcedural(arch: CharacterModelArchetype, c: HTMLCanvasElement) {
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.save();
+  ctx.translate((c.width - PAPER_CANVAS_SIZE) / 2, 0);
+  DRAWERS[arch](ctx);
+  ctx.restore();
+}
+
+/** Redraw the acrylic edge silhouette from the current paper canvas alpha. */
+function redrawEdge(arch: CharacterModelArchetype) {
+  const src = getPaperCanvas(arch);
+  let c = edgeCanvasCache.get(arch);
+  if (!c) {
+    c = makeCanvas(src.width, src.height);
+    edgeCanvasCache.set(arch, c);
+  }
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.globalCompositeOperation = 'source-over';
+  const R = 7;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.drawImage(src, Math.cos(a) * R, Math.sin(a) * R);
+  }
+  ctx.drawImage(src, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  const t = edgeTextureCache.get(arch);
+  if (t) t.needsUpdate = true;
+}
+
+function loadImageArt(arch: CharacterModelArchetype) {
+  if (!IMAGE_ART[arch] || imageStarted.has(arch)) return;
+  imageStarted.add(arch);
+  const img = new Image();
+  img.onload = () => {
+    const c = getPaperCanvas(arch);
+    const ctx = c.getContext('2d')!;
+    const targetH = IMAGE_ART[arch]!.targetH;
+    const scale = Math.min(targetH / img.height, (c.width - 24) / img.width);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, (c.width - w) / 2, FEET_Y - h, w, h);
+    const t = textureCache.get(arch);
+    if (t) t.needsUpdate = true;
+    redrawEdge(arch);
+  };
+  img.src = artUrl(arch);
+}
 
 export function getPaperCanvas(arch: CharacterModelArchetype): HTMLCanvasElement {
   let c = canvasCache.get(arch);
   if (c) return c;
-  c = document.createElement('canvas');
-  c.width = PAPER_CANVAS_SIZE;
-  c.height = PAPER_CANVAS_SIZE;
-  const ctx = c.getContext('2d')!;
-  DRAWERS[arch](ctx);
+  c = makeCanvas(CANVAS_W[arch], PAPER_CANVAS_SIZE);
   canvasCache.set(arch, c);
+  // Procedural illustration as instant fallback; supplied art replaces it
+  // as soon as the PNG loads (same canvas, textures flag needsUpdate).
+  drawProcedural(arch, c);
+  loadImageArt(arch);
   return c;
 }
 
@@ -466,36 +555,24 @@ export function getPaperTexture(arch: CharacterModelArchetype): THREE.CanvasText
 }
 
 /**
- * Acrylic-standee edge texture: the illustration's silhouette dilated by a
+ * Acrylic-standee edge texture: the artwork alpha silhouette dilated by a
  * few px and filled flat white. Stacked between the front/back planes it
  * reads as the clear acrylic border + extruded edge when the fighter turns.
  */
 export function getPaperEdgeTexture(arch: CharacterModelArchetype): THREE.CanvasTexture {
   let t = edgeTextureCache.get(arch);
   if (t) return t;
-  const src = getPaperCanvas(arch);
-  const c = document.createElement('canvas');
-  c.width = PAPER_CANVAS_SIZE;
-  c.height = PAPER_CANVAS_SIZE;
-  const ctx = c.getContext('2d')!;
-  const R = 7;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    ctx.drawImage(src, Math.cos(a) * R, Math.sin(a) * R);
-  }
-  ctx.drawImage(src, 0, 0);
-  ctx.globalCompositeOperation = 'source-in';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, PAPER_CANVAS_SIZE, PAPER_CANVAS_SIZE);
-  t = new THREE.CanvasTexture(c);
+  redrawEdge(arch);
+  t = new THREE.CanvasTexture(edgeCanvasCache.get(arch)!);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   edgeTextureCache.set(arch, t);
   return t;
 }
 
-/** Data URL of the same illustration, for portraits / encyclopedia. */
+/** Portrait URL: supplied PNG directly, procedural data URL for avocado. */
 export function getPaperPortraitUrl(arch: CharacterModelArchetype): string {
+  if (IMAGE_ART[arch]) return artUrl(arch);
   let u = urlCache.get(arch);
   if (u) return u;
   u = getPaperCanvas(arch).toDataURL('image/png');

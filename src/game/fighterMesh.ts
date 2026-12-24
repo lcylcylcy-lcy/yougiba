@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getCharacter } from '../characters/registry';
 import { CharacterDef, FighterSnapshot, PLAYER_COLORS } from '../core/types';
 import { ProceduralTextureSet } from './materials';
-import { getPaperEdgeTexture, getPaperTexture } from './paperArt';
+import { getPaperAspect, getPaperEdgeTexture, getPaperTexture } from './paperArt';
 
 /**
  * 2.5D paper fighters (batch 24).
@@ -62,7 +62,6 @@ export interface FighterRig {
 
 /** World height of the paper plane; feet sit at the rig origin. */
 const PAPER_H = 2.35;
-const PAPER_W = 2.35;
 /** Acrylic standee thickness (world units) and stacked edge layers. */
 const PAPER_DEPTH = 0.16;
 const EDGE_LAYERS = 7;
@@ -105,7 +104,7 @@ export function buildFighterRig(
   // silhouette layers between them, so turning shows a real extruded edge
   // and the dilated silhouette peeks out as the clear acrylic border.
   // Feet anchored at y=0. One shared geometry; 9 planes per fighter.
-  const paperGeo = new THREE.PlaneGeometry(PAPER_W, PAPER_H);
+  const paperGeo = new THREE.PlaneGeometry(PAPER_H * getPaperAspect(def.rig.modelArchetype), PAPER_H);
   paperGeo.translate(0, PAPER_H / 2, 0);
   const paperMat = new THREE.MeshBasicMaterial({
     map: getPaperTexture(def.rig.modelArchetype),
