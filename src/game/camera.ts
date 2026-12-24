@@ -90,9 +90,11 @@ export function battleCameraTarget(
   let targetZ = clamp(29.5 + sepX * 0.34 + sepY * 0.28, ZOOM_MIN, ZOOM_MAX);
 
   if (attract) {
-    targetX *= 0.5;
-    targetY = 4.6;
-    targetZ = clamp(targetZ, 31.5, 37.5);
+    // Title-screen showcase: much closer than battle framing so the four
+    // paper fighters read large behind the menu instead of tiny specks.
+    targetX *= 0.35;
+    targetY = 3.9;
+    targetZ = clamp(23.5 + sepX * 0.22, 24, 29);
   }
   return { x: targetX, y: targetY, z: targetZ };
 }
