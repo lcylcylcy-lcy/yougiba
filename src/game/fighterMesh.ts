@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getCharacter } from '../characters/registry';
 import { CharacterDef, FighterSnapshot, PLAYER_COLORS } from '../core/types';
 import { ProceduralTextureSet } from './materials';
-import { getPaperTexture } from './paperArt';
+import { getPaperEdgeTexture, getPaperTexture } from './paperArt';
 
 /**
  * 2.5D paper fighters (batch 24).
@@ -53,8 +53,9 @@ export interface FighterRig {
   prevVy: number;
   landSquash: number;
   // 2.5D paper state (visual only)
-  paper: THREE.Mesh;
+  paper: THREE.Group;
   paperMat: THREE.MeshBasicMaterial;
+  edgeMat: THREE.MeshBasicMaterial;
   flip: number; // smoothed facing flip -1..1
   prevGrounded: boolean;
 }
@@ -62,6 +63,9 @@ export interface FighterRig {
 /** World height of the paper plane; feet sit at the rig origin. */
 const PAPER_H = 2.35;
 const PAPER_W = 2.35;
+/** Acrylic standee thickness (world units) and stacked edge layers. */
+const PAPER_DEPTH = 0.16;
+const EDGE_LAYERS = 7;
 
 export function buildFighterRig(
   def: CharacterDef,
@@ -97,20 +101,43 @@ export function buildFighterRig(
 
   const disposables: { dispose: () => void }[] = [];
 
-  // Paper sprite: transparent illustration, feet anchored at y=0.
+  // Acrylic standee: front + back illustration planes with stacked white
+  // silhouette layers between them, so turning shows a real extruded edge
+  // and the dilated silhouette peeks out as the clear acrylic border.
+  // Feet anchored at y=0. One shared geometry; 9 planes per fighter.
   const paperGeo = new THREE.PlaneGeometry(PAPER_W, PAPER_H);
   paperGeo.translate(0, PAPER_H / 2, 0);
   const paperMat = new THREE.MeshBasicMaterial({
     map: getPaperTexture(def.rig.modelArchetype),
     transparent: true,
     alphaTest: 0.04,
-    side: THREE.DoubleSide,
     depthWrite: true,
   });
-  const paper = new THREE.Mesh(paperGeo, paperMat);
-  paper.renderOrder = 2;
+  const edgeMat = new THREE.MeshBasicMaterial({
+    map: getPaperEdgeTexture(def.rig.modelArchetype),
+    transparent: true,
+    alphaTest: 0.04,
+    color: '#dff1ff',
+    depthWrite: true,
+  });
+  const paper = new THREE.Group();
+  for (let i = 0; i < EDGE_LAYERS; i++) {
+    const layer = new THREE.Mesh(paperGeo, edgeMat);
+    layer.position.z = -PAPER_DEPTH / 2 + (PAPER_DEPTH * i) / (EDGE_LAYERS - 1);
+    layer.renderOrder = 2;
+    paper.add(layer);
+  }
+  const front = new THREE.Mesh(paperGeo, paperMat);
+  front.position.z = PAPER_DEPTH / 2 + 0.001;
+  front.renderOrder = 3;
+  paper.add(front);
+  const back = new THREE.Mesh(paperGeo, paperMat);
+  back.position.z = -PAPER_DEPTH / 2 - 0.001;
+  back.rotation.y = Math.PI;
+  back.renderOrder = 3;
+  paper.add(back);
   bodyTilt.add(paper);
-  disposables.push(paperGeo, paperMat);
+  disposables.push(paperGeo, paperMat, edgeMat);
 
   // Soft aura ring behind sprite for skill charge glow
   const auraGeo = new THREE.RingGeometry(0.78, 1.02, 32);
@@ -218,7 +245,7 @@ export function buildFighterRig(
     slotRing,
     shieldMesh,
     buffRing,
-    flashMaterials: [paperMat],
+    flashMaterials: [paperMat, edgeMat],
     disposables,
     earVelL: 0,
     earVelR: 0,
@@ -228,6 +255,7 @@ export function buildFighterRig(
     landSquash: 0,
     paper,
     paperMat,
+    edgeMat,
     flip: 1,
     prevGrounded: true,
   };
@@ -318,11 +346,12 @@ export function updateFighterRig(
   rig.bodyTilt.rotation.set(0, 0, 0);
   rig.bodyTilt.position.set(0, 0, 0);
 
-  // Facing: smooth flip through a paper-thin turn (scale.x).
+  // Facing: real Y-rotation turn, so the acrylic edge shows mid-flip
+  // instead of the sprite vanishing paper-thin. flip 1 -> 0 rad (front),
+  // flip -1 -> PI (back plane, illustration mirrored = facing other way).
   const targetFlip = manualYawOffset !== undefined || previewTurn ? 1 : f.facing;
   rig.flip += (targetFlip - rig.flip) * 0.32;
   if (Math.abs(targetFlip - rig.flip) < 0.02) rig.flip = targetFlip;
-  const flipScale = Math.sign(rig.flip || 1) * Math.max(0.14, Math.abs(rig.flip));
 
   // Landing squash trigger
   if (f.grounded && !rig.prevGrounded && rig.prevVy < -6) {
@@ -444,8 +473,8 @@ export function updateFighterRig(
     sx *= 1 + rig.landSquash * 0.18;
   }
 
-  rig.paper.scale.set(flipScale * sx, sy, 1);
-  rig.paper.rotation.z = lean * f.facing;
+  rig.paper.scale.set(sx, sy, 1);
+  rig.paper.rotation.set(0, ((1 - rig.flip) / 2) * Math.PI, lean * f.facing);
   rig.paper.position.set(lungeX * f.facing, bobY, 0);
 
   const slashMat = rig.slashArc.material as THREE.MeshBasicMaterial;
@@ -482,10 +511,13 @@ export function updateFighterRig(
   rig.root.visible = f.active && f.state !== 'ko' && !invBlink;
   if (f.hitFlashFrames > 0) {
     rig.paperMat.color.setRGB(2.6, 2.6, 2.6);
+    rig.edgeMat.color.setRGB(2.6, 2.6, 2.6);
   } else if (f.state === 'hitstun') {
     rig.paperMat.color.setRGB(1.7, 1.25, 1.25);
+    rig.edgeMat.color.setRGB(1.7, 1.35, 1.4);
   } else {
     rig.paperMat.color.setRGB(1, 1, 1);
+    rig.edgeMat.color.set('#dff1ff');
   }
 }
 

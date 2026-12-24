@@ -439,6 +439,7 @@ const DRAWERS: Record<CharacterModelArchetype, (ctx: Ctx) => void> = {
 
 const canvasCache = new Map<CharacterModelArchetype, HTMLCanvasElement>();
 const textureCache = new Map<CharacterModelArchetype, THREE.CanvasTexture>();
+const edgeTextureCache = new Map<CharacterModelArchetype, THREE.CanvasTexture>();
 const urlCache = new Map<CharacterModelArchetype, string>();
 
 export function getPaperCanvas(arch: CharacterModelArchetype): HTMLCanvasElement {
@@ -461,6 +462,35 @@ export function getPaperTexture(arch: CharacterModelArchetype): THREE.CanvasText
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   textureCache.set(arch, t);
+  return t;
+}
+
+/**
+ * Acrylic-standee edge texture: the illustration's silhouette dilated by a
+ * few px and filled flat white. Stacked between the front/back planes it
+ * reads as the clear acrylic border + extruded edge when the fighter turns.
+ */
+export function getPaperEdgeTexture(arch: CharacterModelArchetype): THREE.CanvasTexture {
+  let t = edgeTextureCache.get(arch);
+  if (t) return t;
+  const src = getPaperCanvas(arch);
+  const c = document.createElement('canvas');
+  c.width = PAPER_CANVAS_SIZE;
+  c.height = PAPER_CANVAS_SIZE;
+  const ctx = c.getContext('2d')!;
+  const R = 7;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.drawImage(src, Math.cos(a) * R, Math.sin(a) * R);
+  }
+  ctx.drawImage(src, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, PAPER_CANVAS_SIZE, PAPER_CANVAS_SIZE);
+  t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  edgeTextureCache.set(arch, t);
   return t;
 }
 
