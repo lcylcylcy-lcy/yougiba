@@ -1,6 +1,12 @@
 # PROJECT_STATUS — 優級吧！(yougiba)
 
-更新：2026-12-24 第二十三批（角色建模重做，本地未 push；yae：四隻一起改、盡量還原原作比例）
+更新：2026-12-24 第二十四批（2.5D 紙片角色，本地未 push；yae 看 3D 截圖覺得都很怪，核准改 2.5D）
+
+## 第二十四批（2.5D 紙片角色）
+- yae 實測 3D 建模截圖（尾巴錯位、腳分離、臉朝側）覺得都很怪，核准改 2.5D 紙片、還原度更高。新增 src/game/paperArt.ts：Canvas 2D 程序繪製四角色立繪（640×640 透明、賽璐璐上色+乾淨描邊、原作比例特徵：皮卡丘梨形身/長耳黑尖/紅頰/閃電尾、大耳狗特寬頭/長垂耳/藍眼粉頰/捲尾、蜘蛛人修長人體/蛛網紋/白眼罩/紅藍分區、酪梨梨形果身/果肉前片/果核肚/葉芽），紋理依角色快取共用。
+- fighterMesh.ts 重寫為 billboard 紙片（介面不變）：平面永遠面向相機、左右翻轉平滑過渡、2D 變形動畫（idle 呼吸、走跑 bob+前傾、跳落拉伸、攻擊前衝、閃避傾斜、受擊閃白、落地 squash、勝利跳躍）；60 招各有紙片動畫類型表（lunge/spin/rise/slam/shoot/guard/dash/hop，audit animMissing 維持 none）。影子/槽位圈/護盾/buff 環/斬擊弧保留。效能：每角色 1 張紋理+1 平面，取代數十個 3D 部件。
+- 圖鑑/選角/HUD portrait 改用同一立繪（portraitBaker 改為回傳 paperArt data URL，不再 WebGL 烘焙；FighterPortrait 改 object-contain）。戰鬥邏輯/技能/皮卡丘 1/13 未動。
+- 測試：tsc 0、build 成功、audit/rollback/visual/combat/balance/online/ai/perf/camera 全過。未驗證：實機立繪還原度與紙片手感（本環境無瀏覽器截圖），需 yae 上傳後實測再微調。
 
 ## 第二十三批（角色建模重做）
 - yae 實測回饋建模醜不還原，要求四隻一起改、盡量還原原作比例。fighterMesh 新增雕刻工具：lathe 車削剖面身體、extrude 剪影（尖耳/垂耳/葉）、tapered 漸細肢體。
@@ -34,7 +40,7 @@
 |---|---|---|
 | 建置/部署 | ✅ Pages 子路徑 | vite base=/yougiba/；60 技能圖+3 舞台預覽改 import.meta.env.BASE_URL 前綴（tsx 環境 fallback /yougiba/）；preview 驗證 /yougiba/ 與技能圖 200 | 原 npm install 因 esbuild peer 衝突失敗，已升 esbuild ^0.28；tsc 0 錯誤；vite build 成功（JS 1.18MB/gzip318KB，chunk 警告；dist 21MB） |
 | 核心模擬 | 實作完成待驗收 | src/core/simulation.ts 37KB，60Hz 確定性、擊飛/防禦/道具/AI 1-9 |
-| 角色模型/動畫 | 實作完成待視覺驗收 | fighterMesh.ts 78KB 程序建模，非 GLB；品質未截圖驗證 |
+| 角色模型/動畫 | 2.5D 紙片待視覺驗收 | paperArt.ts Canvas 立繪 billboard + 2D 變形動畫（第二十四批）；品質未截圖驗證 |
 | 技能 60 招 | 資料/圖示/VFX/sfx/動畫齊全 | audit 驗證 60/60；皮卡丘 benchmark；大耳狗 cinnamorollVfx.ts、蜘蛛人 spidermanVfx.ts、酪梨 avocadoVfx.ts，各 +15 專屬 sfx+qualityStatus=needs_rework，skillsReady=true（AI 可用連招）；四角色皆專屬模組 |
 | 圖鑑 | 實作完成待驗收 | CharacterEncyclopedia 28KB，預覽共用 playPreviewSkill |
 | 手機操作 | 實作完成待實機 | MobileControls 左搖桿上撥跳、右三技能鈕用技能圖 |
