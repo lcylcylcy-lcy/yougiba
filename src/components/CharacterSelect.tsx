@@ -277,6 +277,17 @@ export function CharacterSelect({
         </div>
       </div>
 
+      {/* Smash-style READY TO FIGHT banner (appears once 2+ fighters joined) */}
+      {activeCount >= 2 && (
+        <button
+          onClick={() => { onClickSound(); onNext(); }}
+          className="pointer-events-auto self-center px-10 py-2 bg-[#e6232f] hover:bg-[#ff2f3d] text-white border-[4px] border-black shadow-[6px_6px_0_#000] font-black italic tracking-[0.18em] text-lg sm:text-2xl animate-pulse"
+          style={{ transform: 'skewX(-12deg)' }}
+        >
+          <span className="inline-block" style={{ transform: 'skewX(12deg)' }}>READY TO FIGHT!</span>
+        </button>
+      )}
+
       {/* Bottom: 4-Player Slanted Selection Cards (Smash Ultimate reference style!) */}
       <div className="pointer-events-auto grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {config.slots.map((slotCfg) => {

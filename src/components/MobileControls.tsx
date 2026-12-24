@@ -27,16 +27,28 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
   const [jumpPulse, setJumpPulse] = useState(false);
   const [activeBtn, setActiveBtn] = useState<Record<string, boolean>>({});
 
+  const patchRef = useRef(onPatchInput);
+  patchRef.current = onPatchInput;
   useEffect(() => {
     return () => {
       if (jumpTimerRef.current !== null) {
         window.clearTimeout(jumpTimerRef.current);
       }
+      // Never leave inputs stuck on when controls unmount mid-touch
+      patchRef.current({
+        moveX: 0, moveY: 0, dash: false, jump: false,
+        skill1: false, skill2: false, skill3: false, shield: false,
+      });
     };
   }, []);
 
+  const haptic = (ms: number) => {
+    try { navigator.vibrate?.(ms); } catch { /* unsupported */ }
+  };
+
   const triggerJoystickJump = () => {
     jumpFiredInFlickRef.current = true;
+    haptic(12);
     setJumpPulse(true);
     onPatchInput({ jump: true });
     if (jumpTimerRef.current !== null) {
@@ -110,6 +122,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       setActiveBtn((prev) => ({ ...prev, [labelId]: true }));
+      haptic(8);
       onPatchInput({ [key]: true });
     },
     onPointerUp: (e: React.PointerEvent) => {
@@ -132,7 +145,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
   const queue = player.skillQueue;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 sm:px-7 pb-[max(4.6rem,calc(env(safe-area-inset-bottom)+3.8rem))] select-none">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-7 [-webkit-touch-callout:none] pb-[max(4.6rem,calc(env(safe-area-inset-bottom)+3.8rem))] select-none" onContextMenu={(e) => e.preventDefault()}>
       {/* LEFT: 360° Virtual Joystick with Integrated Fast Swipe-Up Jump */}
       <div
         ref={padRef}
@@ -174,7 +187,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
         {/* Thumbstick Knob */}
         <div
-          className="absolute w-12 h-12 rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-transform duration-75"
+          className="absolute w-12 h-12 rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] will-change-transform"
           style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
         />
 

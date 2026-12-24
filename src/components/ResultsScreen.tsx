@@ -36,6 +36,20 @@ export function ResultsScreen({
     return a.damagePercent - b.damagePercent;
   });
 
+  // Smash-style match awards (presentation only, from existing stats).
+  const awardFor = (slot: number): string[] => {
+    const out: string[] = [];
+    const top = (key: 'kos' | 'damageDealt' | 'maxLaunch') =>
+      Math.max(...ranked.map((r) => r[key]));
+    const me = ranked.find((r) => r.slot === slot)!;
+    if (me.kos > 0 && me.kos === top('kos')) out.push('擊倒王');
+    if (me.damageDealt > 0 && me.damageDealt === top('damageDealt')) out.push('最高輸出');
+    if (me.maxLaunch > 0 && me.maxLaunch === top('maxLaunch')) out.push('最強擊飛');
+    if (me.falls === 0) out.push('零落下');
+    return out;
+  };
+  const ordinal = ['1st', '2nd', '3rd', '4th'];
+
   const winner = ranked[0];
   const winDef = winner ? getCharacter(winner.characterId) : null;
 
@@ -92,8 +106,8 @@ export function ResultsScreen({
                     backgroundColor: isFirst ? '#e6232f' : slotCol.hex,
                   }}
                 >
-                  <span className="text-lg font-black italic text-yellow-300 drop-shadow-[1px_1px_0_#000] w-6">
-                    #{idx + 1}
+                  <span className="text-xl font-black italic text-yellow-300 drop-shadow-[1px_1px_0_#000]">
+                    {ordinal[idx] ?? `#${idx + 1}`}
                   </span>
                   <div className="w-10 h-10 border-2 border-black overflow-hidden shrink-0 bg-zinc-900">
                     <FighterPortrait characterId={f.characterId} className="w-full h-full" />
@@ -106,7 +120,24 @@ export function ResultsScreen({
                   </div>
                 </div>
 
+                {awardFor(f.slot).length > 0 && (
+                  <div className="flex flex-wrap gap-1 px-2.5 pt-2">
+                    {awardFor(f.slot).map((a) => (
+                      <span key={a} className="px-1.5 py-0.5 text-[10px] font-black bg-[#e6232f] text-yellow-300 border border-black">
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1 p-2.5 text-xs font-black tabular-nums">
+                  <div className="flex justify-between">
+                    <span className={isFirst ? 'text-black/70' : 'text-zinc-400'}>得分</span>
+                    <span>{f.kos - f.falls >= 0 ? '+' : ''}{f.kos - f.falls}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className={isFirst ? 'text-black/70' : 'text-zinc-400'}>剩餘命數</span>
+                    <span>{f.stocks}</span>
+                  </div>
                   <div className="flex justify-between">
                     <span className={isFirst ? 'text-black/70' : 'text-zinc-400'}>擊倒</span>
                     <span>{f.kos}</span>

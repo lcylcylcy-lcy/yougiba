@@ -298,6 +298,29 @@ export function CombatHud({
           </div>
         )}
 
+        {hud.phase === 'fighting' &&
+          hud.lastKo &&
+          hud.frame - hud.lastKo.frame < 110 && (
+            <div
+              key={hud.lastKo.frame}
+              className="px-7 py-2 bg-[#e6232f] border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)] -skew-x-12"
+            >
+              <div className="skew-x-12 flex items-baseline gap-3">
+                <span className="text-4xl sm:text-6xl font-black italic tracking-wider text-white drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+                  KO!
+                </span>
+                <span className="text-xs sm:text-sm font-black text-white/95">
+                  {hud.lastKo.killerSlot !== null
+                    ? `${PLAYER_COLORS[hud.lastKo.killerSlot].label} ${getCharacter(hud.fighters[hud.lastKo.killerSlot].characterId).name} 擊飛 `
+                    : ''}
+                  {PLAYER_COLORS[hud.lastKo.victimSlot].label}{' '}
+                  {getCharacter(hud.fighters[hud.lastKo.victimSlot].characterId).name}
+                  {config.mode !== 'timed' && `・剩 ${hud.lastKo.stocksLeft} 命`}
+                </span>
+              </div>
+            </div>
+          )}
+
         {hud.phase === 'ko_slow' && (
           <div className="px-10 py-2.5 rounded-2xl bg-amber-400 border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)]">
             <span className="text-5xl sm:text-7xl font-black italic tracking-wider text-slate-950">
