@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
 
 /**
  * 蜘蛛人專屬 VFX 模組（第三批，比照大耳狗第二批規格）。
@@ -89,13 +89,7 @@ class SpideyEffect implements BespokeVfxEffect {
   }
 
   dispose(): void {
-    this.group.traverse((n) => {
-      if (n instanceof THREE.Mesh) {
-        n.geometry.dispose();
-        const m = n.material;
-        if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m.dispose();
-      }
-    });
+    disposeEffectObject(this.group);
     this.parts = [];
   }
 }
@@ -105,14 +99,14 @@ class SpideyEffect implements BespokeVfxEffect {
 function strand(a: THREE.Vector3, b: THREE.Vector3, tube: number, color: string, opacity = 0.92): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(b, a);
   const len = dir.length();
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(tube, tube, len, 6), mat(color, opacity, true));
+  const m = new THREE.Mesh(cachedGeometry(`spidey-strand:${tube}:${len.toFixed(3)}`, () => new THREE.CylinderGeometry(tube, tube, len, 6)), mat(color, opacity, true));
   m.position.copy(a).addScaledVector(dir, 0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return m;
 }
 
 function ring(r: number, tube: number, color: string, opacity = 0.85, arc = Math.PI * 2): THREE.Mesh {
-  return new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 48, arc), mat(color, opacity, true));
+  return new THREE.Mesh(cachedGeometry(`spidey-ring:${r}:${tube}:${arc}`, () => new THREE.TorusGeometry(r, tube, 8, 48, arc)), mat(color, opacity, true));
 }
 
 function groundRing(r: number, color: string, opacity = 0.8): THREE.Mesh {
@@ -142,7 +136,7 @@ function webDisc(r: number, spokes: number, rings: number, color = WEB, opacity 
         new THREE.Vector3(Math.cos(a2) * rr, Math.sin(a2) * rr, 0), 0.022, color, opacity * 0.9));
     }
   }
-  const hub = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.09, 1), mat(color, opacity));
+  const hub = new THREE.Mesh(cachedGeometry(`spidey-hub:${(r*0.09).toFixed(3)}`, () => new THREE.IcosahedronGeometry(r * 0.09, 1)), mat(color, opacity));
   g.add(hub);
   return g;
 }
@@ -158,7 +152,7 @@ function groundWeb(r: number, spokes: number, rings: number, color = WEB, opacit
 /** 蛛絲球：核心 + 緯線環 */
 function webBall(r: number, color = WEB): THREE.Group {
   const g = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), mat(color, 0.95));
+  const core = new THREE.Mesh(cachedGeometry(`spidey-ball:${r}`, () => new THREE.IcosahedronGeometry(r, 2)), mat(color, 0.95));
   g.add(core);
   for (let i = 0; i < 3; i++) {
     const band = ring(r * 1.04, r * 0.09, SILVER, 0.9);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
 
 /**
  * 酪梨專屬 VFX 模組（第四批，比照大耳狗/蜘蛛人規格）。
@@ -95,20 +95,14 @@ class AvoEffect implements BespokeVfxEffect {
   }
 
   dispose(): void {
-    this.group.traverse((n) => {
-      if (n instanceof THREE.Mesh) {
-        n.geometry.dispose();
-        const m = n.material;
-        if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m.dispose();
-      }
-    });
+    disposeEffectObject(this.group);
     this.parts = [];
   }
 }
 
 // ── 幾何構成件 ──────────────────────────────────────────────────────────────
 function ring(r: number, tube: number, color: string, opacity = 0.85, arc = Math.PI * 2): THREE.Mesh {
-  return new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 48, arc), mat(color, opacity, true));
+  return new THREE.Mesh(cachedGeometry(`avo-ring:${r}:${tube}:${arc}`, () => new THREE.TorusGeometry(r, tube, 8, 48, arc)), mat(color, opacity, true));
 }
 
 function groundRing(r: number, color: string, opacity = 0.8): THREE.Mesh {
@@ -121,7 +115,7 @@ function groundRing(r: number, color: string, opacity = 0.8): THREE.Mesh {
 function stem(a: THREE.Vector3, b: THREE.Vector3, tube: number, color: string, opacity = 0.92): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(b, a);
   const len = dir.length();
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(tube, tube * 0.8, len, 7), mat(color, opacity, true));
+  const m = new THREE.Mesh(cachedGeometry(`avo-stem:${tube}:${len.toFixed(3)}`, () => new THREE.CylinderGeometry(tube, tube * 0.8, len, 7)), mat(color, opacity, true));
   m.position.copy(a).addScaledVector(dir, 0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return m;
@@ -130,7 +124,7 @@ function stem(a: THREE.Vector3, b: THREE.Vector3, tube: number, color: string, o
 /** 果核：棕褐橢球 + 高光斑 + 果肉色赤道環 */
 function pit(r: number, color = PIT): THREE.Group {
   const g = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(color, 0.97));
+  const core = new THREE.Mesh(cachedGeometry(`avo-pit:${r}`, () => new THREE.SphereGeometry(r, 18, 14)), mat(color, 0.97));
   core.scale.set(0.92, 1.12, 0.92);
   g.add(core);
   const hi = new THREE.Mesh(new THREE.SphereGeometry(r * 0.34, 10, 8), mat(PIT_LT, 0.9, true));

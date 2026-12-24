@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
 
 /**
  * 大耳狗專屬 VFX 模組（比照皮卡丘專屬模組結構）。
@@ -88,13 +88,7 @@ class CinnaEffect implements BespokeVfxEffect {
   }
 
   dispose(): void {
-    this.group.traverse((n) => {
-      if (n instanceof THREE.Mesh) {
-        n.geometry.dispose();
-        const m = n.material;
-        if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m.dispose();
-      }
-    });
+    disposeEffectObject(this.group);
     this.parts = [];
   }
 }
@@ -107,7 +101,7 @@ function cloudPuff(r: number, color = CLOUD, opacity = 0.88): THREE.Group {
     [-0.3, 0.34, -0.1, 0.6], [0.34, 0.3, 0.12, 0.64], [0, -0.3, 0.16, 0.58],
   ];
   for (const [x, y, z, s] of blobs) {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 2), mat(color, opacity));
+    const m = new THREE.Mesh(cachedGeometry(`cinna-puff:${(r*s).toFixed(3)}`, () => new THREE.IcosahedronGeometry(r * s, 2)), mat(color, opacity));
     m.position.set(x * r, y * r, z * r);
     m.scale.y = 0.78;
     g.add(m);
@@ -140,7 +134,7 @@ function heart(r: number, color: string): THREE.Mesh {
 }
 
 function ring(r: number, tube: number, color: string, opacity = 0.8, arc = Math.PI * 2): THREE.Mesh {
-  return new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 48, arc), mat(color, opacity, true));
+  return new THREE.Mesh(cachedGeometry(`cinna-ring:${r}:${tube}:${arc}`, () => new THREE.TorusGeometry(r, tube, 10, 48, arc)), mat(color, opacity, true));
 }
 
 function rainbowArc(r: number, tube = 0.13): THREE.Group {
@@ -167,7 +161,7 @@ function helixTube(r: number, height: number, turns: number, tube: number, color
 }
 
 function feather(len: number, color: string): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(len, 10, 8), mat(color, 0.9));
+  const m = new THREE.Mesh(cachedGeometry(`cinna-feather:${len}`, () => new THREE.SphereGeometry(len, 10, 8)), mat(color, 0.9));
   m.scale.set(0.32, 1, 0.1);
   return m;
 }
