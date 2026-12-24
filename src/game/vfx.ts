@@ -400,6 +400,8 @@ function makeCloudClusterGroup(mat: THREE.Material): THREE.Group {
   return g;
 }
 
+const PREWARM_STYLES: SkillVfxStyle[] = ['pika_orb', 'pika_dash', 'pika_ring', 'pika_spark_blink', 'pika_rebound_arc', 'pika_thunder_pillar', 'pika_tail_whip', 'pika_volt_upper', 'pika_comet_slam', 'pika_sky_judgment', 'pika_plasma_lance', 'pika_volt_tornado', 'pika_thunder_rain', 'pika_plasma_cross', 'pika_super_volt_ball', 'cinna_cloud', 'cinna_whirl', 'cinna_sweet', 'cinna_wing_glide', 'cinna_rainbow_bounce', 'cinna_cumulus_pillar', 'cinna_moon_swirl', 'cinna_feather_updraft', 'cinna_sugar_meteor', 'cinna_aurora_pillar', 'cinna_ribbon_cyclone', 'cinna_bubble_shield', 'cinna_heart_shower', 'cinna_gust_cross', 'cinna_cloud_crown', 'spidey_web_shot', 'spidey_web_swing', 'spidey_web_net', 'spidey_twin_stream', 'spidey_web_lasso', 'spidey_anchor_drop', 'spidey_web_shock', 'spidey_web_tornado', 'spidey_spider_sense', 'spidey_web_blades', 'spidey_grapple_upper', 'spidey_cocoon_dome', 'spidey_dart_volley', 'spidey_web_crater', 'spidey_spider_nova', 'avo_pit_toss', 'avo_spin_crash', 'avo_shell_counter', 'avo_earth_stomp', 'avo_orbit_pits', 'avo_vine_whip', 'avo_emerald_slam', 'avo_root_upper', 'avo_meteor_drop', 'avo_guac_vortex', 'avo_seed_shrapnel', 'avo_botanical_dome', 'avo_triple_cannon', 'avo_fissure_cross', 'avo_titan_burst'];
+
 export class VFXManager {
   readonly group = new THREE.Group();
   private particles: Particle[] = [];
@@ -414,8 +416,42 @@ export class VFXManager {
   }
 
   private spawnBespoke(fx: BespokeVfxEffect): void {
+    if (this.prewarming) { this.prewarmGroup.add(fx.group); return; }
     this.group.add(fx.group);
     this.bespokeEffects.push(fx);
+  }
+
+  /** Prewarm (Batch 28): first cast of each bespoke style used to pay
+   *  shader-compile + geometry-upload + allocation all in one frame —
+   *  the occasional big hitch on phones. During title/char-select we
+   *  build one effect per frame far below the stage, render it once at
+   *  tiny scale, then hide and retain it (never disposed, so compiled
+   *  programs stay cached). */
+  readonly prewarmGroup = new THREE.Group();
+  private prewarmQueue: SkillVfxStyle[] = [...PREWARM_STYLES];
+  private prewarmRetained: THREE.Object3D[] = [];
+  private prewarmLast: THREE.Object3D | null = null;
+  private prewarming = false;
+  get prewarmRemaining(): number { return this.prewarmQueue.length; }
+
+  prewarmStep(): void {
+    if (this.prewarmLast) { this.prewarmLast.visible = false; this.prewarmLast = null; }
+    const style = this.prewarmQueue.shift();
+    if (!style) return;
+    this.prewarming = true;
+    const before = new Set(this.prewarmGroup.children);
+    try {
+      this.spawnSkillCastVfx(style, 0, 0, 1, '#ffffff');
+    } catch { /* prewarm must never break the game */ }
+    this.prewarming = false;
+    for (const child of this.prewarmGroup.children) {
+      if (!before.has(child)) {
+        child.position.y -= 400;
+        child.scale.multiplyScalar(0.01);
+        this.prewarmRetained.push(child);
+        this.prewarmLast = child;
+      }
+    }
   }
 
   private sparkGeo = new THREE.OctahedronGeometry(0.22, 0);
@@ -815,7 +851,7 @@ export class VFXManager {
       // ════════════════════════════════════════════════════════════════════
       case 'pika_orb':
         // ★ Benchmark Skill 1: 100% bespoke standalone Static Hop VFX module (ZERO shared primitives!)
-        this.staticHopVfx.spawnCast(x, y - 1.0, facing);
+        if (!this.prewarming) this.staticHopVfx.spawnCast(x, y - 1.0, facing);
         break;
       case 'pika_dash':
         this.spawnBespoke(new PikachuZigzagBlinkVfx(x, y, facing));
@@ -832,8 +868,8 @@ export class VFXManager {
       case 'pika_thunder_pillar': {
         // ★ Gold-Standard Benchmark: 100% bespoke multi-stage 3D module (ZERO shared primitives!)
         const dipole = new PikachuDipoleArcVfx(x, y, facing);
-        this.group.add(dipole.group);
-        this.dipoleInstances.push(dipole);
+        if (this.prewarming) { this.prewarmGroup.add(dipole.group); }
+        else { this.group.add(dipole.group); this.dipoleInstances.push(dipole); }
         break;
       }
       case 'pika_tail_whip':
@@ -1275,6 +1311,16 @@ export class VFXManager {
   }
 
   dispose(): void {
+    for (const obj of this.prewarmRetained) {
+      obj.traverse((n) => {
+        if (n instanceof THREE.Mesh) {
+          if (!n.geometry.userData.sharedVfxGeometry) n.geometry.dispose();
+          const m = n.material;
+          if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m.dispose();
+        }
+      });
+    }
+    this.prewarmRetained = [];
     this.clearAll();
     for (const bucket of this.matPool.values()) bucket.forEach((m) => m.dispose());
     this.matPool.clear();

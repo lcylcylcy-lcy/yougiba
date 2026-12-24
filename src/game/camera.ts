@@ -31,17 +31,17 @@ export interface CameraTarget {
 }
 
 /** Weight of the focus (local) player vs the whole-group midpoint. */
-export const FOCUS_WEIGHT = 0.65;
+export const FOCUS_WEIGHT = 0.78;
 /** Pan smoothing rate (1/s). Old value was 6.0 for everything. */
-export const PAN_RATE = 2.6;
+export const PAN_RATE = 2.7;
 /** Zoom smoothing rate (1/s) — deliberately much slower than panning. */
 export const ZOOM_RATE = 1.4;
 /** Deadbands: ignore target wiggles smaller than these (world units). */
-export const PAN_DEADBAND = 0.1;
+export const PAN_DEADBAND = 0.14;
 export const ZOOM_DEADBAND = 0.45;
 /** Zoom range. Old range was 27.5..44.5 driven hard by separation. */
-export const ZOOM_MIN = 28.5;
-export const ZOOM_MAX = 38.5;
+export const ZOOM_MIN = 25.5;
+export const ZOOM_MAX = 35.0;
 /** Hard cap on impact-shake offset in world units (old: up to ~0.47). */
 export const SHAKE_MAX_OFFSET = 0.12;
 
@@ -84,17 +84,17 @@ export function battleCameraTarget(
   const followX = focus ? focus.x * FOCUS_WEIGHT + midX * (1 - FOCUS_WEIGHT) : midX;
   const followY = focus ? (focus.y + 1.6) * FOCUS_WEIGHT + midY * (1 - FOCUS_WEIGHT) : midY;
 
-  let targetX = clamp(followX * 0.72, -9.5, 9.5);
+  let targetX = clamp(followX * 0.82, -10.5, 10.5);
   let targetY = clamp(followY + 0.55, 3.6, 8.6);
   // Gentle zoom: half the old separation response inside a narrow range.
-  let targetZ = clamp(29.5 + sepX * 0.34 + sepY * 0.28, ZOOM_MIN, ZOOM_MAX);
+  let targetZ = clamp(25.8 + sepX * 0.3 + sepY * 0.24, ZOOM_MIN, ZOOM_MAX);
 
   if (attract) {
     // Title-screen showcase: much closer than battle framing so the four
     // paper fighters read large behind the menu instead of tiny specks.
     targetX *= 0.35;
-    targetY = 3.9;
-    targetZ = clamp(23.5 + sepX * 0.22, 24, 29);
+    targetY = 3.7;
+    targetZ = clamp(20.8 + sepX * 0.2, 21, 26);
   }
   return { x: targetX, y: targetY, z: targetZ };
 }

@@ -311,6 +311,7 @@ export class GameSceneManager {
     this.scene.add(this.podiumPedestal);
 
     this.scene.add(this.vfx.group);
+    this.scene.add(this.vfx.prewarmGroup);
     this.scene.add(this.hitboxDebug.group);
 
     this.state = createInitialState(this.config, true);
@@ -1274,6 +1275,11 @@ export class GameSceneManager {
       }
       this.vfx.update(scaledDt, this.state.projectiles, this.state.items, this.totalTimeSec, (x, y) => this.getGroundBelow(x, y));
       this.hitboxDebug.update(this.state, this.showHitboxes);
+    }
+
+    // One VFX style prewarmed per frame while not fighting (Batch 28).
+    if (this.viewMode === 'char_preview' || this.state.phase === 'attract') {
+      this.vfx.prewarmStep();
     }
 
     this.updateCamera(rawDt);
