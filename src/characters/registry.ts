@@ -95,9 +95,9 @@ const CINNAMOROLL: CharacterDef = {
   englishName: 'CINNAMOROLL',
   title: '雲端甜風',
   archetypeLabel: '空中控場',
-  tagline: '憑藉蓬鬆大耳在空中自由滑翔。技能現已標記為待重製，將待皮卡丘品質標準定案後重新設計 15 招獨立雲風魔法。',
+  tagline: '憑藉蓬鬆大耳在空中自由滑翔。15 招雲風魔法已有專屬 VFX 模組與音效，待視覺驗收升至皮卡丘基準。',
   seriesColor: '#38bdf8',
-  skillsReady: false,
+  skillsReady: true,
   portraitUrl: '',
   stats: {
     weight: 76,
@@ -138,9 +138,9 @@ const SPIDERMAN: CharacterDef = {
   englishName: 'SPIDER-MAN',
   title: '蛛網游俠',
   archetypeLabel: '高速・牽制',
-  tagline: '擅長蛛絲牽引、彈性擺盪與蛛網結構控場。技能現已標記為待重製，將待皮卡丘標準定案後重新獨立設計。',
+  tagline: '擅長蛛絲牽引、彈性擺盪與蛛網結構控場。15 招已有專屬 VFX 模組與音效，待視覺驗收升至皮卡丘基準。',
   seriesColor: '#dc2626',
-  skillsReady: false,
+  skillsReady: true,
   portraitUrl: '',
   stats: {
     weight: 94,
@@ -173,7 +173,7 @@ const SPIDERMAN: CharacterDef = {
 };
 
 // ============================================================================
-// 4. 酪梨 (Avocado) — 15/15 完整獨立技能與圖示已實裝
+// 4. 酪梨 (Avocado) — 15/15 專屬 VFX 模組+專屬 sfx，待視覺驗收
 // ============================================================================
 const AVOCADO: CharacterDef = {
   id: 'avocado',
@@ -181,9 +181,9 @@ const AVOCADO: CharacterDef = {
   englishName: 'AVOCADO',
   title: '重裝果核',
   archetypeLabel: '防禦・力量',
-  tagline: '擁有厚實果皮與巨大果核的重量級戰士。技能現已標記為待重製，將待皮卡丘標準定案後重新獨立設計。',
+  tagline: '擁有厚實果皮與巨大果核的重量級戰士。15 招已有專屬 VFX 模組與音效，待視覺驗收升至皮卡丘基準。',
   seriesColor: '#16a34a',
-  skillsReady: false,
+  skillsReady: true,
   portraitUrl: '',
   stats: {
     weight: 128,

@@ -2,15 +2,16 @@ import { IndependentSkillDef, SkillSequenceId } from '../core/skillTypes';
 
 /**
  * 酪梨（Avocado）15 種完全獨立技能資料庫
+ * 第四批：專屬 VFX 模組（avocadoVfx.ts）+ 15 招專屬 sfx；qualityStatus=needs_rework 待視覺驗收
  * 圖示一一對應 /public/assets/skills/avocado/{skillId}.png
  */
 export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '1': {
     id: '1', code: 'AVO_1', label: '果核投擲',
     summary: '拋出沉重光滑的巨型棕褐色酪梨果核，命中時造成厚重鈍擊。',
-    iconUrl: '/assets/skills/avocado/1.png', attackType: '重型拋投', rangeLabel: '遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/1.png`, attackType: '重型拋投', rangeLabel: '遠距離',
     category: 'single', totalFrames: 30, cooldownFrames: 26, energyGain: 8,
-    animId: 'avo_1_pit', vfxStyle: 'avo_pit_toss', sfxKey: 'pit_toss', fxColor: '#a16207',
+    animId: 'avo_1_pit', vfxStyle: 'avo_pit_toss', sfxKey: 'avo_pit_launch', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：蓄力果肉環+巨核拋物疾射+葉尾，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#a16207',
     lunges: [],
     hitboxes: [],
     projectiles: [{ spawnFrame: 10, offsetX: 1.15, offsetY: 1.2, speedX: 14.5, speedY: 4.2, radius: 0.68, lifeFrames: 78, damage: 11, knockbackBase: 10.4, knockbackScaling: 0.85, angleDeg: 45, hitstun: 20, hitstop: 6, color: '#78350f', shape: 'pit' }],
@@ -18,10 +19,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '2': {
     id: '2', code: 'AVO_2', label: '旋轉滾輪衝撞',
     summary: '縮緊厚實凹凸果皮如重型戰輪向前滾動碾壓，附帶霸體保護。',
-    iconUrl: '/assets/skills/avocado/2.png', attackType: '霸體衝撞', rangeLabel: '中距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/2.png`, attackType: '霸體衝撞', rangeLabel: '中距離',
     category: 'single', totalFrames: 32, cooldownFrames: 34, energyGain: 10,
     armorFrames: [4, 18],
-    animId: 'avo_2_spin', vfxStyle: 'avo_spin_crash', sfxKey: 'avo_crash', fxColor: '#84cc16',
+    animId: 'avo_2_spin', vfxStyle: 'avo_spin_crash', sfxKey: 'avo_wheel_crash', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：胎紋滾輪環+果皮甲片碾壓，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#84cc16',
     lunges: [{ frame: 5, vx: 18.5, vy: 1.5, overrideY: true }],
     hitboxes: [{ id: 'a2_roll', offsetX: 0.5, offsetY: 1.05, radius: 1.6, activeStart: 5, activeEnd: 20, damage: 13, knockbackBase: 11.6, knockbackScaling: 0.98, angleDeg: 42, hitstun: 22, hitstop: 7, shieldDamage: 18, fxColor: '#84cc16', impact: 'heavy' }],
     projectiles: [],
@@ -29,10 +30,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '3': {
     id: '3', code: 'AVO_3', label: '果殼震反擊',
     summary: '架起剛硬翠綠果殼護盾減傷，隨後猛然彈飛周圍逼近敵人。',
-    iconUrl: '/assets/skills/avocado/3.png', attackType: '防禦反擊', rangeLabel: '中距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/3.png`, attackType: '防禦反擊', rangeLabel: '中距離',
     category: 'single', totalFrames: 34, cooldownFrames: 48, energyGain: 13,
     armorFrames: [2, 18],
-    animId: 'avo_3_counter', vfxStyle: 'avo_shell_counter', sfxKey: 'avo_counter', fxColor: '#a3e635',
+    animId: 'avo_3_counter', vfxStyle: 'avo_shell_counter', sfxKey: 'avo_shell_guard', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：雙半果殼合攏護盾+震開脈衝，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#a3e635',
     lunges: [],
     hitboxes: [{ id: 'a3_slam', offsetX: 0, offsetY: 1.0, radius: 2.6, activeStart: 12, activeEnd: 22, damage: 15, knockbackBase: 13.0, knockbackScaling: 1.12, angleDeg: 68, hitstun: 25, hitstop: 8, shieldDamage: 22, fxColor: '#a3e635', impact: 'heavy' }],
     projectiles: [],
@@ -40,10 +41,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '12': {
     id: '12', code: 'AVO_12', label: '大地重踏震波',
     summary: '猛力踐踏地面激起翠綠震盪裂環與碎石，擊飛附近對手。',
-    iconUrl: '/assets/skills/avocado/12.png', attackType: '震地衝擊', rangeLabel: '周身中距',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/12.png`, attackType: '震地衝擊', rangeLabel: '周身中距',
     category: 'double', totalFrames: 34, cooldownFrames: 68, energyGain: 15,
     armorFrames: [4, 14],
-    animId: 'avo_12_stomp', vfxStyle: 'avo_earth_stomp', sfxKey: 'avo_crash', fxColor: '#84cc16',
+    animId: 'avo_12_stomp', vfxStyle: 'avo_earth_stomp', sfxKey: 'avo_earth_stomp', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：裂環三段擴散+碎石柱+新芽，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#84cc16',
     lunges: [{ frame: 4, vx: 6, vy: 8, overrideY: true }, { frame: 11, vx: 0, vy: -14, overrideY: true }],
     hitboxes: [{ id: 'a12_st', offsetX: 0, offsetY: 0.45, radius: 2.85, activeStart: 12, activeEnd: 22, damage: 16, knockbackBase: 13.2, knockbackScaling: 1.12, angleDeg: 78, hitstun: 26, hitstop: 8, shieldDamage: 22, fxColor: '#a3e635', impact: 'heavy' }],
     projectiles: [],
@@ -51,9 +52,9 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '21': {
     id: '21', code: 'AVO_21', label: '果核環繞護衛',
     summary: '召喚三枚旋轉果核繞體飛舞並撞退所有近身目標。',
-    iconUrl: '/assets/skills/avocado/21.png', attackType: '環繞攻防', rangeLabel: '周身中距',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/21.png`, attackType: '環繞攻防', rangeLabel: '周身中距',
     category: 'double', totalFrames: 36, cooldownFrames: 72, energyGain: 15,
-    animId: 'avo_21_orbit', vfxStyle: 'avo_orbit_pits', sfxKey: 'pit_toss', fxColor: '#a16207',
+    animId: 'avo_21_orbit', vfxStyle: 'avo_orbit_pits', sfxKey: 'avo_orbit_guard', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：三核軌道環+藤圈環繞，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#a16207',
     lunges: [],
     hitboxes: [
       { id: 'a21_l', offsetX: -1.8, offsetY: 1.1, radius: 1.35, activeStart: 7, activeEnd: 26, damage: 11, knockbackBase: 9.8, knockbackScaling: 0.85, angleDeg: 130, hitstun: 20, hitstop: 5, shieldDamage: 14, fxColor: '#78350f', impact: 'medium' },
@@ -64,9 +65,9 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '13': {
     id: '13', code: 'AVO_13', label: '翠藤長鞭掃擊',
     summary: '頭頂新芽瞬間延伸成柔韌發光綠藤，抽掃遠處敵人並拉回重創。',
-    iconUrl: '/assets/skills/avocado/13.png', attackType: '中距鞭擊', rangeLabel: '遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/13.png`, attackType: '中距鞭擊', rangeLabel: '遠距離',
     category: 'double', totalFrames: 34, cooldownFrames: 68, energyGain: 15,
-    animId: 'avo_13_vine', vfxStyle: 'avo_vine_whip', sfxKey: 'electric_whip', fxColor: '#4ade80',
+    animId: 'avo_13_vine', vfxStyle: 'avo_vine_whip', sfxKey: 'avo_vine_crack', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：螺旋藤鞭橫掃+鞭梢果核，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#4ade80',
     lunges: [{ frame: 8, vx: 6 }],
     hitboxes: [{ id: 'a13_v', offsetX: 2.5, offsetY: 1.25, radius: 1.9, activeStart: 9, activeEnd: 20, damage: 14, knockbackBase: 11.8, knockbackScaling: 0.96, angleDeg: 44, hitstun: 22, hitstop: 6, shieldDamage: 15, fxColor: '#4ade80', impact: 'heavy' }],
     projectiles: [],
@@ -74,20 +75,20 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '31': {
     id: '31', code: 'AVO_31', label: '翡翠重拳碎地',
     summary: '傾注全身質量重擊地面，激發高爆發翡翠色碎裂光波。',
-    iconUrl: '/assets/skills/avocado/31.png', attackType: '重拳爆破', rangeLabel: '中距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/31.png`, attackType: '重拳爆破', rangeLabel: '中距離',
     category: 'double', totalFrames: 36, cooldownFrames: 74, energyGain: 16,
     armorFrames: [4, 16],
-    animId: 'avo_31_slam', vfxStyle: 'avo_emerald_slam', sfxKey: 'avo_crash', fxColor: '#22c55e',
+    animId: 'avo_31_slam', vfxStyle: 'avo_emerald_slam', sfxKey: 'avo_emerald_slam', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：翡翠晶簇拳爆生+地裂，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#22c55e',
     lunges: [{ frame: 7, vx: 12 }],
-    hitboxes: [{ id: 'a31_sl', offsetX: 1.5, offsetY: 0.8, radius: 2.35, activeStart: 12, activeEnd: 22, damage: 18, knockbackBase: 13.8, knockbackScaling: 1.18, angleDeg: 58, hitstun: 27, hitstop: 9, shieldDamage: 25, fxColor: '#22c55e', impact: 'heavy' }],
+    hitboxes: [{ id: 'a31_sl', offsetX: 1.5, offsetY: 0.8, radius: 2.35, activeStart: 12, activeEnd: 22, damage: 18, knockbackBase: 13.8, knockbackScaling: 1.05, angleDeg: 58, hitstun: 27, hitstop: 9, shieldDamage: 25, fxColor: '#22c55e', impact: 'heavy' }],
     projectiles: [],
   },
   '23': {
     id: '23', code: 'AVO_23', label: '盤根岩柱昇擊',
     summary: '破土喚出巨型纏根岩柱垂直衝飛正前方目標。',
-    iconUrl: '/assets/skills/avocado/23.png', attackType: '對空柱擊', rangeLabel: '中・高空',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/23.png`, attackType: '對空柱擊', rangeLabel: '中・高空',
     category: 'double', totalFrames: 36, cooldownFrames: 76, energyGain: 16,
-    animId: 'avo_23_root', vfxStyle: 'avo_root_upper', sfxKey: 'avo_counter', fxColor: '#84cc16',
+    animId: 'avo_23_root', vfxStyle: 'avo_root_upper', sfxKey: 'avo_root_rise', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：纏根岩柱破土昇擊，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#84cc16',
     lunges: [{ frame: 5, vx: 4, vy: 17.5, overrideY: true }],
     hitboxes: [{ id: 'a23_rt', offsetX: 1.2, offsetY: 1.9, radius: 2.0, activeStart: 9, activeEnd: 22, damage: 16, knockbackBase: 13.4, knockbackScaling: 1.12, angleDeg: 80, hitstun: 26, hitstop: 8, shieldDamage: 20, fxColor: '#a3e635', impact: 'heavy' }],
     projectiles: [],
@@ -95,21 +96,21 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '32': {
     id: '32', code: 'AVO_32', label: '巨核流星重墜',
     summary: '高躍至空中蜷縮成岩石隕星猛烈斜砸地面引發烈震坑洞。',
-    iconUrl: '/assets/skills/avocado/32.png', attackType: '空中重墜', rangeLabel: '中遠・廣域',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/32.png`, attackType: '空中重墜', rangeLabel: '中遠・廣域',
     category: 'double', totalFrames: 40, cooldownFrames: 82, energyGain: 17,
     armorFrames: [5, 19],
-    animId: 'avo_32_meteor', vfxStyle: 'avo_meteor_drop', sfxKey: 'avo_crash', fxColor: '#eab308',
+    animId: 'avo_32_meteor', vfxStyle: 'avo_meteor_drop', sfxKey: 'avo_meteor_crash', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：燃燒巨核斜墜+震坑裂環，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#eab308',
     lunges: [{ frame: 3, vx: 2, vy: 15, overrideY: true }, { frame: 15, vx: 15, vy: -22, overrideY: true }],
-    hitboxes: [{ id: 'a32_mt', offsetX: 0.5, offsetY: 0.6, radius: 2.95, activeStart: 22, activeEnd: 30, damage: 19, knockbackBase: 14.5, knockbackScaling: 1.22, angleDeg: 66, hitstun: 28, hitstop: 9, shieldDamage: 26, fxColor: '#eab308', impact: 'heavy' }],
+    hitboxes: [{ id: 'a32_mt', offsetX: 0.5, offsetY: 0.6, radius: 2.95, activeStart: 22, activeEnd: 30, damage: 19, knockbackBase: 14.5, knockbackScaling: 1.05, angleDeg: 66, hitstun: 28, hitstop: 9, shieldDamage: 26, fxColor: '#eab308', impact: 'heavy' }],
     projectiles: [],
   },
   '123': {
     id: '123', code: 'AVO_123', label: '森綠旋風漩渦',
     summary: '猛烈旋轉果體掀起鮮明翠綠能量龍捲，將敵人吸捲並高高拋飛。',
-    iconUrl: '/assets/skills/avocado/123.png', attackType: '聚怪龍捲', rangeLabel: '廣範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/123.png`, attackType: '聚怪龍捲', rangeLabel: '廣範圍',
     category: 'triple', totalFrames: 46, cooldownFrames: 160, energyGain: 22,
     armorFrames: [5, 28],
-    animId: 'avo_123_vortex', vfxStyle: 'avo_guac_vortex', sfxKey: 'electric_tornado', fxColor: '#84cc16',
+    animId: 'avo_123_vortex', vfxStyle: 'avo_guac_vortex', sfxKey: 'avo_vortex_spin', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：雙藤螺旋龍捲+葉片軌道，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#84cc16',
     lunges: [{ frame: 6, vx: 12, vy: 2, overrideY: true }],
     hitboxes: [
       { id: 'a123_s1', offsetX: 0, offsetY: 1.2, radius: 2.5, activeStart: 6, activeEnd: 18, damage: 9, knockbackBase: 5.0, knockbackScaling: 0.25, angleDeg: 78, hitstun: 16, hitstop: 4, shieldDamage: 12, fxColor: '#84cc16', impact: 'medium' },
@@ -120,10 +121,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '132': {
     id: '132', code: 'AVO_132', label: '金種破片爆裂',
     summary: '壓縮能量引爆果核殼層，向四周放射尖銳金色種刃破片。',
-    iconUrl: '/assets/skills/avocado/132.png', attackType: '放射爆裂', rangeLabel: '廣範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/132.png`, attackType: '放射爆裂', rangeLabel: '廣範圍',
     category: 'triple', totalFrames: 44, cooldownFrames: 158, energyGain: 22,
     armorFrames: [4, 18],
-    animId: 'avo_132_shrap', vfxStyle: 'avo_seed_shrapnel', sfxKey: 'avo_crash', fxColor: '#f59e0b',
+    animId: 'avo_132_shrap', vfxStyle: 'avo_seed_shrapnel', sfxKey: 'avo_seed_burst', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：金核壓縮+種刃放射爆裂，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#f59e0b',
     lunges: [],
     hitboxes: [{ id: 'a132_ex', offsetX: 0, offsetY: 1.3, radius: 3.35, activeStart: 14, activeEnd: 26, damage: 22, knockbackBase: 15.8, knockbackScaling: 1.34, angleDeg: 52, hitstun: 32, hitstop: 11, shieldDamage: 28, fxColor: '#f59e0b', impact: 'super' }],
     projectiles: [
@@ -134,10 +135,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '213': {
     id: '213', code: 'AVO_213', label: '翡翠草木聖盾',
     summary: '築起無堅不摧的翠綠植物穹頂結界，抵擋攻擊並強力震退近敵。',
-    iconUrl: '/assets/skills/avocado/213.png', attackType: '絕對防禦', rangeLabel: '周身廣域',
-    category: 'triple', totalFrames: 48, cooldownFrames: 165, energyGain: 22,
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/213.png`, attackType: '絕對防禦', rangeLabel: '周身廣域',
+    category: 'triple', totalFrames: 48, cooldownFrames: 150, energyGain: 22,
     invulnFrames: [3, 22],
-    animId: 'avo_213_dome', vfxStyle: 'avo_botanical_dome', sfxKey: 'avo_counter', fxColor: '#4ade80',
+    animId: 'avo_213_dome', vfxStyle: 'avo_botanical_dome', sfxKey: 'avo_dome_bloom', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：藤編草木穹頂+震退爆發，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#4ade80',
     lunges: [],
     hitboxes: [{ id: 'a213_dm', offsetX: 0, offsetY: 1.2, radius: 3.45, activeStart: 20, activeEnd: 34, damage: 21, knockbackBase: 15.8, knockbackScaling: 1.32, angleDeg: 64, hitstun: 33, hitstop: 11, shieldDamage: 28, fxColor: '#4ade80', impact: 'super' }],
     projectiles: [],
@@ -145,9 +146,9 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '231': {
     id: '231', code: 'AVO_231', label: '三連果核重砲',
     summary: '連續發射三顆彈跳型巨型果核砲彈，覆蓋整條地面防線。',
-    iconUrl: '/assets/skills/avocado/231.png', attackType: '連發重砲', rangeLabel: '全距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/231.png`, attackType: '連發重砲', rangeLabel: '全距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 162, energyGain: 21,
-    animId: 'avo_231_cannon', vfxStyle: 'avo_triple_cannon', sfxKey: 'pit_toss', fxColor: '#92400e',
+    animId: 'avo_231_cannon', vfxStyle: 'avo_triple_cannon', sfxKey: 'avo_triple_cannon', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：三段砲口環錯拍連射，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#92400e',
     lunges: [{ frame: 8, vx: -4 }],
     hitboxes: [],
     projectiles: [
@@ -159,10 +160,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '312': {
     id: '312', code: 'AVO_312', label: '碧綠地裂交叉',
     summary: '揮出兩道交錯的翡翠地裂刃波，震撼大地撕裂護盾。',
-    iconUrl: '/assets/skills/avocado/312.png', attackType: '交叉裂刃', rangeLabel: '中遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/312.png`, attackType: '交叉裂刃', rangeLabel: '中遠距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 165, energyGain: 23,
     armorFrames: [6, 20],
-    animId: 'avo_312_cross', vfxStyle: 'avo_fissure_cross', sfxKey: 'avo_crash', fxColor: '#10b981',
+    animId: 'avo_312_cross', vfxStyle: 'avo_fissure_cross', sfxKey: 'avo_fissure_cross', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：碧綠雙裂刃X斬+交叉裂紋，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#10b981',
     lunges: [{ frame: 8, vx: 16, vy: 2, overrideY: true }],
     hitboxes: [
       { id: 'a312_c1', offsetX: 1.6, offsetY: 1.2, radius: 2.1, activeStart: 10, activeEnd: 18, damage: 12, knockbackBase: 7.0, knockbackScaling: 0.4, angleDeg: 48, hitstun: 21, hitstop: 6, shieldDamage: 18, fxColor: '#10b981', impact: 'heavy' },
@@ -173,10 +174,10 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '321': {
     id: '321', code: 'AVO_321', label: '翡翠泰坦破天・終',
     summary: '引爆核心自然晶簇釋放金色翡翠衝擊，震撼整個天空聖殿。',
-    iconUrl: '/assets/skills/avocado/321.png', attackType: '終極爆發', rangeLabel: '全範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/321.png`, attackType: '終極爆發', rangeLabel: '全範圍',
     category: 'triple', totalFrames: 50, cooldownFrames: 180, energyGain: 24,
     armorFrames: [4, 24],
-    animId: 'avo_321_titan', vfxStyle: 'avo_titan_burst', sfxKey: 'electric_super', fxColor: '#facc15',
+    animId: 'avo_321_titan', vfxStyle: 'avo_titan_burst', sfxKey: 'avo_titan_nova', qualityStatus: 'needs_rework', designNote: '專屬VFX模組avocadoVfx：酪梨徽記+金綠雙藤風暴（終極），專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#facc15',
     lunges: [{ frame: 5, vx: 0, vy: 6, overrideY: true }],
     hitboxes: [{ id: 'a321_tt', offsetX: 0, offsetY: 1.45, radius: 4.0, activeStart: 18, activeEnd: 35, damage: 26, knockbackBase: 17.4, knockbackScaling: 1.48, angleDeg: 60, hitstun: 37, hitstop: 13, shieldDamage: 34, fxColor: '#facc15', impact: 'super' }],
     projectiles: [],

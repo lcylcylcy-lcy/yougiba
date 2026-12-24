@@ -2,15 +2,16 @@ import { IndependentSkillDef, SkillSequenceId } from '../core/skillTypes';
 
 /**
  * 蜘蛛人（Spider-Man）15 種完全獨立技能資料庫
+ * 第三批：專屬 VFX 模組（spidermanVfx.ts）+ 15 招專屬 sfx；qualityStatus=needs_rework 待視覺驗收
  * 圖示一一對應 /public/assets/skills/spiderman/{skillId}.png
  */
 export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '1': {
     id: '1', code: 'SPIDEY_1', label: '蛛絲射擊',
     summary: '從腕部發射器疾射高張力白色蛛絲球，牽制並打斷對手節奏。',
-    iconUrl: '/assets/skills/spiderman/1.png', attackType: '遠程射擊', rangeLabel: '遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/1.png`, attackType: '遠程射擊', rangeLabel: '遠距離',
     category: 'single', totalFrames: 22, cooldownFrames: 18, energyGain: 7,
-    animId: 'spidey_1_shot', vfxStyle: 'spidey_web_shot', sfxKey: 'web_thwip', fxColor: '#f8fafc',
+    animId: 'spidey_1_shot', vfxStyle: 'spidey_web_shot', sfxKey: 'spidey_web_thwip', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：腕部錐絲收束+蛛絲球疾射，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#f8fafc',
     lunges: [],
     hitboxes: [],
     projectiles: [{ spawnFrame: 6, offsetX: 1.1, offsetY: 1.35, speedX: 24.5, speedY: 0, radius: 0.46, lifeFrames: 68, damage: 6, knockbackBase: 5.5, knockbackScaling: 0.42, angleDeg: 25, hitstun: 14, hitstop: 3, color: '#f8fafc', shape: 'web' }],
@@ -18,9 +19,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '2': {
     id: '2', code: 'SPIDEY_2', label: '蛛絲擺盪突進',
     summary: '甩出斜上蛛絲纜繩極速盪射突進，飛踹橫掃前方敵人。',
-    iconUrl: '/assets/skills/spiderman/2.png', attackType: '高速突進', rangeLabel: '中遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/2.png`, attackType: '高速突進', rangeLabel: '中遠距離',
     category: 'single', totalFrames: 26, cooldownFrames: 26, energyGain: 9,
-    animId: 'spidey_2_swing', vfxStyle: 'spidey_web_swing', sfxKey: 'web_swing', fxColor: '#e2e8f0',
+    animId: 'spidey_2_swing', vfxStyle: 'spidey_web_swing', sfxKey: 'spidey_swing_whoosh', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：斜錨雙纜+擺盪弧跡+踢擊環，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#e2e8f0',
     lunges: [{ frame: 4, vx: 21.5, vy: 7.5, overrideY: true }],
     hitboxes: [{ id: 's2_kick', offsetX: 1.0, offsetY: 1.1, radius: 1.2, activeStart: 5, activeEnd: 15, damage: 9, knockbackBase: 9.2, knockbackScaling: 0.72, angleDeg: 35, hitstun: 17, hitstop: 5, shieldDamage: 10, fxColor: '#e2e8f0', impact: 'medium' }],
     projectiles: [],
@@ -28,9 +29,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '3': {
     id: '3', code: 'SPIDEY_3', label: '蜘蛛網張開',
     summary: '朝前方瞬間編織放射狀幾何巨網，強力束縛並彈開敵人。',
-    iconUrl: '/assets/skills/spiderman/3.png', attackType: '範圍牽制', rangeLabel: '中距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/3.png`, attackType: '範圍牽制', rangeLabel: '中距離',
     category: 'single', totalFrames: 30, cooldownFrames: 42, energyGain: 12,
-    animId: 'spidey_3_net', vfxStyle: 'spidey_web_net', sfxKey: 'web_net', fxColor: '#ffffff',
+    animId: 'spidey_3_net', vfxStyle: 'spidey_web_net', sfxKey: 'spidey_net_weave', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：放射蛛網盤編織展開+錨點，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#ffffff',
     lunges: [],
     hitboxes: [{ id: 's3_net', offsetX: 1.5, offsetY: 1.25, radius: 2.15, activeStart: 8, activeEnd: 18, damage: 10, knockbackBase: 9.8, knockbackScaling: 0.85, angleDeg: 55, hitstun: 24, hitstop: 6, shieldDamage: 15, fxColor: '#f8fafc', impact: 'heavy' }],
     projectiles: [],
@@ -38,9 +39,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '12': {
     id: '12', code: 'SPIDEY_12', label: '雙腕連射蛛束',
     summary: '雙手並舉連續疾射兩束高密度蛛絲，壓制敵方走位。',
-    iconUrl: '/assets/skills/spiderman/12.png', attackType: '連射壓制', rangeLabel: '遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/12.png`, attackType: '連射壓制', rangeLabel: '遠距離',
     category: 'double', totalFrames: 30, cooldownFrames: 62, energyGain: 14,
-    animId: 'spidey_12_twin', vfxStyle: 'spidey_twin_stream', sfxKey: 'web_thwip', fxColor: '#f8fafc',
+    animId: 'spidey_12_twin', vfxStyle: 'spidey_twin_stream', sfxKey: 'spidey_twin_thwip', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：上下雙股編織束錯拍連射，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#f8fafc',
     lunges: [{ frame: 5, vx: -3 }],
     hitboxes: [],
     projectiles: [
@@ -51,10 +52,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '21': {
     id: '21', code: 'SPIDEY_21', label: '回旋蛛鞭飛踢',
     summary: '後空翻拋出弧形蛛絲套索橫抽前方，兼顧拉近與安全脫離。',
-    iconUrl: '/assets/skills/spiderman/21.png', attackType: '迴旋鞭擊', rangeLabel: '中遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/21.png`, attackType: '迴旋鞭擊', rangeLabel: '中遠距離',
     category: 'double', totalFrames: 32, cooldownFrames: 66, energyGain: 14,
     invulnFrames: [3, 10],
-    animId: 'spidey_21_lasso', vfxStyle: 'spidey_web_lasso', sfxKey: 'web_swing', fxColor: '#ffffff',
+    animId: 'spidey_21_lasso', vfxStyle: 'spidey_web_lasso', sfxKey: 'spidey_lasso_whip', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：套索網環橫掃+鞭尾螺旋，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#ffffff',
     lunges: [{ frame: 4, vx: -12, vy: 7, overrideY: true }, { frame: 15, vx: 10, vy: -2, overrideY: true }],
     hitboxes: [{ id: 's21_whip', offsetX: 1.9, offsetY: 1.2, radius: 1.8, activeStart: 8, activeEnd: 19, damage: 12, knockbackBase: 10.6, knockbackScaling: 0.88, angleDeg: 45, hitstun: 21, hitstop: 6, shieldDamage: 13, fxColor: '#f8fafc', impact: 'heavy' }],
     projectiles: [],
@@ -62,9 +63,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '13': {
     id: '13', code: 'SPIDEY_13', label: '高空蛛錨急墜',
     summary: '垂吊蛛錨由高空垂直重砸地面，對下方目標造成強烈擊飛。',
-    iconUrl: '/assets/skills/spiderman/13.png', attackType: '垂直奇襲', rangeLabel: '中・垂直',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/13.png`, attackType: '垂直奇襲', rangeLabel: '中・垂直',
     category: 'double', totalFrames: 36, cooldownFrames: 76, energyGain: 15,
-    animId: 'spidey_13_drop', vfxStyle: 'spidey_anchor_drop', sfxKey: 'web_net', fxColor: '#cbd5e1',
+    animId: 'spidey_13_drop', vfxStyle: 'spidey_anchor_drop', sfxKey: 'spidey_anchor_slam', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：垂錨急墜+地面蛛網震坑，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#cbd5e1',
     lunges: [{ frame: 3, vx: 3, vy: 15, overrideY: true }, { frame: 14, vx: 5, vy: -22, overrideY: true }],
     hitboxes: [{ id: 's13_slam', offsetX: 0.8, offsetY: 0.8, radius: 1.95, activeStart: 14, activeEnd: 24, damage: 15, knockbackBase: 12.6, knockbackScaling: 1.05, angleDeg: 74, hitstun: 25, hitstop: 7, shieldDamage: 18, fxColor: '#f8fafc', impact: 'heavy' }],
     projectiles: [],
@@ -72,9 +73,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '31': {
     id: '31', code: 'SPIDEY_31', label: '同心蛛震環',
     summary: '重拳叩擊地面釋放三層銀白蛛紋震波，擊飛周身所有對手。',
-    iconUrl: '/assets/skills/spiderman/31.png', attackType: '周身震波', rangeLabel: '中範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/31.png`, attackType: '周身震波', rangeLabel: '中範圍',
     category: 'double', totalFrames: 32, cooldownFrames: 68, energyGain: 15,
-    animId: 'spidey_31_shock', vfxStyle: 'spidey_web_shock', sfxKey: 'web_net', fxColor: '#e2e8f0',
+    animId: 'spidey_31_shock', vfxStyle: 'spidey_web_shock', sfxKey: 'spidey_shock_rings', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：三層同心蛛震環擴散，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#e2e8f0',
     lunges: [{ frame: 8, vx: 0, vy: -4, overrideY: true }],
     hitboxes: [{ id: 's31_ring', offsetX: 0, offsetY: 0.9, radius: 2.55, activeStart: 9, activeEnd: 20, damage: 13, knockbackBase: 11.4, knockbackScaling: 0.95, angleDeg: 62, hitstun: 22, hitstop: 6, shieldDamage: 16, fxColor: '#ffffff', impact: 'heavy' }],
     projectiles: [],
@@ -82,10 +83,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '23': {
     id: '23', code: 'SPIDEY_23', label: '蛛絲旋風龍捲',
     summary: '拉動蛛絲高速旋轉升空，捲起白色絲流龍捲連續攻擊。',
-    iconUrl: '/assets/skills/spiderman/23.png', attackType: '螺旋對空', rangeLabel: '垂直高空',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/23.png`, attackType: '螺旋對空', rangeLabel: '垂直高空',
     category: 'double', totalFrames: 34, cooldownFrames: 72, energyGain: 15,
     invulnFrames: [2, 8],
-    animId: 'spidey_23_tornado', vfxStyle: 'spidey_web_tornado', sfxKey: 'web_swing', fxColor: '#f8fafc',
+    animId: 'spidey_23_tornado', vfxStyle: 'spidey_web_tornado', sfxKey: 'spidey_tornado_spin', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：雙股絲流螺旋龍捲，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#f8fafc',
     lunges: [{ frame: 4, vx: 7, vy: 20.5, overrideY: true }],
     hitboxes: [
       { id: 's23_a', offsetX: 0.4, offsetY: 1.2, radius: 1.5, activeStart: 4, activeEnd: 12, damage: 7, knockbackBase: 8.6, knockbackScaling: 0.5, angleDeg: 80, hitstun: 16, hitstop: 4, shieldDamage: 9, fxColor: '#e2e8f0', impact: 'medium' },
@@ -96,10 +97,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '32': {
     id: '32', code: 'SPIDEY_32', label: '蜘蛛感應反擊',
     summary: '紅光危險感應瞬間閃現，反手以極速蛛拳重創逼近之敵。',
-    iconUrl: '/assets/skills/spiderman/32.png', attackType: '感應反擊', rangeLabel: '近・中距',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/32.png`, attackType: '感應反擊', rangeLabel: '近・中距',
     category: 'double', totalFrames: 32, cooldownFrames: 78, energyGain: 16,
     invulnFrames: [2, 12],
-    animId: 'spidey_32_sense', vfxStyle: 'spidey_spider_sense', sfxKey: 'electric_zap', fxColor: '#ef4444',
+    animId: 'spidey_32_sense', vfxStyle: 'spidey_spider_sense', sfxKey: 'spidey_sense_tingle', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：感應鋸齒光暈+閃現殘像+重拳，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#ef4444',
     lunges: [{ frame: 10, vx: 22, vy: 2, overrideY: true, blinkX: 2.0 }],
     hitboxes: [{ id: 's32_cnt', offsetX: 1.2, offsetY: 1.1, radius: 1.85, activeStart: 10, activeEnd: 20, damage: 16, knockbackBase: 13.2, knockbackScaling: 1.1, angleDeg: 40, hitstun: 26, hitstop: 8, shieldDamage: 20, fxColor: '#ef4444', impact: 'heavy' }],
     projectiles: [],
@@ -107,10 +108,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '123': {
     id: '123', code: 'SPIDEY_123', label: '交鋒銀絲雙刃',
     summary: '雙腕凝結極致拉伸的刃狀蛛絲交叉疾斬，撕裂前方一切防禦。',
-    iconUrl: '/assets/skills/spiderman/123.png', attackType: '交叉終結', rangeLabel: '中遠距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/123.png`, attackType: '交叉終結', rangeLabel: '中遠距離',
     category: 'triple', totalFrames: 44, cooldownFrames: 155, energyGain: 22,
     invulnFrames: [4, 16],
-    animId: 'spidey_123_blades', vfxStyle: 'spidey_web_blades', sfxKey: 'web_net', fxColor: '#f8fafc',
+    animId: 'spidey_123_blades', vfxStyle: 'spidey_web_blades', sfxKey: 'spidey_blades_cross', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：銀絲雙刃X斬+紅刃二段，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#f8fafc',
     lunges: [{ frame: 7, vx: 26, vy: 3, overrideY: true }, { frame: 17, vx: -18, vy: 2, overrideY: true }],
     hitboxes: [
       { id: 's123_b1', offsetX: 1.6, offsetY: 1.2, radius: 1.9, activeStart: 7, activeEnd: 15, damage: 11, knockbackBase: 6.2, knockbackScaling: 0.35, angleDeg: 45, hitstun: 20, hitstop: 5, shieldDamage: 14, fxColor: '#e2e8f0', impact: 'heavy' },
@@ -121,10 +122,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '132': {
     id: '132', code: 'SPIDEY_132', label: '鈎索昇龍重拳',
     summary: '以蛛絲鎖定目標瞬間拉近距離，接續毀滅性上升勾拳直衝天際。',
-    iconUrl: '/assets/skills/spiderman/132.png', attackType: '突進昇擊', rangeLabel: '中・垂直',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/132.png`, attackType: '突進昇擊', rangeLabel: '中・垂直',
     category: 'triple', totalFrames: 44, cooldownFrames: 155, energyGain: 21,
     invulnFrames: [3, 14],
-    animId: 'spidey_132_upper', vfxStyle: 'spidey_grapple_upper', sfxKey: 'web_swing', fxColor: '#dc2626',
+    animId: 'spidey_132_upper', vfxStyle: 'spidey_grapple_upper', sfxKey: 'spidey_grapple_upper', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：鈎索拉近+紅色螺旋昇龍柱，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#dc2626',
     lunges: [{ frame: 5, vx: 28, vy: 0, overrideY: true }, { frame: 14, vx: 6, vy: 22.5, overrideY: true }],
     hitboxes: [
       { id: 's132_p1', offsetX: 1.3, offsetY: 1.2, radius: 1.6, activeStart: 6, activeEnd: 13, damage: 8, knockbackBase: 5.5, knockbackScaling: 0.3, angleDeg: 78, hitstun: 18, hitstop: 4, shieldDamage: 10, fxColor: '#f8fafc', impact: 'medium' },
@@ -135,10 +136,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '213': {
     id: '213', code: 'SPIDEY_213', label: '六角蛛繭防壁',
     summary: '高速織就厚密六角形蛛繭抵禦一切傷害，結束時轟然震裂反擊。',
-    iconUrl: '/assets/skills/spiderman/213.png', attackType: '防禦反擊', rangeLabel: '周身廣域',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/213.png`, attackType: '防禦反擊', rangeLabel: '周身廣域',
     category: 'triple', totalFrames: 46, cooldownFrames: 160, energyGain: 22,
     armorFrames: [2, 22],
-    animId: 'spidey_213_cocoon', vfxStyle: 'spidey_cocoon_dome', sfxKey: 'web_net', fxColor: '#93c5fd',
+    animId: 'spidey_213_cocoon', vfxStyle: 'spidey_cocoon_dome', sfxKey: 'spidey_cocoon_weave', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：六角線框蛛繭穹頂+震裂爆發，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#93c5fd',
     lunges: [],
     hitboxes: [{ id: 's213_boom', offsetX: 0, offsetY: 1.2, radius: 3.3, activeStart: 20, activeEnd: 32, damage: 22, knockbackBase: 15.6, knockbackScaling: 1.34, angleDeg: 60, hitstun: 33, hitstop: 11, shieldDamage: 28, fxColor: '#ffffff', impact: 'super' }],
     projectiles: [],
@@ -146,9 +147,9 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '231': {
     id: '231', code: 'SPIDEY_231', label: '蛛箭齊發連襲',
     summary: '後空翻騰空並朝前方扇形連射四支銳利高速蛛絲破甲箭。',
-    iconUrl: '/assets/skills/spiderman/231.png', attackType: '彈幕齊射', rangeLabel: '全距離',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/231.png`, attackType: '彈幕齊射', rangeLabel: '全距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 162, energyGain: 21,
-    animId: 'spidey_231_volley', vfxStyle: 'spidey_dart_volley', sfxKey: 'web_thwip', fxColor: '#ffffff',
+    animId: 'spidey_231_volley', vfxStyle: 'spidey_dart_volley', sfxKey: 'spidey_dart_volley', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：四支蛛箭扇形錯拍齊射，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#ffffff',
     lunges: [{ frame: 3, vx: -8, vy: 13.5, overrideY: true }],
     hitboxes: [],
     projectiles: [
@@ -161,10 +162,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '312': {
     id: '312', code: 'SPIDEY_312', label: '赤網裂地重擊',
     summary: '縱身躍起將蓄能紅白蛛網狠狠砸向地面，裂出巨大蛛紋震坑。',
-    iconUrl: '/assets/skills/spiderman/312.png', attackType: '裂地爆發', rangeLabel: '廣範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/312.png`, attackType: '裂地爆發', rangeLabel: '廣範圍',
     category: 'triple', totalFrames: 46, cooldownFrames: 165, energyGain: 23,
     armorFrames: [4, 18],
-    animId: 'spidey_312_crater', vfxStyle: 'spidey_web_crater', sfxKey: 'web_net', fxColor: '#ef4444',
+    animId: 'spidey_312_crater', vfxStyle: 'spidey_web_crater', sfxKey: 'spidey_crater_smash', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：赤網砸地+蛛紋震坑裂紋，專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#ef4444',
     lunges: [{ frame: 3, vx: 6, vy: 15, overrideY: true }, { frame: 15, vx: 10, vy: -22, overrideY: true }],
     hitboxes: [{ id: 's312_cr', offsetX: 0.8, offsetY: 0.7, radius: 3.45, activeStart: 18, activeEnd: 32, damage: 23, knockbackBase: 16.2, knockbackScaling: 1.38, angleDeg: 64, hitstun: 34, hitstop: 12, shieldDamage: 30, fxColor: '#ef4444', impact: 'super' }],
     projectiles: [],
@@ -172,10 +173,10 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '321': {
     id: '321', code: 'SPIDEY_321', label: '赤紅蛛影風暴・終',
     summary: '釋放貫穿天地的猩紅蜘蛛徽記與千絲風暴，席捲全場對手。',
-    iconUrl: '/assets/skills/spiderman/321.png', attackType: '終極風暴', rangeLabel: '全範圍',
+    iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/321.png`, attackType: '終極風暴', rangeLabel: '全範圍',
     category: 'triple', totalFrames: 50, cooldownFrames: 180, energyGain: 24,
     invulnFrames: [4, 22],
-    animId: 'spidey_321_nova', vfxStyle: 'spidey_spider_nova', sfxKey: 'electric_super', fxColor: '#dc2626',
+    animId: 'spidey_321_nova', vfxStyle: 'spidey_spider_nova', sfxKey: 'spidey_nova_storm', qualityStatus: 'needs_rework', designNote: '專屬VFX模組spidermanVfx：巨型蛛徽+千絲放射風暴（終極），專屬音效；待瀏覽器視覺驗收後升benchmark', fxColor: '#dc2626',
     lunges: [{ frame: 6, vx: 0, vy: 9, overrideY: true }],
     hitboxes: [{ id: 's321_nv', offsetX: 0, offsetY: 1.4, radius: 3.95, activeStart: 18, activeEnd: 34, damage: 25, knockbackBase: 17.0, knockbackScaling: 1.45, angleDeg: 58, hitstun: 36, hitstop: 13, shieldDamage: 32, fxColor: '#dc2626', impact: 'super' }],
     projectiles: [],
