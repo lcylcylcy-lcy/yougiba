@@ -1,6 +1,8 @@
 {
-  "name": "裂界對決 Rift Clash",
-  "description": "可擴充架構的 2.5D 格鬥與亂鬥遊戲引擎，支援 Smash 擊飛與 KOF 血條兩種模式，內建決定性 60Hz 模擬核心、角色註冊表與連線介面。",
+  "name": "優級吧！yougiba",
+  "description": "多人 3D 格鬥派對遊戲：4 角色 × 15 招獨立技能、Smash 風擊飛與 % HUD、圖鑑預覽與戰鬥共用實作、60Hz 確定性模擬核心。",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

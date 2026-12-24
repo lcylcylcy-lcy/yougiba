@@ -1,0 +1,49 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        "$other": {
+          ".validate": false
+        },
+        ".read": "auth != null",
+        "inputs": {
+          "$slot": {
+            ".validate": "newData.hasChildren(['frame']) && newData.child('frame').isNumber()",
+            ".write": "auth != null && root.child('rooms').child($code).child('players').child($slot).child('uid').val() == auth.uid"
+          }
+        },
+        "meta": {
+          "$other": {
+            ".validate": true
+          },
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() == auth.uid)",
+          "hostUid": {
+            ".validate": "newData.isString() && newData.val() == auth.uid"
+          },
+          "status": {
+            ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'playing' || newData.val() == 'closed')"
+          }
+        },
+        "players": {
+          "$slot": {
+            "$other": {
+              ".validate": true
+            },
+            ".write": "auth != null && (!data.exists() || data.child('uid').val() == auth.uid)",
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "ready": {
+              ".validate": "newData.isBoolean()"
+            },
+            "uid": {
+              ".validate": "newData.isString()"
+            }
+          }
+        }
+      }
+    }
+  }
+}
