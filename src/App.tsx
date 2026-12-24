@@ -281,7 +281,7 @@ export default function App() {
       {screen === 'title' && (
         <div className="title-screen pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8 overflow-y-auto">
           {/* Top-right Audio & Dev Buttons */}
-          <div className="pointer-events-auto flex items-center justify-end gap-2">
+          <div className="title-topbar pointer-events-auto flex items-center justify-end gap-2 shrink-0">
             <button
               onClick={toggleMusic}
               title={musicEnabled ? '關閉音樂' : '開啟音樂'}
@@ -311,25 +311,25 @@ export default function App() {
           </div>
 
           {/* Center-Left Hero Title Emblem + Slanted Console Menu */}
-          <div className="flex flex-col lg:flex-row items-center lg:items-end justify-between gap-8 max-w-6xl w-full mx-auto mb-2 sm:mb-6">
+          <div className="title-hero flex flex-col lg:flex-row items-center lg:items-end justify-between gap-8 max-w-6xl w-full mx-auto mb-2 sm:mb-6 min-h-0">
             {/* Bold Original Game Logo */}
-            <div className="text-center lg:text-left">
+            <div className="title-brand text-center lg:text-left shrink min-w-0">
               <div
-                className="inline-block px-3.5 py-1 bg-white/10 text-sky-200 text-xs sm:text-sm font-extrabold tracking-[0.28em] backdrop-blur border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] mb-2"
+                className="inline-block px-3.5 py-1 bg-white/10 text-sky-200 text-xs sm:text-sm font-extrabold tracking-[0.28em] backdrop-blur border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] mb-2 title-badge"
               >
                 <span className="inline-block">
                   PARTY FIGHTER 3D
                 </span>
               </div>
               <h1
-                className="game-logo font-black tracking-tight leading-none text-white"
+                className="game-logo font-black tracking-tight leading-[1.05] text-white"
                 style={{
                   textShadow: '0 6px 0 rgba(10,40,90,.9), 0 14px 34px rgba(22,137,255,.45)',
                 }}
               >
                 優級吧！
               </h1>
-              <p className="mt-3 inline-block px-4 py-1 bg-white/10 text-sky-100 backdrop-blur text-xs sm:text-sm font-black tracking-wider border border-white/15 rounded-full">
+              <p className="title-subtitle mt-4 inline-block px-4 py-1.5 bg-white/10 text-sky-100 backdrop-blur text-xs sm:text-sm font-black tracking-wider border border-white/15 rounded-full">
                 皮卡丘・大耳狗・蜘蛛人・酪梨｜15 招獨立排列組合連招
               </p>
             </div>
