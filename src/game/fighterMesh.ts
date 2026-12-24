@@ -40,6 +40,10 @@ export interface FighterRig {
   earVelL: number;
   earVelR: number;
   tailSwing: number;
+  // Animation-transition state (visual only, never feeds simulation)
+  smoothYaw: number | null;
+  prevVy: number;
+  landSquash: number;
 }
 
 // ── Procedural Surface & Face Texture Generators ────────────────────────────
@@ -1026,6 +1030,9 @@ export function buildFighterRig(
     earVelL: 0,
     earVelR: 0,
     tailSwing: 0,
+    smoothYaw: null,
+    prevVy: 0,
+    landSquash: 0,
   };
 }
 
@@ -1051,7 +1058,17 @@ export function updateFighterRig(
         : f.facing === 1
           ? Math.PI * 0.36
           : -Math.PI * 0.36;
-  rig.bodyTilt.rotation.set(0, baseYaw, 0);
+  // Smooth battle facing flips (Smash-style turn) instead of snapping ±65° in one frame.
+  // Preview/manual yaw stays direct so encyclopedia drag feels 1:1.
+  let yaw = baseYaw;
+  if (manualYawOffset === undefined && !previewTurn) {
+    if (rig.smoothYaw === null) rig.smoothYaw = baseYaw;
+    rig.smoothYaw += (baseYaw - rig.smoothYaw) * 0.35;
+    yaw = rig.smoothYaw;
+  } else {
+    rig.smoothYaw = baseYaw;
+  }
+  rig.bodyTilt.rotation.set(0, yaw, 0);
   rig.bodyTilt.position.set(0, 0, 0);
   rig.bodyTilt.scale.set(sc, sc, sc);
 
@@ -1986,6 +2003,30 @@ export function updateFighterRig(
   } else if (rig.tail) {
     rig.tail.scale.setScalar(1);
     rig.tail.rotation.x = 0;
+  }
+
+  // Landing squash & airborne stretch (visual weight; attack poses keep their own scale
+  // because this multiplies whatever the pose set, and squash only triggers on landing).
+  const grounded = f.state === 'idle' || f.state === 'walk' || f.state === 'run' || f.state === 'shield';
+  if (grounded && rig.prevVy < -6 && f.vy >= -1) {
+    rig.landSquash = Math.min(0.22, (-rig.prevVy - 6) * 0.016 + 0.08);
+  }
+  rig.prevVy = f.vy;
+  if (rig.landSquash > 0.004) {
+    const sq = rig.landSquash;
+    rig.bodyTilt.scale.x *= 1 + sq;
+    rig.bodyTilt.scale.z *= 1 + sq * 0.7;
+    rig.bodyTilt.scale.y *= 1 - sq;
+    rig.landSquash *= 0.8;
+  } else if (f.state === 'jump' || f.state === 'fall') {
+    const stretch = THREE.MathUtils.clamp(Math.abs(f.vy) * 0.006, 0, 0.09);
+    rig.bodyTilt.scale.y *= 1 + stretch;
+    rig.bodyTilt.scale.x *= 1 - stretch * 0.55;
+    rig.bodyTilt.scale.z *= 1 - stretch * 0.55;
+  }
+  // Momentum lean while moving on ground
+  if (f.state === 'walk' || f.state === 'run') {
+    rig.bodyTilt.rotation.z -= THREE.MathUtils.clamp(f.vx * 0.007, -0.13, 0.13);
   }
 
   // Apply continuous spring secondary motion to ears, tail, and avocado leaf

@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { SkillVfxStyle } from '../core/skillTypes';
 import { ItemSnapshot, ItemType, ProjectileSnapshot, SimEvent } from '../core/types';
 import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
+import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
+import { createSpidermanVfx } from './vfx/spidermanVfx';
+import { createAvocadoVfx } from './vfx/avocadoVfx';
 import { PikachuStaticHopVfxManager } from './vfx/pikachuStaticHop';
 import { BespokeVfxEffect } from './vfx/pikaVfxHelpers';
 import {
@@ -64,6 +67,8 @@ interface Particle {
   orbitRadius?: number;
   orbitAngle?: number;
   orbitSpeed?: number;
+  /** Cached materials (avoid per-frame traverse); fade subset flagged. */
+  fadeMats?: { mat: THREE.Material; fade: boolean }[];
 }
 
 const ITEM_COLORS: Record<ItemType, string> = {
@@ -442,7 +447,26 @@ export class VFXManager {
   private projMeshes = new Map<number, THREE.Object3D>();
   private itemMeshes = new Map<number, THREE.Group>();
 
+  /** Hard cap so 4-player ultimate spam cannot unboundedly grow draw calls. */
+  private static readonly MAX_PARTICLES = 480;
+
   private pushParticle(p: Particle): void {
+    if (this.particles.length >= VFXManager.MAX_PARTICLES) {
+      // Drop oldest (usually faint dust) to make room for the new effect.
+      const old = this.particles.shift()!;
+      this.group.remove(old.obj);
+      old.fadeMats?.forEach((e) => e.mat.dispose());
+    }
+    if (!p.fadeMats) {
+      const mats: { mat: THREE.Material; fade: boolean }[] = [];
+      p.obj.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          const m = child.material as THREE.Material & { transparent?: boolean };
+          mats.push({ mat: m, fade: !!m.transparent });
+        }
+      });
+      p.fadeMats = mats;
+    }
     this.group.add(p.obj);
     this.particles.push(p);
   }
@@ -779,295 +803,67 @@ export class VFXManager {
         break;
 
       // ════════════════════════════════════════════════════════════════════
-      // 2. 大耳狗 CINNAMOROLL (15) — 立體雲團、旋風、虹彩、星光魔法
+      // 2. 大耳狗 CINNAMOROLL (15) — 專屬模組 cinnamorollVfx.ts（戰鬥/圖鑑共用）
       // ════════════════════════════════════════════════════════════════════
       case 'cinna_cloud':
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('cloud', x + facing * (0.9 + i * 0.45), y + 0.9 + (i - 1.5) * 0.22, 0.2 + i * 0.05, facing * (3 + i), Math.random() * 1.8, 0, 0.52, '#f0f9ff', 0.85, 0, 0, { growTo: 1.45 });
-        }
-        this.spawnShockwave(x + facing * 1.0, y + 0.95, 0.36, '#bae6fd', 0.9, 0.32);
-        break;
       case 'cinna_whirl':
-        this.spawnVortex(x, y + 1.9, 0.15, '#7dd3fc', '#f0f9ff', 0.95, 0.5);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          this.spawnBasic('star', x + Math.cos(a) * 1.1, y + 1.0 + i * 0.28, 0.36, Math.cos(a) * 4, 6, 0, 0.42, i % 2 === 0 ? '#bae6fd' : '#ffffff', 0.45, 0, 8);
-        }
-        break;
       case 'cinna_sweet':
-        this.spawnEnergyShell(x, y + 1.0, 0.15, '#f9a8d4', '#bae6fd', 1.35, 0.46, 0.85);
-        this.spawnShockwave(x, y + 0.95, 0.4, '#f9a8d4', 1.95, 0.42);
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * Math.PI * 2;
-          this.spawnBasic('star', x, y + 1.0, 0.36, Math.cos(a) * 9, Math.sin(a) * 9, 0, 0.44, i % 2 === 0 ? '#f9a8d4' : '#fde68a', 0.6, 0, 10);
-        }
-        break;
       case 'cinna_wing_glide':
-        for (let i = 0; i < 5; i++) {
-          this.spawnBasic('cloud', x - facing * i * 0.6, y + 0.95 + Math.sin(i) * 0.3, 0.2, -facing * 4, 0.5, 0, 0.48, '#e0f2fe', 0.78, 0, 0, { growTo: 1.3 });
-        }
-        this.spawnRainbowArc(x - facing * 0.4, y + 0.6, 0.25, 0.72, 0.45);
-        break;
       case 'cinna_rainbow_bounce':
-        this.spawnRainbowArc(x + facing * 0.8, y + 0.2, 0.2, 1.28, 0.62);
-        this.spawnBasic('cloud', x + facing * 0.8, y + 0.25, 0.22, 0, 0.4, 0, 0.58, '#ffffff', 1.25, 0, 0, { growTo: 1.65 });
-        this.spawnShockwave(x + facing * 0.8, y + 0.14, 0, '#f472b6', 2.0, 0.44, true);
-        break;
       case 'cinna_cumulus_pillar':
-        this.spawnBeam(x + facing * 3.1, y + 5.5, 0.15, '#93c5fd', '#ffffff', 1.15, 0.85, 0.6);
-        for (let i = 0; i < 5; i++) {
-          this.spawnBasic('cloud', x + facing * 3.1 + (Math.random() - 0.5) * 0.7, y + 0.6 + i * 1.15, 0.28, 0, 3.2, 0, 0.62, '#f0f9ff', 1.0 + i * 0.1, 0, 0, { growTo: 1.55 });
-        }
-        this.spawnShockwave(x + facing * 3.1, y + 0.14, 0, '#bae6fd', 2.1, 0.48, true);
-        break;
       case 'cinna_moon_swirl':
-        this.spawnShockwave(x + facing * 1.8, y + 1.1, 0.35, '#fde68a', 1.75, 0.46);
-        this.spawnBasic('helix', x + facing * 1.8, y + 1.1, 0.38, facing * 2, 0, 0, 0.48, '#fde68a', 1.4, 0, 9);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          this.spawnBasic('star', x + facing * 1.8 + Math.cos(a) * 1.2, y + 1.1 + Math.sin(a) * 1.2, 0.4, Math.cos(a) * 5, Math.sin(a) * 5, 0, 0.45, i % 2 === 0 ? '#fde68a' : '#bae6fd', 0.55, 0, 12);
-        }
-        break;
       case 'cinna_feather_updraft':
-        this.spawnVortex(x + facing * 0.4, y + 2.3, 0.18, '#38bdf8', '#e0f2fe', 1.05, 0.54);
-        for (let i = 0; i < 8; i++) {
-          this.spawnBasic('leaf_petal', x + (Math.random() - 0.5) * 1.8, y + 0.5 + i * 0.45, 0.35, (Math.random() - 0.5) * 4, 11 + Math.random() * 5, 0, 0.5, '#f0f9ff', 1.2, Math.random(), 8);
-        }
-        break;
       case 'cinna_sugar_meteor':
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('star', x + facing * (1.0 + i * 1.2), y + 2.4 + i * 0.4, 0.35, facing * 11, -9, 0, 0.48, i % 2 === 0 ? '#f9a8d4' : '#fde68a', 0.9, 0, 14);
-        }
-        this.spawnRainbowArc(x + facing * 1.2, y + 1.0, 0.15, 0.95, 0.5);
-        break;
       case 'cinna_aurora_pillar':
-        this.spawnBeam(x + facing * 3.4, y + 8.5, 0.15, '#67e8f9', '#f9a8d4', 1.75, 1.15, 0.78);
-        this.spawnRainbowArc(x + facing * 3.4, y + 0.25, 0.25, 1.8, 0.72);
-        this.spawnShockwave(x + facing * 3.4, y + 0.14, 0, '#67e8f9', 3.0, 0.62, true);
-        for (let i = 0; i < 10; i++) {
-          this.spawnBasic('star', x + facing * 3.4 + (Math.random() - 0.5) * 2.5, y + 1.0 + Math.random() * 5, 0.42, (Math.random() - 0.5) * 6, 4 + Math.random() * 5, 0, 0.65, i % 2 === 0 ? '#f9a8d4' : '#fde68a', 0.7, 0, 10);
-        }
-        break;
       case 'cinna_ribbon_cyclone':
-        this.spawnVortex(x, y + 2.4, 0.18, '#f472b6', '#7dd3fc', 1.28, 0.68);
-        this.spawnShockwave(x, y + 0.14, 0, '#f472b6', 2.4, 0.55, true);
-        this.spawnRainbowArc(x, y + 0.4, 0.25, 1.15, 0.6);
-        break;
       case 'cinna_bubble_shield':
-        this.spawnEnergyShell(x, y + 1.25, 0.18, '#38bdf8', '#f9a8d4', 2.05, 0.7, 0.92);
-        this.spawnShockwave(x, y + 1.25, 0.45, '#bae6fd', 2.6, 0.58);
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          this.spawnBasic('star', x + Math.cos(a) * 1.4, y + 1.25 + Math.sin(a) * 1.4, 0.4, Math.cos(a) * 6, Math.sin(a) * 6, 0, 0.5, '#e0f2fe', 0.55, 0, 12);
-        }
-        break;
       case 'cinna_heart_shower':
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('cloud', x + facing * (0.8 + i * 1.8), y + 5.1, 0.2, 0, 0.4, 0, 0.65, '#f0f9ff', 1.15, 0, 0, { growTo: 1.4 });
-          this.spawnBasic('star', x + facing * (0.8 + i * 1.8), y + 4.4, 0.4, facing * 3, -10, 0, 0.52, i % 2 === 0 ? '#f9a8d4' : '#bae6fd', 0.85, 0, 10);
-        }
-        break;
       case 'cinna_gust_cross':
-        this.spawnBasic('cross', x + facing * 1.6, y + 1.25, 0.42, 0, 0, 0, 0.56, '#bae6fd', 1.35, 0.72);
-        this.spawnBasic('cross', x + facing * 1.6, y + 1.25, 0.46, 0, 0, 0, 0.56, '#f9a8d4', 1.35, -0.72);
-        this.spawnShockwave(x + facing * 1.6, y + 1.25, 0.5, '#ffffff', 2.3, 0.5);
-        break;
       case 'cinna_cloud_crown':
-        this.spawnEnergyShell(x, y + 1.4, 0.15, '#fef08a', '#bae6fd', 2.25, 0.74, 0.96);
-        this.spawnRainbowArc(x, y + 0.3, 0.22, 1.9, 0.72);
-        this.spawnShockwave(x, y + 0.14, 0, '#fef08a', 3.2, 0.64, true);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          this.spawnBasic('cloud', x + Math.cos(a) * 1.8, y + 1.2 + Math.sin(a) * 0.7, 0.28, Math.cos(a) * 7, Math.sin(a) * 3, 0, 0.62, '#ffffff', 0.95, 0, 0, { growTo: 1.5 });
-        }
+        { const fx = createCinnamorollVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
         break;
 
       // ════════════════════════════════════════════════════════════════════
-      // 3. 蜘蛛人 SPIDER-MAN (15) — 精細蛛絲、幾何蛛網、擺盪軌跡、紅色感應
+      // 3. 蜘蛛人 SPIDER-MAN (15) — 專屬模組 spidermanVfx.ts（戰鬥/圖鑑共用）
       // ════════════════════════════════════════════════════════════════════
       case 'spidey_web_shot':
-        this.spawnBasic('web_line', x + facing * 2.2, y + 1.35, 0.32, facing * 12, 0, 0, 0.22, '#ffffff', 0.65, Math.PI * 0.5);
-        this.spawnShockwave(x + facing * 1.0, y + 1.35, 0.38, '#e2e8f0', 0.75, 0.22);
-        break;
       case 'spidey_web_swing':
-        this.spawnBasic('web_line', x + facing * 1.8, y + 3.2, 0.25, facing * 5, 2, 0, 0.38, '#f8fafc', 1.25, 0.75 * facing);
-        this.spawnBasic('web_line', x + facing * 1.5, y + 2.9, 0.32, facing * 6, 1.5, 0, 0.34, '#cbd5e1', 1.15, 0.85 * facing);
-        this.spawnShockwave(x + facing * 0.8, y + 1.0, 0.36, '#e2e8f0', 1.2, 0.3);
-        break;
       case 'spidey_web_net':
-        this.spawnWebDisc(x + facing * 1.6, y + 1.25, 0.38, '#ffffff', 1.15, 0.56);
-        this.spawnShockwave(x + facing * 1.6, y + 1.25, 0.42, '#e2e8f0', 1.4, 0.36);
-        break;
       case 'spidey_twin_stream':
-        this.spawnBasic('web_line', x + facing * 2.4, y + 1.55, 0.32, facing * 14, 0, 0, 0.28, '#ffffff', 0.85, Math.PI * 0.5);
-        this.spawnBasic('web_line', x + facing * 2.4, y + 1.05, 0.36, facing * 14, 0.5, 0, 0.32, '#e2e8f0', 0.85, Math.PI * 0.5 + 0.08);
-        break;
       case 'spidey_web_lasso':
-        this.spawnWebDisc(x + facing * 1.9, y + 1.2, 0.35, '#f8fafc', 0.95, 0.48);
-        this.spawnBasic('helix', x + facing * 1.9, y + 1.2, 0.38, facing * 4, 0, 0, 0.42, '#ffffff', 1.45, 0, 14);
-        break;
       case 'spidey_anchor_drop':
-        this.spawnBasic('web_line', x + facing * 0.4, y + 3.4, 0.28, 0, -6, 0, 0.42, '#e2e8f0', 1.4, 0);
-        this.spawnWebDisc(x + facing * 0.8, y + 0.14, 0, '#f8fafc', 1.35, 0.58, true);
-        this.spawnShockwave(x + facing * 0.8, y + 0.16, 0, '#cbd5e1', 2.0, 0.44, true);
-        break;
       case 'spidey_web_shock':
-        this.spawnWebDisc(x, y + 0.14, 0, '#ffffff', 1.45, 0.58, true);
-        this.spawnShockwave(x, y + 0.9, 0.4, '#ffffff', 2.0, 0.44);
-        this.spawnShockwave(x, y + 0.16, 0, '#e2e8f0', 2.4, 0.48, true);
-        break;
       case 'spidey_web_tornado':
-        this.spawnVortex(x + facing * 0.3, y + 2.2, 0.18, '#f8fafc', '#93c5fd', 0.95, 0.52);
-        this.spawnWebDisc(x, y + 0.14, 0, '#ffffff', 0.95, 0.46, true);
-        break;
       case 'spidey_spider_sense':
-        this.spawnEnergyShell(x, y + 1.25, 0.15, '#ef4444', '#ffffff', 1.15, 0.38, 0.88);
-        this.spawnShockwave(x, y + 1.25, 0.45, '#ef4444', 1.9, 0.38);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          this.spawnBasic('bolt', x + Math.cos(a) * 0.9, y + 1.55 + Math.sin(a) * 0.65, 0.42, Math.cos(a) * 4, Math.sin(a) * 4, 0, 0.3, '#ef4444', 0.28, a - Math.PI * 0.5);
-        }
-        break;
       case 'spidey_web_blades':
-        this.spawnBasic('cross', x + facing * 1.6, y + 1.25, 0.45, 0, 0, 0, 0.52, '#ffffff', 1.35, 0.76);
-        this.spawnBasic('cross', x + facing * 1.6, y + 1.25, 0.48, 0, 0, 0, 0.52, '#ef4444', 1.35, -0.76);
-        this.spawnWebDisc(x + facing * 1.6, y + 1.25, 0.34, '#e2e8f0', 1.15, 0.52);
-        break;
       case 'spidey_grapple_upper':
-        this.spawnBasic('web_line', x + facing * 1.5, y + 2.8, 0.35, facing * 6, 12, 0, 0.4, '#f8fafc', 1.3, 0.35 * facing);
-        this.spawnVortex(x + facing * 0.8, y + 2.2, 0.2, '#dc2626', '#f8fafc', 1.0, 0.5);
-        this.spawnShockwave(x + facing * 1.0, y + 1.4, 0.44, '#ef4444', 2.0, 0.46);
-        break;
       case 'spidey_cocoon_dome':
-        this.spawnEnergyShell(x, y + 1.25, 0.16, '#93c5fd', '#ffffff', 1.95, 0.68, 0.85);
-        this.spawnWebDisc(x, y + 1.25, 0.45, '#ffffff', 1.3, 0.62);
-        this.spawnShockwave(x, y + 0.14, 0, '#93c5fd', 2.7, 0.58, true);
-        break;
       case 'spidey_dart_volley':
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('web_line', x + facing * (1.8 + i * 0.8), y + 1.6 - i * 0.2, 0.38, facing * 18, (1.5 - i) * 1.6, 0, 0.34, i === 3 ? '#ef4444' : '#ffffff', 0.85, Math.PI * 0.5 + (i - 1.5) * 0.12);
-        }
-        break;
       case 'spidey_web_crater':
-        this.spawnWebDisc(x + facing * 0.8, y + 0.14, 0, '#ef4444', 1.75, 0.68, true);
-        this.spawnShockwave(x + facing * 0.8, y + 0.18, 0, '#ffffff', 2.9, 0.58, true);
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * Math.PI * 2;
-          this.spawnBasic('shard', x + facing * 0.8, y + 0.35, 0.2, Math.cos(a) * 10, 5 + Math.random() * 8, (Math.random() - 0.5) * 4, 0.58, '#334155', 0.9, 0, 12, { gravity: 22 });
-        }
-        break;
       case 'spidey_spider_nova':
-        this.spawnEnergyShell(x, y + 1.4, 0.15, '#dc2626', '#f8fafc', 2.25, 0.72, 0.95);
-        this.spawnWebDisc(x, y + 1.4, 0.45, '#ffffff', 1.75, 0.68);
-        this.spawnShockwave(x, y + 0.14, 0, '#dc2626', 3.2, 0.64, true);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          this.spawnBasic('web_line', x + Math.cos(a) * 1.4, y + 1.4 + Math.sin(a) * 1.4, 0.42, Math.cos(a) * 6, Math.sin(a) * 6, 0, 0.46, '#ffffff', 0.85, a);
-        }
+        { const fx = createSpidermanVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
         break;
 
       // ════════════════════════════════════════════════════════════════════
-      // 4. 酪梨 AVOCADO (15) — 果核、碎片、藤蔓、防禦晶盾
+      // 4. 酪梨 AVOCADO (15) — 專屬模組 avocadoVfx.ts（戰鬥/圖鑑共用）
       // ════════════════════════════════════════════════════════════════════
       case 'avo_pit_toss':
-        this.spawnBasic('dust', x + facing * 0.9, y + 1.15, 0.25, facing * 4, 2, 0, 0.34, '#a3e635', 0.85);
-        this.spawnShockwave(x + facing * 0.95, y + 1.15, 0.36, '#a16207', 0.9, 0.28);
-        break;
       case 'avo_spin_crash':
-        this.spawnShockwave(x, y + 0.9, 0.35, '#84cc16', 1.6, 0.38);
-        for (let i = 0; i < 6; i++) {
-          this.spawnBasic('leaf_petal', x - facing * i * 0.35, y + 0.55 + Math.random() * 0.9, 0.35, -facing * 6, 2 + Math.random() * 3, 0, 0.42, '#4ade80', 1.1, Math.random(), 10);
-        }
-        break;
       case 'avo_shell_counter':
-        this.spawnEnergyShell(x, y + 1.05, 0.15, '#a3e635', '#78350f', 1.55, 0.5, 0.88);
-        this.spawnShockwave(x, y + 0.14, 0, '#a3e635', 2.4, 0.48, true);
-        break;
       case 'avo_earth_stomp':
-        this.spawnShockwave(x, y + 0.14, 0, '#84cc16', 2.6, 0.5, true);
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          this.spawnBasic('shard', x + Math.cos(a) * 0.8, y + 0.3, 0.2, Math.cos(a) * 9, 5 + Math.random() * 9, (Math.random() - 0.5) * 4, 0.62, i % 2 === 0 ? '#57534e' : '#713f12', 0.95, 0, 12, { gravity: 24 });
-        }
-        break;
       case 'avo_orbit_pits':
-        for (let i = 0; i < 3; i++) {
-          this.spawnOrbitPit(x, y + 1.1, 1.85, (i / 3) * Math.PI * 2, 0.62);
-        }
-        this.spawnShockwave(x, y + 0.95, 0.3, '#a16207', 1.5, 0.4);
-        break;
       case 'avo_vine_whip':
-        this.spawnBasic('vine', x + facing * 0.3, y + 0.75, 0.35, facing * 2.5, 0.4, 0, 0.42, '#4ade80', facing === 1 ? 1.0 : -1.0);
-        for (let i = 0; i < 6; i++) {
-          this.spawnBasic('leaf_petal', x + facing * (1.2 + i * 0.55), y + 1.1 + (Math.random() - 0.5) * 0.5, 0.4, facing * 6, 3, 0, 0.45, '#86efac', 1.1, Math.random(), 11);
-        }
-        break;
       case 'avo_emerald_slam':
-        this.spawnShockwave(x + facing * 1.5, y + 0.14, 0, '#22c55e', 2.4, 0.5, true);
-        this.spawnEnergyShell(x + facing * 1.5, y + 0.8, 0.18, '#22c55e', '#fde047', 1.35, 0.42);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI;
-          this.spawnBasic('crystal', x + facing * 1.5 + Math.cos(a) * 1.2, y + 0.45, 0.25, Math.cos(a) * 3, 4 + Math.random() * 5, 0, 0.46, '#4ade80', 0.85, (Math.random() - 0.5) * 0.6);
-        }
-        break;
       case 'avo_root_upper':
-        this.spawnBeam(x + facing * 1.2, y + 4.8, 0.15, '#84cc16', '#fde047', 0.95, 0.65, 0.48);
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('crystal', x + facing * (1.0 + i * 0.3), y + 0.8 + i * 0.7, 0.35, facing * 2, 10, 0, 0.48, i % 2 === 0 ? '#4ade80' : '#a16207', 1.05, (i - 1.5) * 0.25);
-        }
-        break;
       case 'avo_meteor_drop':
-        this.spawnEnergyShell(x + facing * 0.5, y + 0.9, 0.2, '#eab308', '#84cc16', 1.7, 0.48);
-        this.spawnShockwave(x + facing * 0.5, y + 0.14, 0, '#eab308', 2.8, 0.56, true);
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          this.spawnBasic('shard', x + facing * 0.5, y + 0.45, 0.2, Math.cos(a) * 11, 5 + Math.random() * 9, (Math.random() - 0.5) * 4, 0.6, '#713f12', 1.0, 0, 12, { gravity: 24 });
-        }
-        break;
       case 'avo_guac_vortex':
-        this.spawnVortex(x, y + 2.4, 0.18, '#84cc16', '#facc15', 1.32, 0.68);
-        this.spawnShockwave(x, y + 0.14, 0, '#84cc16', 2.6, 0.58, true);
-        for (let i = 0; i < 10; i++) {
-          this.spawnBasic('leaf_petal', x + (Math.random() - 0.5) * 2.2, y + 0.8 + Math.random() * 2.8, 0.38, (Math.random() - 0.5) * 7, 6 + Math.random() * 4, 0, 0.55, '#4ade80', 1.25, Math.random(), 12);
-        }
-        break;
       case 'avo_seed_shrapnel':
-        this.spawnEnergyShell(x, y + 1.3, 0.18, '#f59e0b', '#78350f', 1.9, 0.54);
-        this.spawnShockwave(x, y + 1.3, 0.45, '#fbbf24', 2.6, 0.5);
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          this.spawnBasic('crystal', x + Math.cos(a) * 0.9, y + 1.3 + Math.sin(a) * 0.9, 0.35, Math.cos(a) * 13, Math.sin(a) * 13, 0, 0.46, '#f59e0b', 0.82, a - Math.PI * 0.5);
-        }
-        break;
       case 'avo_botanical_dome':
-        this.spawnEnergyShell(x, y + 1.25, 0.16, '#4ade80', '#fde047', 2.08, 0.72, 0.9);
-        this.spawnShockwave(x, y + 0.14, 0, '#4ade80', 2.9, 0.6, true);
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * Math.PI * 2;
-          this.spawnBasic('leaf_petal', x + Math.cos(a) * 1.5, y + 1.2 + Math.sin(a) * 1.1, 0.42, Math.cos(a) * 5, Math.sin(a) * 4, 0, 0.58, '#86efac', 1.35, a, 9);
-        }
-        break;
       case 'avo_triple_cannon':
-        for (let i = 0; i < 3; i++) {
-          this.spawnShockwave(x + facing * (1.1 + i * 0.4), y + 1.3, 0.36, '#b45309', 1.15, 0.3);
-          this.spawnBasic('dust', x + facing * (1.0 + i * 0.35), y + 1.25, 0.3, facing * 5, 1.5, 0, 0.38, '#a3e635', 0.9);
-        }
-        break;
       case 'avo_fissure_cross':
-        this.spawnBasic('cross', x + facing * 1.7, y + 1.25, 0.44, 0, 0, 0, 0.58, '#10b981', 1.38, 0.74);
-        this.spawnBasic('cross', x + facing * 1.7, y + 1.25, 0.48, 0, 0, 0, 0.58, '#a3e635', 1.38, -0.74);
-        this.spawnShockwave(x + facing * 1.7, y + 0.14, 0, '#34d399', 2.7, 0.56, true);
-        break;
       case 'avo_titan_burst':
-        this.spawnEnergyShell(x, y + 1.45, 0.15, '#facc15', '#22c55e', 2.35, 0.76, 0.98);
-        this.spawnBeam(x, y + 8.0, 0.1, '#22c55e', '#fef08a', 1.35, 1.0, 0.65);
-        this.spawnShockwave(x, y + 0.14, 0, '#facc15', 3.4, 0.66, true);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          this.spawnBasic('crystal', x + Math.cos(a) * 1.5, y + 1.2 + Math.sin(a) * 0.6, 0.38, Math.cos(a) * 10, 4 + Math.abs(Math.sin(a)) * 8, 0, 0.58, i % 2 === 0 ? '#facc15' : '#4ade80', 1.15, a - Math.PI * 0.5);
-        }
+        { const fx = createAvocadoVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
         break;
-
       default:
         this.spawnShockwave(x, y + 1.0, 0.38, color, 1.3, 0.3);
         break;
@@ -1137,6 +933,28 @@ export class VFXManager {
       } else if (ev.type === 'ko') {
         this.spawnBeam(ev.x, ev.y, 0, ev.color, '#ffffff', 1.45, 1.25, 0.72);
         this.spawnShockwave(ev.x, ev.y, 0.3, '#ffffff', 2.8, 0.54);
+        this.spawnShockwave(ev.x, ev.y, 0.35, ev.color, 1.9, 0.4);
+        // Smash-style launch trail: streaks trailing back along the exit vector,
+        // plus a forward star burst in the direction the fighter flew out.
+        const trailAngle = Math.atan2(ev.dirY, ev.dirX);
+        for (let i = 0; i < 14; i++) {
+          const back = 0.6 + i * 0.55;
+          const jitter = (Math.random() - 0.5) * 0.7;
+          this.spawnBasic(
+            'spark',
+            ev.x - ev.dirX * back,
+            ev.y - ev.dirY * back + jitter,
+            0.25,
+            ev.dirX * (6 + Math.random() * 8),
+            ev.dirY * (6 + Math.random() * 8),
+            0,
+            0.34 + Math.random() * 0.22,
+            i % 3 === 0 ? '#ffffff' : ev.color,
+            1.5 - i * 0.07,
+            trailAngle,
+            0
+          );
+        }
         for (let i = 0; i < 20; i++) {
           const a = Math.random() * Math.PI * 2;
           const spd = 10 + Math.random() * 18;
@@ -1174,16 +992,13 @@ export class VFXManager {
     timeSec: number,
     getGroundY: (x: number, y: number) => number = () => 0
   ): void {
-    const alive: Particle[] = [];
-    for (const p of this.particles) {
+    let write = 0;
+    for (let read = 0; read < this.particles.length; read++) {
+      const p = this.particles[read];
       p.life -= dt;
       if (p.life <= 0) {
         this.group.remove(p.obj);
-        p.obj.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            (child.material as THREE.Material).dispose();
-          }
-        });
+        p.fadeMats?.forEach((e) => e.mat.dispose());
         continue;
       }
       const ratio = p.life / p.maxLife;
@@ -1224,18 +1039,12 @@ export class VFXManager {
         } else if (p.kind === 'helix') {
           p.obj.scale.setScalar(sc * (1 + progress * 0.8));
         }
-        p.obj.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            const m = child.material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
-            if ('transparent' in m && m.transparent) {
-              m.opacity = p.kind === 'dust' ? ratio * 0.48 : p.kind === 'cloud' ? ratio * 0.92 : ratio * 0.95;
-            }
-          }
-        });
+        const opacity = p.kind === 'dust' ? ratio * 0.48 : p.kind === 'cloud' ? ratio * 0.92 : ratio * 0.95;
+        if (p.fadeMats) for (const e of p.fadeMats) if (e.fade) (e.mat as THREE.MeshBasicMaterial).opacity = opacity;
       }
-      alive.push(p);
+      this.particles[write++] = p;
     }
-    this.particles = alive;
+    this.particles.length = write;
 
     // Update standalone bespoke benchmark VFX modules
     const aliveDipoles: PikachuDipoleArcVfx[] = [];

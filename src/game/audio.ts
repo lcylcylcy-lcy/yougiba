@@ -437,7 +437,7 @@ export class AudioEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    const noiseBurst = (dur: number, freq: number, q: number, vol: number, type: BiquadFilterType = 'bandpass') => {
+    const noiseBurst = (dur: number, freq: number, q: number, vol: number, type: BiquadFilterType = 'bandpass', delay = 0) => {
       const size = Math.floor(ctx.sampleRate * dur);
       const buf = ctx.createBuffer(1, size, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -448,13 +448,13 @@ export class AudioEngine {
       src.buffer = buf;
       const filt = ctx.createBiquadFilter();
       filt.type = type;
-      filt.frequency.setValueAtTime(freq, now);
+      filt.frequency.setValueAtTime(freq, now + delay);
       filt.Q.value = q;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      g.gain.setValueAtTime(vol, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
       src.connect(filt).connect(g).connect(ctx.destination);
-      src.start(now);
+      src.start(now + delay);
     };
 
     const chirp = (fStart: number, fEnd: number, dur: number, vol: number, type: OscillatorType = 'sawtooth', delay = 0) => {
@@ -637,6 +637,145 @@ export class AudioEngine {
       case 'sweet_chime':
         [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => chirp(f, f * 1.03, 0.22, 0.1, 'triangle', idx * 0.045));
         break;
+// ── 大耳狗 15 招專屬音效（第二批，不再共用 cloud_puff/cloud_swirl/sweet_chime）──
+      case 'cinna_cloud_pop': // 雲噗三連
+        [0, 0.07, 0.14].forEach((d, i) => { noiseBurst(0.16, 640 + i * 160, 0.8, 0.16, 'lowpass', d); chirp(520 + i * 90, 300, 0.12, 0.08, 'sine', d); });
+        break;
+      case 'cinna_ear_whirl': // 耳風螺旋上掃
+        noiseBurst(0.42, 900, 2.2, 0.2, 'bandpass');
+        chirp(300, 1250, 0.38, 0.11, 'triangle');
+        chirp(450, 1600, 0.3, 0.07, 'sine', 0.1);
+        break;
+      case 'cinna_sweet_burst': // 糖霜星爆琶音
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) => chirp(f, f * 1.02, 0.26, 0.1, 'triangle', i * 0.04));
+        noiseBurst(0.3, 2600, 1.6, 0.12, 'highpass');
+        break;
+      case 'cinna_wing_glide': // 羽翼滑翔風切
+        noiseBurst(0.5, 1500, 1.1, 0.16, 'bandpass');
+        chirp(880, 1320, 0.34, 0.06, 'sine', 0.05);
+        break;
+      case 'cinna_rainbow_boing': // 雲墊彈跳
+        chirp(240, 720, 0.2, 0.16, 'sine');
+        chirp(720, 420, 0.16, 0.1, 'sine', 0.18);
+        [659.25, 783.99, 1046.5].forEach((f, i) => chirp(f, f, 0.2, 0.07, 'triangle', 0.2 + i * 0.05));
+        break;
+      case 'cinna_cumulus_rise': // 積雨雲柱隆隆上升
+        noiseBurst(0.6, 420, 0.7, 0.22, 'lowpass');
+        chirp(140, 380, 0.55, 0.12, 'triangle');
+        chirp(90, 55, 0.5, 0.14, 'sine', 0.08);
+        break;
+      case 'cinna_moon_chime': // 新月風鈴
+        [1568, 1174.66, 1568, 2093].forEach((f, i) => chirp(f, f * 0.99, 0.34, 0.08, 'sine', i * 0.09));
+        noiseBurst(0.4, 1800, 2.4, 0.08, 'bandpass');
+        break;
+      case 'cinna_feather_lift': // 羽毛上昇氣流
+        noiseBurst(0.55, 1200, 1.8, 0.15, 'bandpass');
+        [587.33, 880, 1174.66].forEach((f, i) => chirp(f, f * 1.25, 0.3, 0.06, 'sine', i * 0.1));
+        break;
+      case 'cinna_sugar_meteor': // 糖星隕落
+        [0, 0.09, 0.18, 0.27].forEach((d, i) => chirp(1900 - i * 220, 620, 0.24, 0.1, 'triangle', d));
+        noiseBurst(0.45, 2200, 1.3, 0.12, 'highpass', 0.05);
+        break;
+      case 'cinna_aurora_pillar': // 極光天柱和聲
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => chirp(f, f * 1.01, 0.85, 0.09, 'sine', i * 0.07));
+        noiseBurst(0.9, 700, 0.8, 0.16, 'lowpass');
+        chirp(130.81, 196, 0.8, 0.12, 'triangle');
+        break;
+      case 'cinna_ribbon_spin': // 絲帶旋風
+        noiseBurst(0.6, 1350, 2.6, 0.18, 'bandpass');
+        chirp(660, 1480, 0.5, 0.08, 'triangle');
+        chirp(990, 520, 0.45, 0.06, 'sine', 0.12);
+        break;
+      case 'cinna_bubble_dome': // 泡泡穹頂
+        [0, 0.08, 0.16, 0.26].forEach((d, i) => chirp(700 + i * 260, 1150 + i * 300, 0.14, 0.1, 'sine', d));
+        noiseBurst(0.5, 900, 1.2, 0.1, 'bandpass');
+        break;
+      case 'cinna_heart_rain': // 愛心雲雨
+        [880, 1046.5, 880, 1318.5, 1046.5].forEach((f, i) => chirp(f, f * 1.03, 0.24, 0.09, 'triangle', i * 0.11));
+        noiseBurst(0.7, 600, 0.9, 0.1, 'lowpass');
+        break;
+      case 'cinna_gust_cross': // 銀風十字斬
+        noiseBurst(0.22, 2800, 2.0, 0.2, 'highpass');
+        noiseBurst(0.22, 2100, 2.0, 0.18, 'highpass', 0.09);
+        chirp(1500, 480, 0.26, 0.12, 'sawtooth');
+        break;
+      case 'cinna_cloud_crown': // 雲冠終極輝煌
+        [392, 523.25, 659.25, 783.99, 1046.5, 1568].forEach((f, i) => chirp(f, f, 0.9, 0.1, 'triangle', i * 0.08));
+        noiseBurst(1.0, 800, 0.9, 0.18, 'lowpass');
+        chirp(196, 392, 0.85, 0.14, 'sine');
+        break;
+      // ── 蜘蛛人 15 招專屬音效（第三批，不再共用 web_thwip/web_swing/web_net）──
+      case 'spidey_web_thwip': // 單發蛛絲疾射
+        noiseBurst(0.08, 3800, 2.8, 0.22, 'bandpass');
+        chirp(1500, 380, 0.09, 0.12, 'triangle');
+        break;
+      case 'spidey_swing_whoosh': // 擺盪風切+踢擊
+        noiseBurst(0.42, 1300, 1.6, 0.2, 'bandpass');
+        chirp(420, 1150, 0.34, 0.09, 'sine');
+        chirp(220, 70, 0.16, 0.18, 'sine', 0.3);
+        break;
+      case 'spidey_net_weave': // 蛛網編織展開
+        [0, 0.05, 0.1, 0.16].forEach((d, i) => noiseBurst(0.12, 2400 + i * 420, 2.2, 0.13, 'highpass', d));
+        chirp(980, 320, 0.28, 0.1, 'sawtooth', 0.05);
+        break;
+      case 'spidey_twin_thwip': // 雙腕錯拍連射
+        [0, 0.11].forEach((d, i) => { noiseBurst(0.08, 3600 - i * 500, 2.6, 0.2, 'bandpass', d); chirp(1400 - i * 250, 400, 0.09, 0.11, 'triangle', d); });
+        break;
+      case 'spidey_lasso_whip': // 套索鞭抽
+        noiseBurst(0.3, 1900, 2.4, 0.18, 'bandpass');
+        chirp(760, 1900, 0.2, 0.1, 'sawtooth');
+        noiseBurst(0.07, 4200, 3, 0.22, 'highpass', 0.2);
+        break;
+      case 'spidey_anchor_slam': // 垂錨急墜砸地
+        chirp(900, 180, 0.3, 0.1, 'sine');
+        chirp(160, 42, 0.42, 0.3, 'sine', 0.28);
+        noiseBurst(0.34, 620, 0.9, 0.26, 'lowpass', 0.28);
+        break;
+      case 'spidey_shock_rings': // 三層震環擴散
+        [0, 0.12, 0.24].forEach((d, i) => { chirp(300 - i * 70, 60, 0.3, 0.2 - i * 0.04, 'sine', d); noiseBurst(0.22, 900 - i * 200, 1.1, 0.16, 'bandpass', d); });
+        break;
+      case 'spidey_tornado_spin': // 絲流龍捲旋轉
+        noiseBurst(0.65, 1500, 2.8, 0.2, 'bandpass');
+        chirp(380, 1420, 0.55, 0.1, 'triangle');
+        chirp(570, 1900, 0.45, 0.06, 'sine', 0.12);
+        break;
+      case 'spidey_sense_tingle': // 感應刺痛+閃現重拳
+        [2093, 2637, 2093, 3136].forEach((f, i) => chirp(f, f * 0.92, 0.09, 0.09, 'square', i * 0.045));
+        noiseBurst(0.16, 3000, 2, 0.14, 'highpass', 0.2);
+        chirp(240, 55, 0.24, 0.26, 'sine', 0.32);
+        break;
+      case 'spidey_blades_cross': // 雙刃交叉雙斬
+        noiseBurst(0.18, 3400, 2.2, 0.2, 'highpass');
+        noiseBurst(0.18, 2600, 2.2, 0.2, 'highpass', 0.07);
+        chirp(1800, 420, 0.34, 0.13, 'sawtooth', 0.3);
+        noiseBurst(0.3, 1800, 1.6, 0.18, 'highpass', 0.3);
+        break;
+      case 'spidey_grapple_upper': // 鈎索拉近+昇龍
+        noiseBurst(0.1, 3600, 2.6, 0.2, 'bandpass');
+        chirp(600, 1600, 0.24, 0.1, 'sine', 0.08);
+        chirp(300, 1250, 0.42, 0.16, 'sawtooth', 0.3);
+        noiseBurst(0.45, 1400, 1.8, 0.18, 'bandpass', 0.3);
+        break;
+      case 'spidey_cocoon_weave': // 蛛繭編織+震裂
+        [0, 0.09, 0.18, 0.27, 0.36].forEach((d, i) => chirp(720 + i * 180, 980 + i * 160, 0.13, 0.08, 'triangle', d));
+        chirp(200, 48, 0.45, 0.28, 'sine', 0.58);
+        noiseBurst(0.4, 1100, 1.2, 0.22, 'bandpass', 0.58);
+        break;
+      case 'spidey_dart_volley': // 四箭扇形齊射
+        [0, 0.09, 0.18, 0.27].forEach((d, i) => { noiseBurst(0.09, 3900 - i * 350, 2.7, 0.17, 'bandpass', d); chirp(1650 - i * 180, 520, 0.1, 0.09, 'triangle', d); });
+        break;
+      case 'spidey_crater_smash': // 赤網裂地重擊
+        chirp(1100, 240, 0.3, 0.1, 'sawtooth');
+        chirp(150, 36, 0.55, 0.34, 'sine', 0.3);
+        noiseBurst(0.5, 520, 0.8, 0.3, 'lowpass', 0.3);
+        noiseBurst(0.3, 2400, 1.4, 0.14, 'highpass', 0.34);
+        break;
+      case 'spidey_nova_storm': // 蛛徽風暴終極
+        [293.66, 440, 587.33, 880, 1174.66].forEach((f, i) => chirp(f, f * 1.02, 0.9, 0.11, 'sawtooth', i * 0.09));
+        noiseBurst(1.05, 950, 1.0, 0.24, 'bandpass');
+        chirp(98, 196, 0.95, 0.2, 'sine');
+        chirp(220, 44, 0.6, 0.24, 'sine', 0.35);
+        break;
       case 'web_thwip':
         noiseBurst(0.09, 3400, 2.5, 0.2, 'bandpass');
         chirp(1200, 420, 0.08, 0.11, 'triangle');
@@ -648,6 +787,83 @@ export class AudioEngine {
       case 'web_net':
         noiseBurst(0.18, 2200, 1.1, 0.18, 'highpass');
         chirp(840, 240, 0.16, 0.12, 'sawtooth');
+        break;
+      // ── 酪梨 15 招專屬音效（第四批，不再共用 pit_toss/avo_crash/avo_counter/electric_*）──
+      case 'avo_pit_launch': // 蓄力+巨核拋射
+        chirp(180, 520, 0.14, 0.12, 'triangle');
+        chirp(340, 120, 0.24, 0.18, 'sine', 0.1);
+        noiseBurst(0.18, 700, 1.1, 0.14, 'lowpass', 0.1);
+        break;
+      case 'avo_wheel_crash': // 滾輪碾壓隆隆
+        noiseBurst(0.5, 380, 0.8, 0.26, 'lowpass');
+        [0, 0.13, 0.26, 0.39].forEach((d) => chirp(150, 62, 0.14, 0.2, 'sine', d));
+        break;
+      case 'avo_shell_guard': // 果殼合攏+震開
+        chirp(520, 240, 0.2, 0.14, 'triangle');
+        chirp(190, 44, 0.42, 0.3, 'sine', 0.34);
+        noiseBurst(0.34, 850, 1.0, 0.22, 'bandpass', 0.34);
+        break;
+      case 'avo_earth_stomp': // 大地重踏三段震環
+        [0, 0.12, 0.24].forEach((d, i) => { chirp(170 - i * 32, 40, 0.34, 0.3 - i * 0.05, 'sine', d); noiseBurst(0.26, 560 - i * 110, 0.85, 0.24, 'lowpass', d); });
+        break;
+      case 'avo_orbit_guard': // 三核環繞嗡鳴
+        noiseBurst(0.7, 1150, 2.6, 0.15, 'bandpass');
+        [392, 587.33, 783.99].forEach((f, i) => chirp(f, f * 1.18, 0.5, 0.07, 'triangle', i * 0.09));
+        break;
+      case 'avo_vine_crack': // 藤鞭抽掃+梢爆
+        noiseBurst(0.3, 1750, 2.4, 0.18, 'bandpass');
+        chirp(680, 1750, 0.2, 0.1, 'sawtooth');
+        noiseBurst(0.08, 3900, 3, 0.22, 'highpass', 0.19);
+        chirp(300, 90, 0.16, 0.16, 'sine', 0.19);
+        break;
+      case 'avo_emerald_slam': // 翡翠晶簇碎裂重拳
+        chirp(210, 48, 0.4, 0.3, 'sine', 0.2);
+        [1568, 2093, 2637].forEach((f, i) => chirp(f, f * 0.72, 0.2, 0.09, 'triangle', 0.2 + i * 0.04));
+        noiseBurst(0.38, 2400, 1.3, 0.18, 'highpass', 0.2);
+        break;
+      case 'avo_root_rise': // 盤根岩柱破土
+        noiseBurst(0.62, 330, 0.75, 0.28, 'lowpass');
+        chirp(95, 210, 0.55, 0.16, 'sawtooth');
+        [0.08, 0.2, 0.34].forEach((d) => noiseBurst(0.16, 900, 1.2, 0.16, 'bandpass', d));
+        break;
+      case 'avo_meteor_crash': // 巨核隕星墜落
+        chirp(1250, 190, 0.34, 0.12, 'sawtooth');
+        noiseBurst(0.4, 1600, 1.1, 0.18, 'bandpass');
+        chirp(145, 34, 0.58, 0.36, 'sine', 0.34);
+        noiseBurst(0.52, 470, 0.8, 0.32, 'lowpass', 0.34);
+        break;
+      case 'avo_vortex_spin': // 森綠龍捲旋轉
+        noiseBurst(0.85, 980, 2.7, 0.22, 'bandpass');
+        chirp(320, 1280, 0.72, 0.11, 'triangle');
+        chirp(480, 1720, 0.6, 0.07, 'sine', 0.14);
+        break;
+      case 'avo_seed_burst': // 金種壓縮爆裂
+        chirp(760, 1560, 0.28, 0.1, 'square');
+        chirp(230, 46, 0.46, 0.3, 'sine', 0.3);
+        noiseBurst(0.42, 2700, 1.5, 0.22, 'highpass', 0.3);
+        [0.3, 0.36, 0.43].forEach((d) => noiseBurst(0.1, 3400, 2.4, 0.15, 'bandpass', d));
+        break;
+      case 'avo_dome_bloom': // 草木穹頂綻放+震退
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => chirp(f, f * 1.02, 0.5, 0.09, 'triangle', i * 0.1));
+        noiseBurst(0.65, 650, 0.9, 0.14, 'lowpass');
+        chirp(185, 44, 0.44, 0.28, 'sine', 0.62);
+        noiseBurst(0.38, 1050, 1.1, 0.2, 'bandpass', 0.62);
+        break;
+      case 'avo_triple_cannon': // 三連果核砲錯拍
+        [0, 0.22, 0.44].forEach((d, i) => { chirp(260 - i * 35, 78, 0.22, 0.24 + i * 0.04, 'sine', d); noiseBurst(0.18, 620 - i * 90, 1.0, 0.2, 'lowpass', d); });
+        break;
+      case 'avo_fissure_cross': // 碧綠裂刃雙斬
+        noiseBurst(0.2, 3000, 2.2, 0.2, 'highpass');
+        noiseBurst(0.2, 2300, 2.2, 0.2, 'highpass', 0.08);
+        chirp(1650, 380, 0.36, 0.13, 'sawtooth', 0.32);
+        chirp(175, 40, 0.48, 0.3, 'sine', 0.32);
+        noiseBurst(0.42, 760, 0.9, 0.24, 'lowpass', 0.32);
+        break;
+      case 'avo_titan_nova': // 翡翠泰坦終極
+        [261.63, 392, 523.25, 783.99, 1046.5].forEach((f, i) => chirp(f, f * 1.02, 0.95, 0.11, 'triangle', i * 0.1));
+        noiseBurst(1.1, 720, 0.95, 0.24, 'bandpass');
+        chirp(87.31, 174.61, 1.0, 0.22, 'sine');
+        chirp(205, 38, 0.64, 0.3, 'sine', 0.38);
         break;
       case 'pit_toss':
         chirp(240, 110, 0.18, 0.16, 'sine');

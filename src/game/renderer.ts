@@ -3,7 +3,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { getCharacter } from '../characters/registry';
 import { computeAIInput } from '../core/ai';
 import { InputManager } from '../core/input';
-import { RollbackBuffer } from '../core/netcode';
+import { RollbackBuffer, RollbackSession, SessionSnapshot } from '../core/netcode';
+import type { FirebaseRoomTransport } from '../core/firebaseTransport';
 import { FIXED_DT } from '../core/rules';
 import { createInitialState, resetPositions, stepProjectileMotion, stepSimulation } from '../core/simulation';
 import { SkillSequenceId, SkillSlotKey } from '../core/skillTypes';
@@ -65,6 +66,13 @@ export interface HudStateSnapshot {
   superFocusSlot: (0 | 1 | 2 | 3) | null;
   winnerSlot: (0 | 1 | 2 | 3) | null;
   winnerTeam: TeamColor;
+  /** Most recent KO for the Smash-style kill banner (presentation only). */
+  lastKo: {
+    victimSlot: 0 | 1 | 2 | 3;
+    killerSlot: (0 | 1 | 2 | 3) | null;
+    stocksLeft: number;
+    frame: number;
+  } | null;
   fighters: [HudFighterSnapshot, HudFighterSnapshot, HudFighterSnapshot, HudFighterSnapshot];
 }
 
@@ -146,6 +154,10 @@ export class GameSceneManager {
   private previewProjNextId = 90000;
   private previewItems: ItemSnapshot[] = [];
   private podiumPedestal: THREE.Mesh;
+  private hemiLight!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
+  private fillLight!: THREE.DirectionalLight;
 
   private vfx = new VFXManager();
   private hitboxDebug = new HitboxDebugger();
@@ -168,6 +180,20 @@ export class GameSceneManager {
   private accumulator = 0;
   private totalTimeSec = 0;
   private lastHudEmitFrame = -10;
+  /** Online match: when set, the sim is driven by RollbackSession. */
+  private onlineSession: RollbackSession | null = null;
+  private onlineTransport: FirebaseRoomTransport | null = null;
+  private onlineSlot: 0 | 1 | 2 | 3 = 0;
+  private onlineMatchId = -1;
+  private unwatchReconnect: (() => void) | null = null;
+  private answeredReconnectNonces = new Set<string>();
+  private onBrowserOnline = (): void => {
+    // Network came back in-page: restore presence (onDisconnect had
+    // marked us offline server-side) and re-arm subscriptions. The
+    // session kept predicting meanwhile; ack+resend fills the gap.
+    this.onlineTransport?.resume();
+  };
+  private lastKo: HudStateSnapshot['lastKo'] = null;
 
   private camPos = new THREE.Vector3(0, 5.2, 31.5);
 
@@ -220,9 +246,11 @@ export class GameSceneManager {
 
     // Natural daylight 3-point console arena lighting rig (warm key, cool sky hemisphere, crisp rim)
     const hemi = new THREE.HemisphereLight('#cfe7ff', '#6e5e4e', 0.95);
+    this.hemiLight = hemi;
     this.scene.add(hemi);
 
     const key = new THREE.DirectionalLight('#fff2da', 2.25);
+    this.keyLight = key;
     key.position.set(18, 30, 22);
     if (!this.isSoftwareGl) {
       key.castShadow = true;
@@ -239,10 +267,12 @@ export class GameSceneManager {
     this.scene.add(key);
 
     const rim = new THREE.DirectionalLight('#8ecaff', 0.9);
+    this.rimLight = rim;
     rim.position.set(-16, 15, -20);
     this.scene.add(rim);
 
     const fill = new THREE.DirectionalLight('#fde8c8', 0.55);
+    this.fillLight = fill;
     fill.position.set(-14, 8, 16);
     this.scene.add(fill);
 
@@ -314,6 +344,25 @@ export class GameSceneManager {
     }
     const stage = getStage(stageId);
     this.stageVisual = buildStageVisual(stage, this.textures, this.scene);
+    // Match the light rig to the stage sky so characters sit in the scene
+    // (previously every stage used noon daylight, washing out dusk/blossom themes).
+    const rig =
+      stage.theme === 'solar_foundry'
+        ? { hemiSky: '#7a86b8', hemiGround: '#4a2d24', hemi: 0.72, key: '#ffb37a', keyI: 2.35, keyPos: [-18, 16, 22], rim: '#ff8a5c', rimI: 1.05, fill: '#5c7bb8', fillI: 0.4, exposure: 1.0 }
+        : stage.theme === 'blossom_spire'
+          ? { hemiSky: '#f3d7e4', hemiGround: '#5e4a52', hemi: 0.88, key: '#ffe3d0', keyI: 2.1, keyPos: [16, 20, 22], rim: '#ffb7d5', rimI: 0.95, fill: '#c9d8ff', fillI: 0.45, exposure: 1.03 }
+          : { hemiSky: '#cfe7ff', hemiGround: '#6e5e4e', hemi: 0.95, key: '#fff2da', keyI: 2.25, keyPos: [18, 30, 22], rim: '#8ecaff', rimI: 0.9, fill: '#fde8c8', fillI: 0.55, exposure: 1.02 };
+    this.hemiLight.color.set(rig.hemiSky);
+    this.hemiLight.groundColor.set(rig.hemiGround);
+    this.hemiLight.intensity = rig.hemi;
+    this.keyLight.color.set(rig.key);
+    this.keyLight.intensity = rig.keyI;
+    this.keyLight.position.set(rig.keyPos[0], rig.keyPos[1], rig.keyPos[2]);
+    this.rimLight.color.set(rig.rim);
+    this.rimLight.intensity = rig.rimI;
+    this.fillLight.color.set(rig.fill);
+    this.fillLight.intensity = rig.fillI;
+    this.renderer.toneMappingExposure = rig.exposure;
     this.podiumPedestal.position.set(0, stage.mainGroundY + 0.16, 0);
   }
 
@@ -557,6 +606,74 @@ export class GameSceneManager {
     }
   }
 
+  get isOnline(): boolean {
+    return this.onlineSession !== null;
+  }
+
+  get localSlot(): 0 | 1 | 2 | 3 {
+    return this.onlineSlot;
+  }
+
+  /**
+   * Start an online match: local input (always P1 controls on this
+   * device) advances the RollbackSession and is sent to the room;
+   * remote packets roll back / re-simulate inside the session.
+   * Config must already be applied via updateConfig so every peer
+   * simulates the identical match.
+   */
+  startOnlineMatch(
+    transport: FirebaseRoomTransport,
+    localSlot: 0 | 1 | 2 | 3,
+    options?: { matchId?: number; snapshot?: SessionSnapshot },
+  ): void {
+    this.onlineTransport = transport;
+    this.onlineSlot = localSlot;
+    this.onlineMatchId = options?.matchId ?? -1;
+    this.answeredReconnectNonces.clear();
+    // Reconnect (Batch 18): adopt the peer snapshot instead of frame 0.
+    this.onlineSession = options?.snapshot
+      ? RollbackSession.fromSnapshot(this.config, localSlot, options.snapshot)
+      : new RollbackSession(this.config, localSlot);
+    this.startMatch();
+    // startMatch created a fresh local state; adopt the session's.
+    this.state = this.onlineSession.state;
+    transport.start((packet) => {
+      if (!this.onlineSession) return;
+      this.onlineSession.receive(packet);
+      this.state = this.onlineSession.state;
+    });
+    // Answer reconnect requests from peers rejoining this match.
+    this.unwatchReconnect?.();
+    this.unwatchReconnect = transport.watchReconnectRequests((requests) => {
+      if (!this.onlineSession || !this.onlineTransport) return;
+      for (const req of requests) {
+        if (this.onlineMatchId >= 0 && req.request.matchId !== this.onlineMatchId) continue;
+        const key = `${req.slot}:${req.request.nonce}`;
+        if (this.answeredReconnectNonces.has(key)) continue;
+        this.answeredReconnectNonces.add(key);
+        this.onlineTransport.publishReconnectSnapshot(req, this.onlineSession.exportSnapshot());
+      }
+    });
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onBrowserOnline);
+      window.addEventListener('online', this.onBrowserOnline);
+    }
+    this.emitHud();
+  }
+
+  /** Leave online play and return to the attract/local flow. */
+  stopOnline(): void {
+    this.unwatchReconnect?.();
+    this.unwatchReconnect = null;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onBrowserOnline);
+    }
+    this.onlineTransport?.disconnect();
+    this.onlineTransport = null;
+    this.onlineSession = null;
+    this.onlineMatchId = -1;
+  }
+
   startMatch(): void {
     this.audio.unlock();
     this.audio.playBell();
@@ -580,6 +697,7 @@ export class GameSceneManager {
   }
 
   returnToAttract(): void {
+    this.stopOnline();
     this.paused = false;
     this.viewMode = 'battle';
     this.podiumPedestal.visible = false;
@@ -654,6 +772,7 @@ export class GameSceneManager {
       superFocusSlot: s.superFocusSlot,
       winnerSlot: s.winnerSlot,
       winnerTeam: s.winnerTeam,
+      lastKo: this.lastKo,
       fighters: [
         makeHudFighter(s.fighters[0]),
         makeHudFighter(s.fighters[1]),
@@ -707,6 +826,13 @@ export class GameSceneManager {
           break;
         case 'ko':
           this.audio.playKO();
+          this.lastKo = {
+            victimSlot: ev.slot,
+            killerSlot: ev.killerSlot,
+            stocksLeft: ev.stocksLeft,
+            frame: this.state.frame,
+          };
+          this.emitHud();
           break;
         case 'phase_change':
           if (ev.phase === 'fighting') this.audio.playBell();
@@ -925,6 +1051,18 @@ export class GameSceneManager {
     if (this.viewMode === 'battle' && !this.paused) {
       this.accumulator = Math.min(0.1, this.accumulator + scaledDt);
       while (this.accumulator >= FIXED_DT) {
+        if (this.onlineSession && this.state.phase !== 'attract') {
+          // Online: one local input per fixed step; remote inputs are
+          // predicted/confirmed inside RollbackSession. Events from
+          // re-simulation are presentation-only and may repeat after a
+          // rollback, so only the newest step's events are processed.
+          const packet = this.onlineSession.advance(this.input.readPlayer(0));
+          this.onlineTransport?.sendInput(packet);
+          this.state = this.onlineSession.state;
+          this.processEvents();
+          this.accumulator -= FIXED_DT;
+          continue;
+        }
         const inputs: [FrameInput, FrameInput, FrameInput, FrameInput] = [
           { ...EMPTY_INPUT },
           { ...EMPTY_INPUT },
