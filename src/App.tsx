@@ -5,11 +5,14 @@ import { CharacterSelect } from './components/CharacterSelect';
 import { CombatHud } from './components/CombatHud';
 import { DevDrawer } from './components/DevDrawer';
 import { MobileControls } from './components/MobileControls';
+import OnlineLobby, { OnlineStart } from './components/OnlineLobby';
 import { ResultsScreen } from './components/ResultsScreen';
 import { SkillShowcase } from './components/SkillShowcase';
 import { StageSelect } from './components/StageSelect';
 import { getCharacters } from './characters/registry';
 import { GameMode, MatchConfig } from './core/types';
+import { loadSettings, saveSettings } from './core/settings';
+import { STAGES } from './stages/registry';
 import { GameSceneManager, HudStateSnapshot } from './game/renderer';
 
 type Screen = 'title' | 'char_select' | 'stage_select' | 'playing' | 'results' | 'encyclopedia';
@@ -36,19 +39,29 @@ function makeDefaultConfig(): MatchConfig {
   };
 }
 
+function loadPersisted() {
+  return loadSettings(
+    typeof window !== 'undefined' ? window.localStorage : null,
+    getCharacters().map((c) => c.id),
+    STAGES.map((s) => s.id)
+  );
+}
+
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const managerRef = useRef<GameSceneManager | null>(null);
 
   const [screen, setScreen] = useState<Screen>('title');
-  const [config, setConfig] = useState<MatchConfig>(makeDefaultConfig);
+  const [config, setConfig] = useState<MatchConfig>(() => loadPersisted().config ?? makeDefaultConfig());
   const [hud, setHud] = useState<HudStateSnapshot | null>(null);
   const [paused, setPaused] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState(false);
+  const [onlineSlot, setOnlineSlot] = useState<0 | 1 | 2 | 3 | null>(null);
   const [showHitboxes, setShowHitboxes] = useState(false);
   const [slowMo, setSlowMo] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [muted, setMuted] = useState(() => loadPersisted().muted);
+  const [musicEnabled, setMusicEnabled] = useState(() => loadPersisted().musicEnabled);
   const [showcaseOpen, setShowcaseOpen] = useState(false);
   const [touchEnabled, setTouchEnabled] = useState(
     () => typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
@@ -74,6 +87,8 @@ export default function App() {
       (lost) => setContextLost(lost)
     );
     managerRef.current = mgr;
+    mgr.audio.setMuted(muted);
+    mgr.audio.setMusicEnabled(musicEnabled);
 
     return () => {
       mgr.dispose();
@@ -82,6 +97,12 @@ export default function App() {
     // Mount 3D engine once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Persist audio + last local match setup (never an online match config)
+  useEffect(() => {
+    if (onlineSlot !== null) return;
+    saveSettings(typeof window !== 'undefined' ? window.localStorage : null, { muted, musicEnabled, config });
+  }, [muted, musicEnabled, config, onlineSlot]);
 
   // ESC pause shortcut during gameplay
   useEffect(() => {
@@ -156,10 +177,25 @@ export default function App() {
     setScreen('playing');
   };
 
+  const startOnline = (start: OnlineStart) => {
+    unlockAudio();
+    setOnlineOpen(false);
+    setOnlineSlot(start.localSlot);
+    setPaused(false);
+    setConfig(start.config);
+    managerRef.current?.updateConfig(start.config, false);
+    managerRef.current?.startOnlineMatch(start.transport, start.localSlot, {
+      matchId: start.matchId,
+      snapshot: start.snapshot,
+    });
+    setScreen('playing');
+  };
+
   const backToTitle = () => {
     playClick();
     setPaused(false);
     setDevOpen(false);
+    setOnlineSlot(null);
     managerRef.current?.returnToAttract();
     setScreen('title');
   };
@@ -309,6 +345,15 @@ export default function App() {
               </div>
 
               <button
+                onClick={() => { playClick(); setOnlineOpen(true); }}
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#7c3aed] hover:bg-[#8b5cf6] text-white border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
+                style={{ transform: 'skewX(-10deg)' }}
+              >
+                <Users className="w-4 h-4 text-yellow-300" style={{ transform: 'skewX(10deg)' }} />
+                <span style={{ transform: 'skewX(10deg)' }}>線上對戰・房間代碼</span>
+              </button>
+
+              <button
                 onClick={() => openEncyclopedia()}
                 className="flex items-center justify-center gap-2 px-4 py-3 bg-[#0f1c38] hover:bg-[#192d57] text-yellow-200 border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
                 style={{ transform: 'skewX(-10deg)' }}
@@ -332,6 +377,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {onlineOpen && <OnlineLobby onClose={() => setOnlineOpen(false)} onStart={startOnline} />}
 
       {/* CHARACTER & SKILL ENCYCLOPEDIA */}
       {screen === 'encyclopedia' && (
@@ -407,15 +454,15 @@ export default function App() {
           />
           {touchEnabled && !paused && !showcaseOpen && (
             <MobileControls
-              player={hud.fighters[0]}
+              player={hud.fighters[onlineSlot ?? 0]}
               onPatchInput={(patch) => managerRef.current?.setTouchInput(patch)}
             />
           )}
           <SkillShowcase
             open={showcaseOpen}
-            player={hud.fighters[0]}
+            player={hud.fighters[onlineSlot ?? 0]}
             onClose={() => setShowcaseOpen(false)}
-            onCastSkill={(skillId) => managerRef.current?.triggerShowcaseSkill(0, skillId)}
+            onCastSkill={(skillId) => { if (onlineSlot === null) managerRef.current?.triggerShowcaseSkill(0, skillId); }}
           />
         </>
       )}
@@ -438,7 +485,7 @@ export default function App() {
               繼續對戰
             </button>
             <button
-              onClick={startMatch}
+              onClick={onlineSlot !== null ? backToTitle : startMatch}
               className="py-2.5 bg-yellow-300 hover:bg-yellow-200 text-black font-black border-[3px] border-black shadow-[3px_3px_0_#000]"
             >
               重新開始
@@ -464,7 +511,7 @@ export default function App() {
         <ResultsScreen
           hud={hud}
           config={config}
-          onRematch={startMatch}
+          onRematch={onlineSlot !== null ? backToTitle : startMatch}
           onCharSelect={openCharSelect}
           onStageSelect={openStageSelect}
           onMainMenu={backToTitle}
