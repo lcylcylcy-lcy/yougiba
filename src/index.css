@@ -1,76 +1,78 @@
 @import "tailwindcss";
 
+/* ── Batch 21 UI redesign (yae-approved direction, mockup v2) ─────────────
+   Deep navy, clean whitespace, candy blue/green/amber pill buttons,
+   rounded type, native-app feel. Reference: cyparty. Not busy, not
+   minimal-premium. */
 @theme {
-  --font-display: "Chakra Petch", "Noto Sans TC", sans-serif;
-  --font-sans: "Noto Sans TC", "Chakra Petch", sans-serif;
+  --font-display: "Fredoka", "Nunito", "Noto Sans TC", sans-serif;
+  --font-sans: "Nunito", "Noto Sans TC", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 }
 
+:root {
+  --navy-950: #050d1f;
+  --navy-900: #081426;
+  --navy-800: #0a1730;
+  --navy-700: #0f1c38;
+  --candy-blue: #1689ff;
+  --candy-green: #09aa61;
+  --candy-amber: #f59e0b;
+  --candy-red: #ff2e54;
+}
+
 @layer base {
-  html,
-  body,
-  #root {
-    width: 100%;
-    height: 100%;
+  html, body, #root {
+    width: 100dvw;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #0b0e14;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #10234d 0%, var(--navy-900) 55%, var(--navy-950) 100%);
     color: #f8fafc;
     font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 }
 
-.font-display {
-  font-family: var(--font-display);
+.font-display { font-family: var(--font-display); }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Native-app button feel everywhere: pill shape, springy press feedback.
+   Square icon buttons (w-10 h-10 etc.) become circles via the same radius. */
+.game-root button {
+  border-radius: 999px;
+  transition: transform 120ms cubic-bezier(.34, 1.56, .64, 1), filter 120ms ease, background-color 150ms ease;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.game-root button:hover { filter: brightness(1.07); }
+.game-root button:active { transform: scale(0.96); filter: brightness(0.97); }
+.game-root button:disabled { opacity: .45; pointer-events: none; }
+.game-root input, .game-root select {
+  border-radius: 14px;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+/* Screen entrance: soft rise like a native app page transition. */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(14px) scale(.995); }
+  to { opacity: 1; transform: none; }
 }
+.title-screen, .screen-in { animation: screen-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
 
-/* Native console bold outlines inspired by Smash Bros. Ultimate */
-.smash-stroke-sm {
-  -webkit-text-stroke: 2.5px #0a0c10;
-  paint-order: stroke fill;
-  text-shadow: 0 2px 0 #0a0c10;
-}
-
-.smash-stroke-md {
-  -webkit-text-stroke: 4px #0a0c10;
-  paint-order: stroke fill;
-  text-shadow: 0 3px 0 #0a0c10;
-}
-
-.smash-stroke-lg {
-  -webkit-text-stroke: 7px #0a0c10;
-  paint-order: stroke fill;
-  text-shadow: 0 5px 0 rgba(10, 12, 16, 0.95);
-}
-
-.smash-cut-tr {
-  clip-path: polygon(0 0, 94% 0, 100% 100%, 0 100%);
-}
-
-.smash-cut-both {
-  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
-}
-
-.smash-diamond {
-  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-}
-
-/* Subtle halftone / stripe console background pattern */
+/* Legacy Smash-era helpers, softened to the new clean direction so every
+   screen that still references them matches without a rewrite. */
+.smash-stroke-sm { text-shadow: 0 2px 10px rgba(2, 6, 24, .55); }
+.smash-stroke-md { text-shadow: 0 3px 14px rgba(2, 6, 24, .6); }
+.smash-stroke-lg { text-shadow: 0 6px 24px rgba(2, 6, 24, .65); }
+.smash-cut-tr, .smash-cut-both { clip-path: none; border-radius: 20px; }
+.smash-diamond { clip-path: none; border-radius: 999px; }
 .smash-bg-stripes {
-  background-color: #14171f;
-  background-image:
-    repeating-linear-gradient(
-      -52deg,
-      rgba(255, 255, 255, 0.03) 0px,
-      rgba(255, 255, 255, 0.03) 14px,
-      transparent 14px,
-      transparent 28px
-    );
+  background:
+    radial-gradient(120% 90% at 50% 0%, #10234d 0%, var(--navy-900) 55%, var(--navy-950) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,14 +82,32 @@
   }
 }
 
-.clash-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.clash-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.5);
-}
+.clash-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.clash-scroll::-webkit-scrollbar-track { background: transparent; }
 .clash-scroll::-webkit-scrollbar-thumb {
-  background: rgba(245, 158, 11, 0.55);
-  border-radius: 3px;
+  background: rgba(147, 197, 253, 0.4);
+  border-radius: 999px;
+}
+
+/* ── Landscape fullscreen adaptation (Batch 20, kept) ─────────────────── */
+.game-root {
+  width: 100dvw;
+  height: 100dvh;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.rotate-prompt { display: none; }
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-prompt { display: flex; }
+}
+.game-logo {
+  font-family: var(--font-display);
+  font-size: clamp(3.6rem, 8.8vw, 6.8rem);
+  letter-spacing: .01em;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-logo { font-size: clamp(2.4rem, 15vh, 4rem); }
+  .title-screen { padding: 0.75rem 1.25rem; }
+  .title-menu { gap: 0.5rem; max-width: 280px; }
+  .title-menu button { padding-top: 0.55rem; padding-bottom: 0.55rem; }
 }

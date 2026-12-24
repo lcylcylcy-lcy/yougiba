@@ -67,6 +67,23 @@ export default function App() {
     () => typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
   );
   const [contextLost, setContextLost] = useState(false);
+  const [perfText, setPerfText] = useState<string | null>(null);
+
+  // Perf overlay (F3 in-game or ?perf=1): poll manager stats at 2Hz.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const mgr = managerRef.current;
+      if (!mgr?.perfOverlay) {
+        setPerfText((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const p = mgr.getPerfSnapshot();
+      setPerfText(
+        `${p.fps.toFixed(0)} fps · avg ${p.avgMs.toFixed(1)}ms · p95 ${p.p95Ms.toFixed(1)}ms · worst ${p.worstMs.toFixed(0)}ms · draw ${p.drawCalls} · tri ${(p.triangles / 1000).toFixed(0)}k · fx ${p.particles}`
+      );
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
 
   const screenRef = useRef<Screen>('title');
   screenRef.current = screen;
@@ -233,30 +250,43 @@ export default function App() {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#1e293b] select-none font-sans">
+    <div className="game-root relative overflow-hidden bg-[#081426] select-none font-sans">
       {/* Persistent Full-Viewport 3D WebGL Canvas */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
       {/* Context Lost Recovery Banner */}
       {contextLost && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/85 text-white p-6 text-center">
-          <div className="border-[4px] border-yellow-300 bg-[#141824] p-6 max-w-sm">
-            <div className="text-xl font-black text-yellow-300 mb-2">繪圖內容已中斷</div>
+          <div className="border-[4px] border-yellow-300 bg-[#0f1c38] p-6 max-w-sm">
+            <div className="text-xl font-black text-sky-200 mb-2">繪圖內容已中斷</div>
             <p className="text-xs text-zinc-300">WebGL 正在嘗試自動復原，請稍候...</p>
           </div>
         </div>
       )}
 
+      {/* Portrait phones: ask to rotate (landscape-only layout) */}
+      <div className="rotate-prompt absolute inset-0 z-[60] flex-col items-center justify-center gap-4 bg-[#0b0e14] text-white text-center p-8">
+        <div className="text-5xl" aria-hidden>⟳</div>
+        <div className="text-2xl font-black">請橫屏遊玩</div>
+        <p className="text-sm text-zinc-300">優級吧！是橫屏遊戲，把手機轉橫就能滿版開打。</p>
+      </div>
+
+      {perfText && (
+        <div className="pointer-events-none absolute top-2 left-2 z-[70] bg-black/70 text-emerald-300 font-mono text-[11px] px-2 py-1 rounded">
+          {perfText}
+        </div>
+      )}
+
       {/* TITLE SCREEN — Live 4-Player 3D Demo Behind Bold Console Logo */}
       {screen === 'title' && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
+        <div className="title-screen pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8 overflow-y-auto">
           {/* Top-right Audio & Dev Buttons */}
           <div className="pointer-events-auto flex items-center justify-end gap-2">
             <button
               onClick={toggleMusic}
               title={musicEnabled ? '關閉音樂' : '開啟音樂'}
-              className={`w-10 h-10 flex items-center justify-center border-[3px] border-black shadow-[3px_3px_0_#000] ${
-                musicEnabled ? 'bg-yellow-300 text-black' : 'bg-zinc-700 text-zinc-200'
+              className={`w-10 h-10 flex items-center justify-center border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] ${
+                musicEnabled ? 'bg-yellow-300 text-black' : 'bg-[#17294d] text-zinc-200'
               }`}
             >
               <Music className="w-4 h-4" strokeWidth={2.6} />
@@ -264,7 +294,7 @@ export default function App() {
             <button
               onClick={toggleMute}
               title={muted ? '取消靜音' : '靜音'}
-              className="w-10 h-10 flex items-center justify-center bg-white hover:bg-zinc-100 text-black border-[3px] border-black shadow-[3px_3px_0_#000]"
+              className="w-10 h-10 flex items-center justify-center bg-white hover:bg-zinc-100 text-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -274,7 +304,7 @@ export default function App() {
                 setDevOpen(true);
               }}
               title="開發者 / 操作指南"
-              className="w-10 h-10 flex items-center justify-center bg-white hover:bg-zinc-100 text-black border-[3px] border-black shadow-[3px_3px_0_#000]"
+              className="w-10 h-10 flex items-center justify-center bg-white hover:bg-zinc-100 text-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               <Wrench className="w-4 h-4" />
             </button>
@@ -285,81 +315,72 @@ export default function App() {
             {/* Bold Original Game Logo */}
             <div className="text-center lg:text-left">
               <div
-                className="inline-block px-3.5 py-1 bg-yellow-300 text-black text-xs sm:text-sm font-black tracking-[0.28em] border-[3px] border-black shadow-[4px_4px_0_#000] mb-2"
-                style={{ transform: 'skewX(-12deg)' }}
+                className="inline-block px-3.5 py-1 bg-white/10 text-sky-200 text-xs sm:text-sm font-extrabold tracking-[0.28em] backdrop-blur border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] mb-2"
               >
-                <span className="inline-block" style={{ transform: 'skewX(12deg)' }}>
+                <span className="inline-block">
                   PARTY FIGHTER 3D
                 </span>
               </div>
               <h1
-                className="font-black italic tracking-tight leading-none text-white"
+                className="game-logo font-black tracking-tight leading-none text-white"
                 style={{
-                  fontSize: 'clamp(3.6rem, 8.8vw, 6.8rem)',
-                  WebkitTextStroke: '5px #000',
-                  paintOrder: 'stroke fill',
-                  textShadow: '8px 10px 0 #e6232f, 12px 14px 0 #000',
+                  textShadow: '0 6px 0 rgba(10,40,90,.9), 0 14px 34px rgba(22,137,255,.45)',
                 }}
               >
                 優級吧！
               </h1>
-              <p className="mt-3 inline-block px-4 py-1 bg-black/70 text-yellow-200 text-xs sm:text-sm font-black tracking-wider border-2 border-black">
+              <p className="mt-3 inline-block px-4 py-1 bg-white/10 text-sky-100 backdrop-blur text-xs sm:text-sm font-black tracking-wider border border-white/15 rounded-full">
                 皮卡丘・大耳狗・蜘蛛人・酪梨｜15 招獨立排列組合連招
               </p>
             </div>
 
             {/* Slanted Mode Launcher Stack */}
-            <div className="pointer-events-auto flex flex-col gap-3 w-full max-w-[320px]">
+            <div className="title-menu pointer-events-auto flex flex-col gap-3 w-full max-w-[320px]">
               <button
                 onClick={() => openMode('stock')}
-                className="group flex items-center justify-between px-6 py-4 bg-[#e6232f] hover:bg-[#ff2f3d] text-white border-[4px] border-black shadow-[6px_6px_0_#000] transition-transform hover:-translate-x-1 active:translate-y-0.5"
-                style={{ transform: 'skewX(-10deg)' }}
+                className="group flex items-center justify-between px-6 py-4 bg-[#1689ff] hover:bg-[#3aa0ff] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] transition-transform hover:-translate-x-1 active:translate-y-0.5"
               >
-                <div className="flex items-center gap-3" style={{ transform: 'skewX(10deg)' }}>
-                  <Flame className="w-6 h-6 text-yellow-300 fill-yellow-300" />
+                <div className="flex items-center gap-3">
+                  <Flame className="w-6 h-6 text-white fill-white" />
                   <div className="text-left">
-                    <div className="text-xl font-black italic tracking-wide">命數亂鬥</div>
-                    <div className="text-[10px] font-bold text-yellow-200">STOCK BATTLE・1~4人</div>
+                    <div className="text-xl font-black tracking-wide">命數亂鬥</div>
+                    <div className="text-[10px] font-bold text-sky-100">STOCK BATTLE・1~4人</div>
                   </div>
                 </div>
-                <Play className="w-5 h-5 fill-yellow-300 text-yellow-300" style={{ transform: 'skewX(10deg)' }} />
+                <Play className="w-5 h-5 fill-white text-white" />
               </button>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => openMode('timed')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#2081f5] hover:bg-[#3b82f6] text-white border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm hover:-translate-y-0.5 transition-transform"
-                  style={{ transform: 'skewX(-10deg)' }}
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#2081f5] hover:bg-[#3b82f6] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm hover:-translate-y-0.5 transition-transform"
                 >
-                  <Timer className="w-4 h-4" style={{ transform: 'skewX(10deg)' }} />
-                  <span style={{ transform: 'skewX(10deg)' }}>計時賽</span>
+                  <Timer className="w-4 h-4" />
+                  <span>計時賽</span>
                 </button>
                 <button
                   onClick={() => openMode('team')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-yellow-300 hover:bg-yellow-200 text-black border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm hover:-translate-y-0.5 transition-transform"
-                  style={{ transform: 'skewX(-10deg)' }}
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f59e0b] hover:bg-[#ffb800] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm hover:-translate-y-0.5 transition-transform"
                 >
-                  <Users className="w-4 h-4" style={{ transform: 'skewX(10deg)' }} />
-                  <span style={{ transform: 'skewX(10deg)' }}>團隊戰</span>
+                  <Users className="w-4 h-4" />
+                  <span>團隊戰</span>
                 </button>
               </div>
 
               <button
                 onClick={() => { playClick(); setOnlineOpen(true); }}
-                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#7c3aed] hover:bg-[#8b5cf6] text-white border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
-                style={{ transform: 'skewX(-10deg)' }}
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#09aa61] hover:bg-[#0ac470] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
               >
-                <Users className="w-4 h-4 text-yellow-300" style={{ transform: 'skewX(10deg)' }} />
-                <span style={{ transform: 'skewX(10deg)' }}>線上對戰・房間代碼</span>
+                <Users className="w-4 h-4 text-sky-200" />
+                <span>線上對戰・房間代碼</span>
               </button>
 
               <button
                 onClick={() => openEncyclopedia()}
-                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#0f1c38] hover:bg-[#192d57] text-yellow-200 border-[3px] border-black shadow-[5px_5px_0_#000] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
-                style={{ transform: 'skewX(-10deg)' }}
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f59e0b] hover:bg-[#ffb800] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
               >
-                <BookOpen className="w-4 h-4 text-yellow-300" style={{ transform: 'skewX(10deg)' }} />
-                <span style={{ transform: 'skewX(10deg)' }}>角色圖鑑・皮卡丘全實裝（15 / 60）</span>
+                <BookOpen className="w-4 h-4 text-sky-200" />
+                <span>角色圖鑑・皮卡丘全實裝（15 / 60）</span>
               </button>
 
               <button
@@ -367,11 +388,10 @@ export default function App() {
                   playClick();
                   setDevOpen(true);
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#141824] hover:bg-[#1f2937] text-white border-[3px] border-black shadow-[4px_4px_0_#000] font-black text-xs tracking-wider"
-                style={{ transform: 'skewX(-10deg)' }}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0f1c38] hover:bg-[#1f2937] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-xs tracking-wider"
               >
-                <Swords className="w-3.5 h-3.5 text-yellow-300" style={{ transform: 'skewX(10deg)' }} />
-                <span style={{ transform: 'skewX(10deg)' }}>操作說明 / 自訂角色 / 偵錯</span>
+                <Swords className="w-3.5 h-3.5 text-sky-200" />
+                <span>操作說明 / 自訂角色 / 偵錯</span>
               </button>
             </div>
           </div>
@@ -470,8 +490,8 @@ export default function App() {
       {/* PAUSE OVERLAY */}
       {screen === 'playing' && paused && (
         <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-xs bg-[#141824] border-[4px] border-black shadow-[8px_8px_0_#000] p-6 flex flex-col gap-3">
-            <div className="text-center text-3xl font-black italic text-yellow-300 tracking-wider mb-1">
+          <div className="w-full max-w-xs bg-[#0f1c38] border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] p-6 flex flex-col gap-3">
+            <div className="text-center text-3xl font-black text-sky-200 tracking-wider mb-1">
               暫停
             </div>
             <button
@@ -480,25 +500,25 @@ export default function App() {
                 setPaused(false);
                 managerRef.current?.setPaused(false);
               }}
-              className="py-3 bg-[#e6232f] hover:bg-[#ff2f3d] text-white font-black border-[3px] border-black shadow-[4px_4px_0_#000]"
+              className="py-3 bg-[#1689ff] hover:bg-[#3aa0ff] text-white font-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               繼續對戰
             </button>
             <button
               onClick={onlineSlot !== null ? backToTitle : startMatch}
-              className="py-2.5 bg-yellow-300 hover:bg-yellow-200 text-black font-black border-[3px] border-black shadow-[3px_3px_0_#000]"
+              className="py-2.5 bg-[#f59e0b] hover:bg-[#ffb800] text-white font-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               重新開始
             </button>
             <button
               onClick={openCharSelect}
-              className="py-2.5 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black border-[3px] border-black shadow-[3px_3px_0_#000]"
+              className="py-2.5 bg-[#2081f5] hover:bg-[#3b82f6] text-white font-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               重選鬥士
             </button>
             <button
               onClick={backToTitle}
-              className="py-2.5 bg-zinc-700 hover:bg-zinc-600 text-white font-black border-[3px] border-black shadow-[3px_3px_0_#000]"
+              className="py-2.5 bg-[#17294d] hover:bg-zinc-600 text-white font-black border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"
             >
               返回主選單
             </button>
@@ -546,8 +566,8 @@ export default function App() {
 
       {/* Subtle Bottom-Left Controls Badge on Title only */}
       {screen === 'title' && (
-        <div className="pointer-events-none absolute bottom-3 left-5 text-[10px] font-bold text-white/85 drop-shadow-[1px_1px_0_#000] flex items-center gap-1.5">
-          <Shield className="w-3 h-3 text-yellow-300" />
+        <div className="pointer-events-none absolute bottom-3 left-5 text-[10px] font-bold text-white/85 drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-1.5">
+          <Shield className="w-3 h-3 text-sky-200" />
           60Hz 確定性核心・可擴充自訂角色與連線架構
         </div>
       )}
