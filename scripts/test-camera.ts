@@ -71,7 +71,7 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
     pos = stepCamera(pos, target, 1 / 60);
     if (pos.x > target.x + 1e-9 || pos.z > target.z + 1e-9) overshoot = true;
   }
-  check('converges without overshoot', !overshoot && Math.abs(pos.x - 6) < 0.1);
+  check('converges without overshoot', !overshoot && Math.abs(pos.x - 6) < PAN_DEADBAND + 0.02);
 
   const one = stepCamera({ x: 0, y: 4, z: 30 }, { x: 6, y: 4, z: 38 }, 1 / 60);
   const panFrac = one.x / 6;
@@ -130,8 +130,17 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
   const fighters = [f(-6, 2), f(-2, 2), f(2, 2), f(6, 2)];
   const battle = battleCameraTarget(fighters, -1)!;
   const attract = battleCameraTarget(fighters, -1, true)!;
-  check('attract showcase closer than battle', attract.z < battle.z - 3 && attract.z <= 29,
+  check('attract showcase closer than battle', attract.z < battle.z - 3 && attract.z <= 26,
     `attract=${attract.z.toFixed(1)} battle=${battle.z.toFixed(1)}`);
+}
+
+
+// 8. Round-2 phone feedback: battle framing closer, follows self harder.
+{
+  const near = battleCameraTarget([f(0, 2), f(3, 2)], 0)!;
+  check('battle zoom closer than round 1', near.z <= 27.5, `z=${near.z.toFixed(1)}`);
+  const spread = battleCameraTarget([f(9, 2), f(-9, 2)], 0)!;
+  check('focus weight pulls harder to self', spread.x > 4.5, `x=${spread.x.toFixed(2)}`);
 }
 
 console.log(`\ncamera: ${pass} passed, ${fail} failed`);
