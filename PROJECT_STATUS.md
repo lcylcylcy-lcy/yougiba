@@ -1,6 +1,11 @@
 # PROJECT_STATUS — 優級吧！(yougiba)
 
-更新：2026-12-24 第二十五批（紙片角色加壓克力立牌厚度，本地未 push；yae 核准）
+更新：2026-12-24 第二十六批（yae 提供圖片去背做紙片角色，本地未 push）
+
+## 第二十六批（yae 提供圖片做紙片角色）
+- yae 提供皮卡丘（藍底）/大耳狗（白底，本身已透明）/蜘蛛人（白底）三張圖，要求去背使用。處理：邊緣 flood-fill 去背（皮卡丘藍底含耳臂間封閉藍色區塊一併清除、白邊貼紙描邊保留；蜘蛛人白底 flood、眼罩白眼因黑描邊封閉保留）、裁切、高度正規化 640px，存 public/assets/characters/{pikachu,cinnamoroll,spiderman}.png（432×640 / 1360×640 / 599×640）。去背結果已合成深色底預覽目視確認乾淨無殘底。
+- paperArt 改載入圖片：IMAGE_ART 表（自訂角色之後加 PNG+一筆設定即可），程序立繪作即時 fallback、圖片載入後同 canvas 替換並 needsUpdate；立牌邊緣依圖片 alpha 剪影膨脹重繪；portrait 直接用 PNG。酪梨維持程序繪製。大耳狗畫布加寬 1024（長耳）+平面寬度依 getPaperAspect，角色高度正規化（皮卡丘 580/蜘蛛人 560/大耳狗 460，腳底對齊）。
+- 測試：tsc 0、build 成功（dist 含三圖）、audit/rollback/visual/combat/balance/online/ai/perf/camera 全過。未驗證：實機立牌質感與相對大小，需上傳後 yae 實測。
 
 ## 第二十五批（壓克力立牌厚度）
 - yae 問紙片可否有厚度，核准推薦的壓克力立牌厚度。paperArt 新增 getPaperEdgeTexture：立繪剪影膨脹 7px 填白的邊緣紋理（依角色快取）。fighterMesh 紙片改為立牌組：正面+背面立繪平面夾 7 層白色剪影層（總厚 0.16 世界單位），膨脹邊緣正面看是透明壓克力白邊，轉身時看得到擠出厚度；共用同一 geometry，每角色 9 平面，效能影響可忽略。
