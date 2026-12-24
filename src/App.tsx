@@ -566,7 +566,7 @@ export default function App() {
 
       {/* Subtle Bottom-Left Controls Badge on Title only */}
       {screen === 'title' && (
-        <div className="pointer-events-none absolute bottom-3 left-5 text-[10px] font-bold text-white/85 drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-1.5">
+        <div className="title-footnote pointer-events-none absolute bottom-3 left-5 text-[10px] font-bold text-white/85 drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-1.5">
           <Shield className="w-3 h-3 text-sky-200" />
           60Hz 確定性核心・可擴充自訂角色與連線架構
         </div>

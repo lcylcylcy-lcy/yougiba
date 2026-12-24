@@ -175,3 +175,99 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .title-menu button { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   .title-menu button:first-child { padding-top: 0.65rem; padding-bottom: 0.65rem; }
 }
+
+/* ── Batch 28: li phone round 2 — short-landscape compression ─────────
+   One budget for ~360–430px-tall landscape phones: every screen must fit
+   without scroll, overlap, or clipped circles/labels. Desktop untouched. */
+.char-roster-card { border-radius: 16px !important; }
+.char-slot-card { border-radius: 16px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Title: menu fully on-screen, subtitle clear of logo, fighters bigger
+     (attract camera closer in camera.ts), footnote out of the way. */
+  .title-footnote { display: none; }
+  .title-topbar button { width: 1.9rem; height: 1.9rem; }
+  .title-hero { gap: 0.75rem; }
+  .title-brand { max-width: 46vw; }
+  .title-badge { display: none; }
+  .game-logo { font-size: clamp(2.3rem, 14.5vh, 3.4rem); }
+  .title-subtitle {
+    margin-top: 0.45rem; max-width: 44vw; white-space: normal;
+    font-size: 0.62rem; line-height: 1.35; padding: 0.28rem 0.65rem;
+  }
+  .title-menu { width: min(270px, 42vw); gap: 0.38rem; }
+  .title-menu button { padding: 0.42rem 0.8rem; font-size: 0.78rem; }
+  .title-menu button:first-child { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .title-menu button:first-child .text-xl { font-size: 1rem; line-height: 1.15; }
+
+  /* Character select: header / roster / bio / slots share ~390px.
+     Mode pills hidden here (they overlapped 選擇地圖 at phone widths);
+     READY banner hidden — top-right 選擇地圖 is the same action. */
+  .char-select {
+    padding: max(0.35rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right))
+             max(0.35rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+    overflow: hidden; gap: 0.3rem;
+  }
+  .char-select-header { gap: 0.5rem; flex-shrink: 0; }
+  .char-select-header button { padding: 0.32rem 0.8rem; font-size: 0.78rem; white-space: nowrap; }
+  .char-select-header h2 { font-size: 1rem; line-height: 1.2; }
+  .char-select-modes { display: none !important; }
+  .char-ready { display: none !important; }
+  .char-select-middle { margin: 0; gap: 0.6rem; align-items: stretch; }
+  .char-roster { width: min(196px, 27vw); gap: 0.3rem; justify-content: center; }
+  .char-roster-label { font-size: 9px; padding: 0.15rem 0.55rem; }
+  .char-roster-grid { gap: 0.35rem; padding: 0.4rem; }
+  .char-roster-card { aspect-ratio: 1.28; border-width: 2px; }
+  .char-roster-name { padding: 0.55rem 0.35rem 0.2rem; }
+  .char-roster-name span:first-child { font-size: 0.72rem; line-height: 1.1; }
+  .char-roster-name span:last-child { display: none; }
+  .char-bio { width: min(248px, 31vw); align-self: center; max-height: 100%; }
+  .char-bio-head { padding: 0.4rem 0.65rem; }
+  .char-bio-head .text-2xl { font-size: 1.05rem; line-height: 1.15; }
+  .char-bio-body { padding: 0.5rem 0.65rem; }
+  .char-bio-body > * + * { margin-top: 0.45rem; }
+  .char-bio-tagline {
+    font-size: 0.66rem; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .char-bio-stats { font-size: 9px; }
+  .char-bio-stats > * + * { margin-top: 0.22rem; }
+  .char-bio-skills { padding-top: 0.4rem; font-size: 9.5px; }
+  .char-bio-skills > * + * { margin-top: 0.14rem; }
+  .char-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; flex-shrink: 0; }
+  .char-slot-card { border-width: 2px; }
+  .char-slot-inner { height: 56px; }
+  .char-slot-portrait { width: 46px; }
+  .char-slot-details { padding: 0.3rem 0.45rem; }
+  .char-slot-details .text-sm { font-size: 0.78rem; }
+
+  /* Battle HUD: slim plates so the stage stays visible; callouts small,
+     translucent and lifted above centre instead of covering the fight. */
+  .combat-hud { padding: 0.4rem 0.6rem max(0.4rem, env(safe-area-inset-bottom)); }
+  .hud-topbar button { width: 1.7rem; height: 1.7rem; }
+  .hud-plates { gap: 0.4rem; flex-wrap: nowrap; }
+  .hud-plate { width: clamp(118px, 19vw, 156px) !important; }
+  .hud-plate-portrait { width: 2.1rem; }
+  .hud-plate-body { padding: 0.3rem 0.45rem; gap: 0.12rem; }
+  .hud-plate-skillrow { display: none; }
+  .hud-callouts { align-items: flex-start; padding-top: 4vh; pointer-events: none; }
+  .hud-ko { transform: scale(0.62) skewX(-12deg); opacity: 0.86; }
+  .hud-ready, .hud-game { transform: scale(0.68); opacity: 0.92; }
+
+  /* Touch controls: smaller, lower, skill name strip removed (it clipped
+     inside the round button) — number badge + icon carry the meaning. */
+  .mobile-controls {
+    padding-bottom: max(3.4rem, calc(env(safe-area-inset-bottom) + 2.9rem));
+    padding-left: max(0.7rem, env(safe-area-inset-left));
+    padding-right: max(0.7rem, env(safe-area-inset-right));
+  }
+  .mobile-joystick { width: 5.6rem; height: 5.6rem; }
+  .mobile-right { gap: 0.35rem; }
+  .mobile-combo { padding: 0.2rem 0.55rem; }
+  .mobile-cluster { width: 11rem; height: 7.2rem; }
+  .mobile-shield { width: 3rem; height: 3rem; left: 0.2rem; bottom: 0.2rem; }
+  .mobile-skill { width: 3.55rem; height: 3.55rem; }
+  .mobile-skill-1 { right: 4.1rem; bottom: 0.1rem; }
+  .mobile-skill-2 { right: 2.35rem; bottom: 3.55rem; }
+  .mobile-skill-3 { right: 0; bottom: 0.55rem; }
+  .mobile-skill-label { display: none; }
+}
