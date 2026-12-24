@@ -16,7 +16,8 @@
     "test:balance": "tsx scripts/test-balance.ts",
     "test:online": "tsx scripts/test-online-flow.ts",
     "test:firebase-live": "tsx scripts/test-firebase-live.ts",
-    "test:ai": "tsx scripts/test-ai.ts"
+    "test:ai": "tsx scripts/test-ai.ts",
+    "test:perf": "tsx scripts/test-perf.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -1,7 +1,17 @@
 # PROJECT_STATUS — 優級吧！(yougiba)
 
-更新：2026-12-24 第十九批（AI 品質+DI+設定持久化，本地驗證；yae 確認做好再上傳、未 push）
-美術方向：**所有美術/介面參考《任天堂明星大亂鬥》設計語言**（選角牆+玩家卡、傷害 % HUD、READY TO FIGHT 橫幅、擊飛/KO 演出、圖鑑呈現），學習設計方式、不複製任天堂資產。角色為皮卡丘/大耳狗/蜘蛛人/酪梨（注意版權風險，公開發布前需評估）。
+更新：2026-12-24 第二十一批（全部介面改版，本地未 push；yae 核准示意圖 v2 方向）
+
+## 第二十一批（全部介面改版）
+- yae 核准方向：深藍底、乾淨留白、糖果色（藍#1689ff/綠#09aa61/琥珀#f59e0b）大圓角膠囊按鈕、圓潤字體（Fredoka/Nunito/Noto Sans TC，同 cyparty）、原生 App 質感、不要太花太雜；推翻先前 Smash 斜切硬陰影風格。
+- 全畫面統一：主選單/選角/舞台/線上大廳/圖鑑/HUD/結算/設定(DevDrawer)/暫停。移除 skew 斜切、黑粗邊、硬陰影、italic；卡片圓角+白邊微光+柔陰影；按鈕全域膠囊形+按壓 scale .96 彈簧回饋；畫面進場 screen-in 上浮轉場；深藍漸層底。未改角色建模與戰鬥邏輯。
+- 測試：tsc 0、build 成功、audit/rollback/visual/combat/balance/online/ai/perf 全過。未驗證：實機視覺（需 yae 上傳後看）。
+
+## 第二十批（效能+橫屏滿版）
+- 熱點：本機對戰每幀 rollback 深拷貝快照（無人讀）已移除；attract 階段 HUD 每 2 幀觸發 React 全 App 重繪已停、戰鬥 HUD 降至 15Hz+phase/KO 即時；VFX 粒子/投射物/道具材質改物件池（不再每顆新建+dispose）；陰影 pass 隔幀更新（同解析度/柔邊）；pixelRatio 上限 2 且 backing pixels ≤3.6M（手機橫屏不受影響、4K 桌面不爆量）；新增 FPS/frame/drawcall overlay（F3 或 ?perf=1）+ test:perf 11/11。未降畫質：抗鋸齒/陰影/特效數量不變。
+- 橫屏滿版：viewport-fit=cover、100dvw/dvh、安全區 padding、visualViewport/orientation resize、直屏手機「請橫屏遊玩」提示、短橫屏（max-height 500px）標題/選單壓縮、各畫面 overflow-y-auto 防裁切。未改介面風格與角色建模（yae 要另行討論）。
+- 未驗證：iPhone17/電腦實機 FPS（需 yae 上傳後實測，可開 ?perf=1 看數字）、橫屏實機版面。
+美術方向（2026-12-24 yae 改定）：**參考 cyparty 感覺、原生 App 質感**——深藍底、乾淨留白、糖果色圓角按鈕、圓潤字體，不要太花太雜、不要簡約高級；之後所有改動先問 yae 偏好討論、不猜效果。角色為皮卡丘/大耳狗/蜘蛛人/酪梨（注意版權風險，公開發布前需評估）。
 
 ## 整體完成度（誠實估，依可執行可測試功能）
 約 **63%**（商業級目標）。骨架完整可玩，四角色 60 招皆專屬 VFX 模組+專屬 sfx，rollback 同步核心已本機驗證（延遲/丟包/亂序下與離線真值一致），部署定案：前端 GitHub Pages 子路徑 /yougiba/、後端 li cy 的 Firebase（RTDB）；SDK/config 已接、線上對戰開始流程已接線（等牧師套用 rules+啟用匿名登入後雙裝置實測）、大耳狗/蜘蛛人/酪梨待視覺驗收、未實機/瀏覽器視覺驗收。
