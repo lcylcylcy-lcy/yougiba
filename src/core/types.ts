@@ -259,7 +259,7 @@ export type SimEvent =
   | { type: 'jump'; x: number; y: number; doubleJump: boolean }
   | { type: 'land'; x: number; y: number; speed: number }
   | { type: 'dash'; x: number; y: number; dir: 1 | -1 }
-  | { type: 'ko'; slot: 0 | 1 | 2 | 3; x: number; y: number; color: string }
+  | { type: 'ko'; slot: 0 | 1 | 2 | 3; x: number; y: number; color: string; killerSlot: (0 | 1 | 2 | 3) | null; dirX: number; dirY: number; stocksLeft: number }
   | { type: 'projectile_spawn'; x: number; y: number; color: string }
   | {
       type: 'projectile_bounce';

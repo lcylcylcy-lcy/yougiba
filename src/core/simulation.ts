@@ -540,14 +540,29 @@ function handleKO(state: GameStateSnapshot, f: FighterSnapshot, stage: StageDef,
     state.fighters[f.lastAttackerSlot].kos++;
   }
   const def = getCharacter(f.characterId);
+  const speed = Math.hypot(f.vx, f.vy);
+  const dirX = speed > 0.01 ? f.vx / speed : Math.sign(f.x) || 1;
+  const dirY = speed > 0.01 ? f.vy / speed : 0;
+  const killerSlot =
+    f.lastAttackerSlot !== null && f.lastAttackerTimer > 0 ? f.lastAttackerSlot : null;
+  const stocksLeft =
+    state.phase === 'attract' || config.trainingInfiniteHp || config.mode === 'timed'
+      ? f.stocks
+      : Math.max(0, f.stocks - 1);
   state.events.push({
     type: 'ko',
     slot: f.slot,
     x: Math.max(stage.blastZones.left + 2, Math.min(stage.blastZones.right - 2, f.x)),
     y: Math.max(stage.blastZones.bottom + 2, Math.min(stage.blastZones.top - 2, f.y)),
     color: def.seriesColor,
+    killerSlot,
+    dirX,
+    dirY,
+    stocksLeft,
   });
-  state.screenShake = Math.max(state.screenShake, 0.92);
+  // Smash-style blast: strongest shake in the game, scaled by launch speed.
+  state.screenShake = Math.max(state.screenShake, Math.min(1.25, 0.92 + speed * 0.008));
+  state.hitstopFrames = Math.max(state.hitstopFrames, 5);
 
   if (state.phase === 'attract' || config.trainingInfiniteHp || config.mode === 'timed') {
     respawnFighter(f, stage);
@@ -758,6 +773,13 @@ export function stepSimulation(
       f.state === 'respawn';
 
     if (f.state === 'hitstun' || f.state === 'guard_break') {
+      // Directional Influence (Smash-style): while launched, holding a
+      // direction bends the trajectory — toward the stage to survive,
+      // up to counter a side launch. Input-driven, so rollback-safe.
+      if (f.state === 'hitstun' && !f.grounded) {
+        f.vx += input.moveX * 14 * FIXED_DT;
+        if (input.moveY > 0) f.vy += 9 * FIXED_DT;
+      }
       f.hitstunFrames--;
       f.tumbleAngle += 0.28 * (f.vx >= 0 ? -1 : 1);
       if (f.hitstunFrames <= 0) {
