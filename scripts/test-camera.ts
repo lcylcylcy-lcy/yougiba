@@ -125,5 +125,14 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
     Math.abs(small.x) <= 0.03 + 1e-9, `x=${small.x.toFixed(3)}`);
 }
 
+// 7. Attract/title showcase is much closer than battle (fighters read large).
+{
+  const fighters = [f(-6, 2), f(-2, 2), f(2, 2), f(6, 2)];
+  const battle = battleCameraTarget(fighters, -1)!;
+  const attract = battleCameraTarget(fighters, -1, true)!;
+  check('attract showcase closer than battle', attract.z < battle.z - 3 && attract.z <= 29,
+    `attract=${attract.z.toFixed(1)} battle=${battle.z.toFixed(1)}`);
+}
+
 console.log(`\ncamera: ${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);
