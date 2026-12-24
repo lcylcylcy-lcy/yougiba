@@ -452,6 +452,49 @@ function addOutlinedMesh(
   return m;
 }
 
+
+// ── Sculpting helpers (lathe profiles / extruded silhouettes) ──────────────
+
+/** Lathe geometry from [radius, y] profile points (bottom → top). */
+function latheGeo(profile: [number, number][], segments = 26): THREE.LatheGeometry {
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), segments);
+}
+
+/** Extruded flat silhouette, centred on z. */
+function silhouetteGeo(shape: THREE.Shape, depth = 0.1): THREE.ExtrudeGeometry {
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, curveSegments: 18,
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+/** Pointed leaf/ear silhouette pointing +Y from origin. */
+function pointedLeafShape(len: number, wid: number): THREE.Shape {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0);
+  sh.bezierCurveTo(wid, len * 0.18, wid * 0.92, len * 0.62, 0, len);
+  sh.bezierCurveTo(-wid * 0.92, len * 0.62, -wid, len * 0.18, 0, 0);
+  return sh;
+}
+
+/** Long rounded droop-ear silhouette pointing +Y from origin. */
+function droopEarShape(len: number, wid: number): THREE.Shape {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0);
+  sh.bezierCurveTo(wid, -len * 0.05, wid * 1.05, len * 0.55, wid * 0.55, len * 0.88);
+  sh.bezierCurveTo(wid * 0.3, len, -wid * 0.3, len, -wid * 0.55, len * 0.88);
+  sh.bezierCurveTo(-wid * 1.05, len * 0.55, -wid, -len * 0.05, 0, 0);
+  return sh;
+}
+
+/** Tapered limb segment pointing -Y from pivot. */
+function taperedLimb(rTop: number, rBottom: number, len: number): THREE.CylinderGeometry {
+  const geo = new THREE.CylinderGeometry(rBottom, rTop, len, 14, 1);
+  geo.translate(0, -len / 2, 0);
+  return geo;
+}
+
 // ── Rig Builder Dispatcher ──────────────────────────────────────────────────
 
 export function buildFighterRig(
@@ -515,145 +558,114 @@ export function buildFighterRig(
     const faceTex = createPikachuFaceTexture();
     disposables.push(faceTex);
 
-    const yellowMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        color: '#f7cc2f',
-        roughness: 0.74,
-        metalness: 0.03,
-        bumpMap: furBump,
-        bumpScale: 0.015,
-      })
-    );
-    const faceMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        map: faceTex,
-        roughness: 0.68,
-        metalness: 0.02,
-      })
-    );
-    const brownMat = registerMat(
-      new THREE.MeshStandardMaterial({ color: '#6b3e1d', roughness: 0.78, metalness: 0.04 })
-    );
-    const blackTipMat = registerMat(
-      new THREE.MeshStandardMaterial({ color: '#1b1a1e', roughness: 0.72, metalness: 0.04 })
-    );
-    const cheekMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        color: '#ef4444',
-        emissive: '#ef4444',
-        emissiveIntensity: 0.12,
-        roughness: 0.45,
-      })
-    );
+    const yellowMat = registerMat(new THREE.MeshStandardMaterial({ color: '#f7cc2f', roughness: 0.74, metalness: 0.03, bumpMap: furBump, bumpScale: 0.015 }));
+    const faceMat = registerMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.68, metalness: 0.02 }));
+    const brownMat = registerMat(new THREE.MeshStandardMaterial({ color: '#6b3e1d', roughness: 0.78, metalness: 0.04 }));
+    const blackTipMat = registerMat(new THREE.MeshStandardMaterial({ color: '#1b1a1e', roughness: 0.72, metalness: 0.04 }));
+    const cheekMat = registerMat(new THREE.MeshStandardMaterial({ color: '#e5322d', emissive: '#e5322d', emissiveIntensity: 0.12, roughness: 0.45 }));
 
-    hips.position.set(0, 0.62, 0);
+    hips.position.set(0, 0.52, 0);
 
-    // Round chunky pear-shaped body
-    const belly = addOutlinedMesh(torso, new THREE.SphereGeometry(0.56, 22, 18), yellowMat, 1.04, 0x261d08, disposables);
-    belly.scale.set(1.04, 1.15, 0.96);
-    belly.position.set(0, 0.28, 0);
+    // Chubby pear body: wide round belly tapering to shoulders (lathe profile)
+    const belly = addOutlinedMesh(torso, latheGeo([
+      [0.02, -0.52], [0.34, -0.5], [0.52, -0.38], [0.59, -0.16], [0.58, 0.08],
+      [0.5, 0.3], [0.38, 0.46], [0.2, 0.56], [0.02, 0.6],
+    ]), yellowMat, 1.035, 0x261d08, disposables);
+    belly.position.set(0, 0.24, 0);
+    belly.scale.set(1, 1, 0.9);
 
-    // Classic two warm brown stripes on Pikachu's back
-    for (const yOff of [0.16, 0.36]) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.11, 0.22), brownMat);
-      stripe.position.set(0, yOff, -0.46);
+    // Two brown back stripes following the body curve
+    for (const [yOff, r] of [[0.18, 0.545], [0.4, 0.47]] as const) {
+      const stripe = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 8, 24, Math.PI * 0.85), brownMat);
+      stripe.position.set(0, yOff, 0);
+      stripe.rotation.set(Math.PI / 2, 0, Math.PI * 1.08);
+      stripe.scale.set(1, 0.9, 1);
       torso.add(stripe);
       disposables.push(stripe.geometry);
     }
 
-    // Chubby expressive head rotated so painted face points along +Z
-    head.position.set(0, 0.88, 0.04);
-    const headMesh = addOutlinedMesh(head, new THREE.SphereGeometry(0.49, 26, 22), faceMat, 1.04, 0x261d08, disposables);
-    headMesh.scale.set(1.06, 0.94, 0.96);
+    // Wide-cheeked head merged low into the body (original chubby proportion)
+    head.position.set(0, 0.76, 0.03);
+    const headMesh = addOutlinedMesh(head, new THREE.SphereGeometry(0.5, 28, 22), faceMat, 1.035, 0x261d08, disposables);
+    headMesh.scale.set(1.14, 0.92, 0.94);
     headMesh.rotation.y = -Math.PI * 0.5;
 
-    // Glowing 3D rosy cheek pouches layered subtly on sides for electric skill charge!
+    // Flat round red cheek pouches on the face sides
     cheekGlows = [];
     for (const side of [-1, 1]) {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), cheekMat);
-      cheek.position.set(side * 0.34, -0.09, 0.32);
-      cheek.scale.set(1.0, 0.9, 0.55);
+      const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.14, 20), cheekMat);
+      cheek.position.set(side * 0.42, -0.14, 0.3);
+      cheek.rotation.y = side * 0.72;
       head.add(cheek);
       cheekGlows.push(cheek);
       disposables.push(cheek.geometry);
     }
 
-    // Tall curved pointed ears with dark tips (independent spring pivots!)
+    // Long pointed ears, black tips (extruded leaf silhouette, spring pivots)
     const makeEar = (side: -1 | 1) => {
       const g = new THREE.Group();
-      g.position.set(side * 0.26, 0.34, -0.02);
-      g.rotation.z = -side * 0.44;
-      const base = addOutlinedMesh(g, new THREE.CapsuleGeometry(0.105, 0.48, 8, 12), yellowMat, 1.045, 0x1b1a1e, disposables);
-      base.position.y = 0.28;
-      const tip = addOutlinedMesh(g, new THREE.ConeGeometry(0.106, 0.34, 12), blackTipMat, 1.03, 0x0b0b0e, disposables);
-      tip.position.y = 0.68;
+      g.position.set(side * 0.3, 0.36, -0.03);
+      g.rotation.z = -side * 0.5;
+      const ear = addOutlinedMesh(g, silhouetteGeo(pointedLeafShape(0.92, 0.13), 0.09), yellowMat, 1.03, 0x1b1a1e, disposables);
+      ear.rotation.y = side * 0.18;
+      const tip = addOutlinedMesh(g, silhouetteGeo(pointedLeafShape(0.34, 0.085), 0.1), blackTipMat, 1.02, 0x0b0b0e, disposables);
+      tip.position.y = 0.6;
+      tip.rotation.y = side * 0.18;
       return g;
     };
     earL = makeEar(-1);
     earR = makeEar(1);
     head.add(earL, earR);
 
-    // Jagged iconic lightning-bolt tail (ExtrudeGeometry!)
+    // Lightning-bolt tail at original proportion, brown base
     tail = new THREE.Group();
-    tail.position.set(0, 0.02, -0.45);
+    tail.position.set(0, -0.08, -0.42);
     const shape = new THREE.Shape();
     shape.moveTo(0, 0);
-    shape.lineTo(-0.18, 0.38);
-    shape.lineTo(0.12, 0.44);
-    shape.lineTo(-0.12, 0.88);
-    shape.lineTo(0.24, 0.96);
-    shape.lineTo(0.08, 1.56);
-    shape.lineTo(0.62, 1.44);
-    shape.lineTo(0.42, 0.84);
-    shape.lineTo(0.06, 0.78);
-    shape.lineTo(0.28, 0.32);
-    shape.lineTo(-0.02, 0.26);
-    shape.lineTo(0.18, -0.02);
+    shape.lineTo(-0.16, 0.34);
+    shape.lineTo(0.1, 0.4);
+    shape.lineTo(-0.1, 0.78);
+    shape.lineTo(0.2, 0.85);
+    shape.lineTo(0.06, 1.34);
+    shape.lineTo(0.54, 1.24);
+    shape.lineTo(0.36, 0.74);
+    shape.lineTo(0.04, 0.68);
+    shape.lineTo(0.24, 0.28);
+    shape.lineTo(-0.02, 0.22);
+    shape.lineTo(0.15, -0.02);
     shape.closePath();
-
-    const tailGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
-    tailGeo.center();
-    const tailMesh = addOutlinedMesh(tail, tailGeo, yellowMat, 1.035, 0x261d08, disposables);
-    tailMesh.position.set(0, 0.68, -0.48);
+    const tailMesh = addOutlinedMesh(tail, silhouetteGeo(shape, 0.09), yellowMat, 1.03, 0x261d08, disposables);
+    tailMesh.position.set(0, 0.55, -0.34);
     tailMesh.rotation.y = Math.PI * 0.5;
-    const tailBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.14), brownMat);
-    tailBase.position.set(0, 0.1, -0.08);
+    const tailBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), brownMat);
+    tailBase.position.set(0, 0.08, -0.04);
     tail.add(tailBase);
     disposables.push(tailBase.geometry);
     hips.add(tail);
 
-    // Short cute arms & paws
-    armL.position.set(-0.5, 0.48, 0.1);
-    armR.position.set(0.5, 0.48, 0.1);
-    const aL = addOutlinedMesh(armL, new THREE.CapsuleGeometry(0.12, 0.26, 6, 10), yellowMat, 1.05, 0x261d08, disposables);
-    aL.rotation.z = 0.55;
-    aL.position.set(-0.14, -0.1, 0.08);
-    const aR = addOutlinedMesh(armR, new THREE.CapsuleGeometry(0.12, 0.26, 6, 10), yellowMat, 1.05, 0x261d08, disposables);
-    aR.rotation.z = -0.55;
-    aR.position.set(0.14, -0.1, 0.08);
-    forearmL.position.set(-0.22, -0.2, 0.14);
-    forearmR.position.set(0.22, -0.2, 0.14);
+    // Short stubby arms angled down-forward
+    armL.position.set(-0.48, 0.42, 0.12);
+    armR.position.set(0.48, 0.42, 0.12);
+    for (const [armG, foreG, side] of [[armL, forearmL, -1], [armR, forearmR, 1]] as const) {
+      const a = addOutlinedMesh(armG, taperedLimb(0.11, 0.075, 0.34), yellowMat, 1.04, 0x261d08, disposables);
+      a.rotation.z = side * 0.5;
+      a.rotation.x = -0.35;
+      const paw = addOutlinedMesh(armG, new THREE.SphereGeometry(0.085, 12, 10), yellowMat, 1.04, 0x261d08, disposables);
+      paw.position.set(side * 0.16, -0.3, 0.12);
+      paw.scale.set(0.9, 1.15, 0.9);
+      foreG.position.set(side * 0.16, -0.3, 0.12);
+    }
 
-    // Chunky grounded legs & oval feet
-    legL.position.set(-0.24, -0.24, 0.04);
-    legR.position.set(0.24, -0.24, 0.04);
-    const footGeo = new THREE.SphereGeometry(0.18, 12, 10);
-    const fL = addOutlinedMesh(shinL, footGeo, yellowMat, 1.05, 0x261d08, disposables);
-    fL.scale.set(0.9, 0.58, 1.48);
-    fL.position.set(0, -0.24, 0.14);
-    const fR = addOutlinedMesh(shinR, footGeo.clone(), yellowMat, 1.05, 0x261d08, disposables);
-    fR.scale.set(0.9, 0.58, 1.48);
-    fR.position.set(0, -0.24, 0.14);
+    // Short legs, long flat oval feet
+    legL.position.set(-0.26, -0.3, 0.06);
+    legR.position.set(0.26, -0.3, 0.06);
+    for (const shinG of [shinL, shinR]) {
+      const foot = addOutlinedMesh(shinG, new THREE.SphereGeometry(0.17, 14, 10), yellowMat, 1.04, 0x261d08, disposables);
+      foot.scale.set(0.85, 0.5, 1.65);
+      foot.position.set(0, -0.14, 0.16);
+    }
 
-    // Electric aura shell (only visible during charged/triple skills)
-    const auraMat = new THREE.MeshBasicMaterial({
-      color: '#fde047',
-      transparent: true,
-      opacity: 0,
-      wireframe: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
+    const auraMat = new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0, wireframe: true, blending: THREE.AdditiveBlending, depthWrite: false });
     auraShell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), auraMat);
     auraShell.position.set(0, 0.95, 0);
     bodyTilt.add(auraShell);
@@ -668,81 +680,75 @@ export function buildFighterRig(
     const faceTex = createCinnamorollFaceTexture();
     disposables.push(faceTex);
 
-    const plushMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        color: '#f8fbff',
-        roughness: 0.9,
-        metalness: 0.02,
-        bumpMap: plushBump,
-        bumpScale: 0.012,
-      })
-    );
-    const faceMat = registerMat(
-      new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.85, metalness: 0.01 })
-    );
-    const ribbonMat = registerMat(
-      new THREE.MeshStandardMaterial({ color: '#7dd3fc', roughness: 0.52, metalness: 0.06 })
-    );
+    const plushMat = registerMat(new THREE.MeshStandardMaterial({ color: '#f8fbff', roughness: 0.9, metalness: 0.02, bumpMap: plushBump, bumpScale: 0.012 }));
+    const faceMat = registerMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.85, metalness: 0.01 }));
+    const innerEarMat = registerMat(new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.85, metalness: 0.01 }));
 
-    hips.position.set(0, 0.66, 0);
+    hips.position.set(0, 0.48, 0);
 
-    // Soft round plush body
-    const body = addOutlinedMesh(torso, new THREE.SphereGeometry(0.46, 20, 16), plushMat, 1.035, 0x94a3b8, disposables);
-    body.scale.set(1.06, 0.96, 0.94);
-    body.position.set(0, 0.22, 0);
+    // Small round body under the big head (original proportion)
+    const body = addOutlinedMesh(torso, latheGeo([
+      [0.02, -0.4], [0.3, -0.38], [0.44, -0.22], [0.47, 0.02], [0.4, 0.24], [0.24, 0.38], [0.02, 0.44],
+    ]), plushMat, 1.03, 0x94a3b8, disposables);
+    body.position.set(0, 0.16, 0);
+    body.scale.set(1, 1, 0.9);
 
-    // Sky-blue scarf/collar ribbon accent
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 22), ribbonMat);
-    collar.rotation.x = Math.PI * 0.5;
-    collar.position.set(0, 0.52, 0);
-    torso.add(collar);
-    disposables.push(collar.geometry);
-
-    // Wide adorable chubby head
-    head.position.set(0, 0.82, 0.04);
-    const headMesh = addOutlinedMesh(head, new THREE.SphereGeometry(0.54, 24, 20), faceMat, 1.035, 0x94a3b8, disposables);
-    headMesh.scale.set(1.24, 0.86, 0.96);
+    // Very wide oval head
+    head.position.set(0, 0.72, 0.04);
+    const headMesh = addOutlinedMesh(head, new THREE.SphereGeometry(0.54, 28, 22), faceMat, 1.03, 0x94a3b8, disposables);
+    headMesh.scale.set(1.32, 0.84, 0.94);
     headMesh.rotation.y = -Math.PI * 0.5;
 
-    // Giant sweeping floppy wing-like ears (signature silhouette!)
+    // Long flat drooping ears hanging down both sides (signature silhouette)
     const makeBigEar = (side: -1 | 1) => {
       const g = new THREE.Group();
-      g.position.set(side * 0.54, 0.08, -0.04);
-      const ear = addOutlinedMesh(g, new THREE.CapsuleGeometry(0.24, 0.86, 10, 16), plushMat, 1.035, 0x94a3b8, disposables);
-      ear.rotation.z = side * 1.15;
-      ear.position.set(side * 0.5, -0.22, -0.04);
-      ear.scale.set(1.05, 1.05, 0.58);
+      g.position.set(side * 0.52, 0.22, -0.05);
+      const ear = addOutlinedMesh(g, silhouetteGeo(droopEarShape(1.15, 0.21), 0.11), plushMat, 1.03, 0x94a3b8, disposables);
+      ear.rotation.z = Math.PI + side * 0.38;
+      ear.rotation.y = -side * 0.15;
+      const inner = new THREE.Mesh(silhouetteGeo(droopEarShape(0.92, 0.13), 0.12), innerEarMat);
+      inner.rotation.z = Math.PI + side * 0.38;
+      inner.rotation.y = -side * 0.15;
+      inner.position.set(side * 0.05, -0.1, 0.015);
+      g.add(inner);
+      disposables.push(inner.geometry);
       return g;
     };
     earL = makeBigEar(-1);
     earR = makeBigEar(1);
     head.add(earL, earR);
 
-    // Iconic curled cinnamon-roll spiral tail
+    // Curled cinnamon-roll tail: spiral tube
     tail = new THREE.Group();
-    tail.position.set(0, 0.14, -0.44);
-    const swirl = addOutlinedMesh(tail, new THREE.TorusGeometry(0.18, 0.09, 10, 20, Math.PI * 1.75), plushMat, 1.04, 0x94a3b8, disposables);
-    swirl.rotation.y = Math.PI * 0.5;
-    swirl.position.set(0, 0.08, -0.14);
+    tail.position.set(0, 0.02, -0.4);
+    const spiralPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40;
+      const a = t * Math.PI * 3.4;
+      const r = 0.2 * (1 - t * 0.72);
+      spiralPts.push(new THREE.Vector3(0, Math.sin(a) * r + 0.16, -0.06 - Math.cos(a) * r * 0.55 - t * 0.05));
+    }
+    const swirl = addOutlinedMesh(tail, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts), 48, 0.075, 10), plushMat, 1.03, 0x94a3b8, disposables);
+    swirl.rotation.y = 0.3;
     hips.add(tail);
 
-    // Tiny soft stubby arms & feet
-    armL.position.set(-0.44, 0.36, 0.12);
-    armR.position.set(0.44, 0.36, 0.12);
-    const pawGeo = new THREE.SphereGeometry(0.135, 12, 10);
-    const pL = addOutlinedMesh(armL, pawGeo, plushMat, 1.04, 0x94a3b8, disposables);
-    pL.scale.set(1.2, 0.85, 0.9);
-    const pR = addOutlinedMesh(armR, pawGeo.clone(), plushMat, 1.04, 0x94a3b8, disposables);
-    pR.scale.set(1.2, 0.85, 0.9);
-
-    legL.position.set(-0.22, -0.18, 0.02);
-    legR.position.set(0.22, -0.18, 0.02);
-    const fL = addOutlinedMesh(shinL, pawGeo.clone(), plushMat, 1.04, 0x94a3b8, disposables);
-    fL.scale.set(0.95, 0.72, 1.25);
-    fL.position.set(0, -0.2, 0.08);
-    const fR = addOutlinedMesh(shinR, pawGeo.clone(), plushMat, 1.04, 0x94a3b8, disposables);
-    fR.scale.set(0.95, 0.72, 1.25);
-    fR.position.set(0, -0.2, 0.08);
+    // Tiny stubby arms and oval feet
+    armL.position.set(-0.4, 0.3, 0.14);
+    armR.position.set(0.4, 0.3, 0.14);
+    for (const [armG, foreG, side] of [[armL, forearmL, -1], [armR, forearmR, 1]] as const) {
+      const paw = addOutlinedMesh(armG, new THREE.SphereGeometry(0.13, 14, 10), plushMat, 1.03, 0x94a3b8, disposables);
+      paw.scale.set(1.25, 0.8, 0.9);
+      paw.position.set(side * 0.08, -0.08, 0.04);
+      paw.rotation.z = side * -0.4;
+      foreG.position.set(side * 0.14, -0.12, 0.06);
+    }
+    legL.position.set(-0.22, -0.24, 0.04);
+    legR.position.set(0.22, -0.24, 0.04);
+    for (const shinG of [shinL, shinR]) {
+      const foot = addOutlinedMesh(shinG, new THREE.SphereGeometry(0.14, 14, 10), plushMat, 1.03, 0x94a3b8, disposables);
+      foot.scale.set(0.95, 0.62, 1.4);
+      foot.position.set(0, -0.16, 0.1);
+    }
   }
   // =========================================================================
   // 3. 蜘蛛人 (Spider-Man) — Athletic hero rig + web-grid suit & lens mask
@@ -755,67 +761,81 @@ export function buildFighterRig(
 
     const redChestMat = registerMat(new THREE.MeshStandardMaterial({ map: redChestTex, roughness: 0.44, metalness: 0.14 }));
     const redMat = registerMat(new THREE.MeshStandardMaterial({ map: redSuitTex, roughness: 0.46, metalness: 0.14 }));
-    const blueMat = registerMat(new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.52, metalness: 0.12 }));
+    const blueMat = registerMat(new THREE.MeshStandardMaterial({ color: '#1e40af', roughness: 0.52, metalness: 0.12 }));
     const maskMat = registerMat(new THREE.MeshStandardMaterial({ map: maskTex, roughness: 0.42, metalness: 0.16 }));
     const shooterMat = registerMat(new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.3, metalness: 0.78 }));
 
-    hips.position.set(0, 1.02, 0);
+    hips.position.set(0, 1.04, 0);
 
-    // Tapered athletic blue belt & hips
-    const pelvis = addOutlinedMesh(hips, new THREE.CylinderGeometry(0.32, 0.25, 0.28, 12), blueMat, 1.04, 0x09090b, disposables);
-    pelvis.position.set(0, 0.05, 0);
+    // Slim tapered pelvis (blue) + red belt line
+    const pelvis = addOutlinedMesh(hips, latheGeo([
+      [0.02, -0.2], [0.2, -0.18], [0.27, -0.05], [0.28, 0.1], [0.24, 0.2], [0.02, 0.24],
+    ]), blueMat, 1.03, 0x09090b, disposables);
+    pelvis.scale.set(1, 1, 0.78);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 20), redMat);
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = 0.18;
+    belt.scale.set(1, 0.78, 1);
+    hips.add(belt);
+    disposables.push(belt.geometry);
 
-    // Broad sculpted crimson chest w/ spider emblem
-    const chest = addOutlinedMesh(torso, new THREE.CapsuleGeometry(0.34, 0.42, 8, 14), redChestMat, 1.04, 0x09090b, disposables);
-    chest.position.set(0, 0.48, 0);
-    chest.scale.set(1.12, 1.05, 0.78);
-    chest.rotation.y = 0;
-
-    // Blue side torso panels
+    // Athletic V-taper torso: narrow waist, broad chest, flattened depth
+    const chest = addOutlinedMesh(torso, latheGeo([
+      [0.02, -0.05], [0.22, 0], [0.26, 0.18], [0.33, 0.42], [0.38, 0.62], [0.34, 0.78], [0.18, 0.88], [0.02, 0.92],
+    ]), redChestMat, 1.03, 0x09090b, disposables);
+    chest.position.set(0, 0.12, 0);
+    chest.scale.set(1.08, 1, 0.72);
+    // Blue side panels hugging the torso curve
     for (const side of [-1, 1]) {
-      const flank = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.32), blueMat);
-      flank.position.set(side * 0.28, 0.38, 0);
-      torso.add(flank);
-      disposables.push(flank.geometry);
+      const flank = addOutlinedMesh(torso, new THREE.SphereGeometry(0.3, 14, 12), blueMat, 1.02, 0x09090b, disposables);
+      flank.scale.set(0.42, 1.05, 0.72);
+      flank.position.set(side * 0.3, 0.42, -0.02);
     }
+    // Neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.18, 12), redMat);
+    neck.position.set(0, 1.02, 0);
+    torso.add(neck);
+    disposables.push(neck.geometry);
 
-    // Tapered masked head rotated so lenses face +Z
-    head.position.set(0, 1.02, 0.02);
-    const skull = addOutlinedMesh(head, new THREE.SphereGeometry(0.28, 22, 18), maskMat, 1.045, 0x09090b, disposables);
-    skull.scale.set(0.92, 1.12, 1.02);
+    // Oval masked head with narrower jaw
+    head.position.set(0, 1.24, 0.02);
+    const skull = addOutlinedMesh(head, latheGeo([
+      [0.02, -0.3], [0.15, -0.28], [0.23, -0.16], [0.27, 0.02], [0.27, 0.16], [0.21, 0.28], [0.02, 0.34],
+    ]), maskMat, 1.03, 0x09090b, disposables);
+    skull.scale.set(0.94, 1, 1.0);
     skull.rotation.y = -Math.PI * 0.5;
 
-    // Muscular arms with metallic web-shooters
+    // Long slim muscular arms: red sleeves/gloves (classic colour blocking)
     const buildArm = (side: -1 | 1, armG: THREE.Group, foreG: THREE.Group) => {
-      armG.position.set(side * 0.44, 0.68, 0);
-      const shoulder = addOutlinedMesh(armG, new THREE.SphereGeometry(0.16, 12, 10), redMat, 1.04, 0x09090b, disposables);
-      const upper = addOutlinedMesh(armG, new THREE.CapsuleGeometry(0.105, 0.3, 6, 10), blueMat, 1.04, 0x09090b, disposables);
-      upper.position.y = -0.22;
-      shoulder.position.y = 0.02;
-
+      armG.position.set(side * 0.4, 0.84, 0);
+      const shoulder = addOutlinedMesh(armG, new THREE.SphereGeometry(0.145, 14, 12), redMat, 1.03, 0x09090b, disposables);
+      shoulder.scale.set(1, 1.15, 1);
+      const upper = addOutlinedMesh(armG, taperedLimb(0.105, 0.08, 0.4), redMat, 1.03, 0x09090b, disposables);
+      upper.position.y = -0.04;
       foreG.position.set(0, -0.44, 0);
-      const fore = addOutlinedMesh(foreG, new THREE.CapsuleGeometry(0.095, 0.32, 6, 10), redMat, 1.04, 0x09090b, disposables);
-      fore.position.y = -0.18;
-      const shooter = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 10), shooterMat);
-      shooter.position.set(0, -0.34, 0.02);
+      const fore = addOutlinedMesh(foreG, taperedLimb(0.085, 0.06, 0.38), redMat, 1.03, 0x09090b, disposables);
+      const shooter = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.07, 12), shooterMat);
+      shooter.position.set(0, -0.36, 0.03);
       foreG.add(shooter);
-      const fist = addOutlinedMesh(foreG, new THREE.SphereGeometry(0.105, 10, 8), redMat, 1.04, 0x09090b, disposables);
-      fist.position.y = -0.42;
       disposables.push(shooter.geometry);
+      const fist = addOutlinedMesh(foreG, new THREE.SphereGeometry(0.09, 12, 10), redMat, 1.03, 0x09090b, disposables);
+      fist.scale.set(0.9, 1.2, 0.95);
+      fist.position.y = -0.46;
     };
     buildArm(-1, armL, forearmL);
     buildArm(1, armR, forearmR);
 
-    // Agile legs & crimson boots
+    // Long blue legs, red boots
     const buildLeg = (side: -1 | 1, legG: THREE.Group, shinG: THREE.Group) => {
-      legG.position.set(side * 0.19, -0.06, 0);
-      const thigh = addOutlinedMesh(legG, new THREE.CapsuleGeometry(0.125, 0.34, 6, 10), blueMat, 1.04, 0x09090b, disposables);
-      thigh.position.y = -0.24;
+      legG.position.set(side * 0.17, -0.12, 0);
+      const thigh = addOutlinedMesh(legG, taperedLimb(0.135, 0.095, 0.46), blueMat, 1.03, 0x09090b, disposables);
       shinG.position.set(0, -0.48, 0);
-      const calf = addOutlinedMesh(shinG, new THREE.CapsuleGeometry(0.105, 0.36, 6, 10), redMat, 1.04, 0x09090b, disposables);
-      calf.position.y = -0.22;
-      const boot = addOutlinedMesh(shinG, new THREE.BoxGeometry(0.18, 0.14, 0.34), redMat, 1.04, 0x09090b, disposables);
-      boot.position.set(0, -0.44, 0.08);
+      const calf = addOutlinedMesh(shinG, taperedLimb(0.095, 0.065, 0.34), blueMat, 1.03, 0x09090b, disposables);
+      const boot = addOutlinedMesh(shinG, latheGeo([
+        [0.02, -0.16], [0.085, -0.15], [0.09, -0.02], [0.08, 0.1], [0.02, 0.13],
+      ]), redMat, 1.03, 0x09090b, disposables);
+      boot.position.set(0, -0.34, 0.05);
+      boot.scale.set(0.95, 1, 1.7);
     };
     buildLeg(-1, legL, shinL);
     buildLeg(1, legR, shinR);
@@ -828,99 +848,88 @@ export function buildFighterRig(
     const faceTex = createAvocadoFaceTexture();
     disposables.push(rindTex, faceTex);
 
-    const rindMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        map: rindTex,
-        bumpMap: rindTex,
-        bumpScale: 0.04,
-        roughness: 0.78,
-        metalness: 0.05,
-      })
-    );
+    const rindMat = registerMat(new THREE.MeshStandardMaterial({ map: rindTex, bumpMap: rindTex, bumpScale: 0.04, roughness: 0.78, metalness: 0.05 }));
     const fleshMat = registerMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.62, metalness: 0.04 }));
-    const pitMat = registerMat(
-      new THREE.MeshStandardMaterial({
-        color: '#6b3410',
-        roughness: 0.18,
-        metalness: 0.18,
-      })
-    );
-    const leafMat = registerMat(
-      new THREE.MeshStandardMaterial({ color: '#4ade80', roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide })
-    );
+    const pitMat = registerMat(new THREE.MeshStandardMaterial({ color: '#6b3410', roughness: 0.18, metalness: 0.18 }));
+    const leafMat = registerMat(new THREE.MeshStandardMaterial({ color: '#4ade80', roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide }));
 
-    hips.position.set(0, 0.72, 0);
+    hips.position.set(0, 0.62, 0);
 
-    // Chunky pear-shaped outer bumpy avocado rind shell (back half)
-    const lowerRind = addOutlinedMesh(torso, new THREE.SphereGeometry(0.68, 22, 18), rindMat, 1.035, 0x132611, disposables);
-    lowerRind.position.set(0, 0.28, -0.08);
-    lowerRind.scale.set(1.06, 1.18, 0.86);
+    // Single pear-shaped rind: wide round bottom, narrow top (lathe profile)
+    const pearProfile: [number, number][] = [
+      [0.02, -0.62], [0.36, -0.58], [0.58, -0.4], [0.66, -0.12], [0.63, 0.18],
+      [0.53, 0.48], [0.42, 0.74], [0.3, 0.94], [0.15, 1.06], [0.02, 1.12],
+    ];
+    const rind = addOutlinedMesh(torso, latheGeo(pearProfile, 28), rindMat, 1.03, 0x132611, disposables);
+    rind.position.set(0, 0.42, -0.06);
+    rind.scale.set(1, 1, 0.84);
 
-    const upperRind = addOutlinedMesh(torso, new THREE.SphereGeometry(0.5, 20, 16), rindMat, 1.035, 0x132611, disposables);
-    upperRind.position.set(0, 0.92, -0.08);
-    upperRind.scale.set(1.02, 1.06, 0.82);
+    // Pale flesh front following the same pear outline, inset from the rind
+    const fleshShape = new THREE.Shape();
+    fleshShape.moveTo(0, -0.52);
+    fleshShape.bezierCurveTo(0.44, -0.52, 0.58, -0.2, 0.55, 0.12);
+    fleshShape.bezierCurveTo(0.52, 0.44, 0.4, 0.72, 0.26, 0.92);
+    fleshShape.bezierCurveTo(0.15, 1.06, -0.15, 1.06, -0.26, 0.92);
+    fleshShape.bezierCurveTo(-0.4, 0.72, -0.52, 0.44, -0.55, 0.12);
+    fleshShape.bezierCurveTo(-0.58, -0.2, -0.44, -0.52, 0, -0.52);
+    const flesh = new THREE.Mesh(silhouetteGeo(fleshShape, 0.16), fleshMat);
+    flesh.position.set(0, 0.42, 0.34);
+    torso.add(flesh);
+    disposables.push(flesh.geometry);
 
-    // Creamy pale-green cut flesh front plate
-    const fleshBelly = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), fleshMat);
-    fleshBelly.position.set(0, 0.34, 0.28);
-    fleshBelly.scale.set(1.02, 1.12, 0.5);
-    torso.add(fleshBelly);
-    disposables.push(fleshBelly.geometry);
-
-    // Head front face (upper pale green flesh)
-    head.position.set(0, 0.92, 0.16);
-    const faceDisc = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), fleshMat);
-    faceDisc.scale.set(1.05, 0.96, 0.52);
-    faceDisc.rotation.y = -Math.PI * 0.5;
+    // Face sits on the upper flesh (head pivot only, no separate ball)
+    head.position.set(0, 1.06, 0.3);
+    const faceDisc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), fleshMat);
+    faceDisc.scale.set(1.05, 0.95, 1);
+    faceDisc.position.z = 0.14;
     head.add(faceDisc);
     disposables.push(faceDisc.geometry);
 
-    // Iconic glossy mahogany giant avocado pit in center of belly!
-    pitCore = new THREE.Mesh(new THREE.SphereGeometry(0.32, 22, 18), pitMat);
-    pitCore.position.set(0, 0.28, 0.48);
-    pitCore.scale.set(1.0, 1.08, 0.72);
+    // Glossy pit low in the belly, original position
+    pitCore = new THREE.Mesh(new THREE.SphereGeometry(0.27, 22, 18), pitMat);
+    pitCore.position.set(0, 0.22, 0.46);
+    pitCore.scale.set(1.0, 1.12, 0.68);
     torso.add(pitCore);
     disposables.push(pitCore.geometry);
 
-    // Sprouting stem & twin green leaves on top of head
+    // Stem + two pointed leaves
     leaf = new THREE.Group();
-    leaf.position.set(0, 0.48, -0.06);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.26, 8), pitMat);
-    stem.position.y = 0.08;
+    leaf.position.set(0, 0.52, -0.32);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.22, 8), pitMat);
+    stem.position.y = 0.06;
+    stem.rotation.z = -0.15;
     leaf.add(stem);
-    const leafGeo = new THREE.SphereGeometry(0.22, 10, 8);
-    const lf1 = new THREE.Mesh(leafGeo, leafMat);
-    lf1.scale.set(1.4, 0.16, 0.65);
-    lf1.position.set(0.24, 0.22, 0);
-    lf1.rotation.z = 0.42;
-    const lf2 = new THREE.Mesh(leafGeo.clone(), leafMat);
-    lf2.scale.set(1.1, 0.16, 0.58);
-    lf2.position.set(-0.2, 0.2, 0);
-    lf2.rotation.z = -0.35;
-    leaf.add(lf1, lf2);
+    disposables.push(stem.geometry);
+    for (const [side, len, tilt] of [[1, 0.42, 0.85], [-1, 0.34, 0.65]] as const) {
+      const lf = new THREE.Mesh(silhouetteGeo(pointedLeafShape(len, 0.11), 0.03), leafMat);
+      lf.position.set(side * 0.05, 0.14, 0);
+      lf.rotation.z = -side * tilt;
+      lf.rotation.y = side * 0.3;
+      leaf.add(lf);
+      disposables.push(lf.geometry);
+    }
     head.add(leaf);
-    disposables.push(stem.geometry, leafGeo);
 
-    // Heavyweight chunky sturdy arms & big fists
-    const buildHeavyArm = (side: -1 | 1, armG: THREE.Group, foreG: THREE.Group) => {
-      armG.position.set(side * 0.68, 0.62, 0.05);
-      const u = addOutlinedMesh(armG, new THREE.CapsuleGeometry(0.15, 0.28, 6, 10), rindMat, 1.04, 0x132611, disposables);
-      u.position.y = -0.18;
-      foreG.position.set(0, -0.36, 0.04);
-      const fist = addOutlinedMesh(foreG, new THREE.SphereGeometry(0.21, 14, 12), rindMat, 1.04, 0x132611, disposables);
-      fist.position.y = -0.14;
+    // Slim sturdy arms with round fists
+    const buildArm = (side: -1 | 1, armG: THREE.Group, foreG: THREE.Group) => {
+      armG.position.set(side * 0.58, 0.62, 0.08);
+      const u = addOutlinedMesh(armG, taperedLimb(0.13, 0.1, 0.36), rindMat, 1.03, 0x132611, disposables);
+      u.rotation.z = side * 0.35;
+      foreG.position.set(side * 0.13, -0.34, 0.04);
+      const fist = addOutlinedMesh(foreG, new THREE.SphereGeometry(0.16, 14, 12), rindMat, 1.03, 0x132611, disposables);
+      fist.position.y = -0.1;
     };
-    buildHeavyArm(-1, armL, forearmL);
-    buildHeavyArm(1, armR, forearmR);
+    buildArm(-1, armL, forearmL);
+    buildArm(1, armR, forearmR);
 
-    // Sturdy thick grounded legs & feet
-    legL.position.set(-0.28, -0.22, 0);
-    legR.position.set(0.28, -0.22, 0);
-    const footGeo = new THREE.CapsuleGeometry(0.17, 0.22, 6, 10);
-    const lF = addOutlinedMesh(shinL, footGeo, rindMat, 1.04, 0x132611, disposables);
-    lF.position.set(0, -0.22, 0.08);
-    const rF = addOutlinedMesh(shinR, footGeo.clone(), rindMat, 1.04, 0x132611, disposables);
-    rF.position.set(0, -0.22, 0.08);
+    // Short legs, oval feet
+    legL.position.set(-0.27, -0.34, 0.04);
+    legR.position.set(0.27, -0.34, 0.04);
+    for (const shinG of [shinL, shinR]) {
+      const foot = addOutlinedMesh(shinG, new THREE.SphereGeometry(0.16, 14, 10), rindMat, 1.03, 0x132611, disposables);
+      foot.scale.set(0.9, 0.55, 1.5);
+      foot.position.set(0, -0.18, 0.12);
+    }
   }
 
   // Record base emissives for clean hit-flash recovery

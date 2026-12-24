@@ -29,6 +29,7 @@ import { StageVisual, buildStageVisual } from './stageMesh';
 import { bakeFighterPortraits } from './portraitBaker';
 import { VFXManager } from './vfx';
 import { FrameStats, cappedPixelRatio } from './perf';
+import { battleCameraTarget, shakeOffset, stepCamera } from './camera';
 
 export type SceneViewMode = 'battle' | 'char_preview' | 'podium' | 'encyclopedia';
 
@@ -946,50 +947,39 @@ export class GameSceneManager {
       targetY = stage.mainGroundY + 2.4;
       targetZ = 10.6;
     } else {
-      // Combat / Attract: PURE PARALLEL PAN tracking all active non-KO fighters
-      const active = this.state.fighters.filter((f) => f.active && f.state !== 'ko');
-      const focusSlot = this.state.superCutsceneFrames > 0 ? this.state.superFocusSlot : null;
-
-      if (focusSlot !== null && this.state.fighters[focusSlot].active) {
-        // Brief dramatic Super Burst zoom accent (still pure translation, locked rotation!)
-        const hero = this.state.fighters[focusSlot];
-        targetX = THREE.MathUtils.clamp(hero.x * 0.85, -10.5, 10.5);
-        targetY = THREE.MathUtils.clamp(hero.y + 1.9, 2.5, 8.2);
-        targetZ = 14.5;
-      } else if (active.length > 0) {
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-        for (const f of active) {
-          minX = Math.min(minX, f.x);
-          maxX = Math.max(maxX, f.x);
-          minY = Math.min(minY, f.y);
-          maxY = Math.max(maxY, f.y + 2.2);
-        }
-        const midX = (minX + maxX) * 0.5;
-        const midY = Math.max(2.0, (minY + maxY) * 0.5 + 1.15);
-        const sepX = maxX - minX;
-        const sepY = maxY - minY;
-
-        targetX = THREE.MathUtils.clamp(midX * 0.68, -9.5, 9.5);
-        targetY = THREE.MathUtils.clamp(midY + 0.55, 3.6, 8.6);
-        targetZ = THREE.MathUtils.clamp(27.5 + sepX * 0.68 + sepY * 0.56, 27.5, 44.5);
-
-        if (this.state.phase === 'attract') {
-          targetX *= 0.5;
-          targetY = 4.6;
-          targetZ = THREE.MathUtils.clamp(targetZ, 31.5, 40.5);
-        }
+      // Combat / Attract: smooth follow of the local player (yae: 運鏡不要
+      // 太晃、只要跟隨玩家). No dramatic super-move zoom; zoom drifts
+      // slowly inside a narrow range. See src/game/camera.ts.
+      const focusSlot = this.onlineSession
+        ? this.onlineSlot
+        : this.config.slots.findIndex((slot) => slot.controller === 'human');
+      const target = battleCameraTarget(
+        this.state.fighters,
+        focusSlot,
+        this.state.phase === 'attract',
+      );
+      if (target) {
+        const next = stepCamera(this.camPos, target, dt);
+        this.camPos.set(next.x, next.y, next.z);
       }
+      this.applyCameraShake();
+      return;
     }
 
-    const damp = 1 - Math.exp(-(this.viewMode === 'battle' ? 6.0 : 8.2) * dt);
+    const damp = 1 - Math.exp(-8.2 * dt);
     this.camPos.x += (targetX - this.camPos.x) * damp;
     this.camPos.y += (targetY - this.camPos.y) * damp;
     this.camPos.z += (targetZ - this.camPos.z) * damp;
 
-    // Impact micro screen shake (pure X/Y translation) — active in battle and dipole strike preview!
+    this.applyCameraShake();
+  }
+
+  /**
+   * Small, smooth impact shake on top of the smoothed camera position
+   * (yae: 保留一點點打擊震動). Presentation only — the simulation's
+   * screenShake value and rollback hashes are untouched.
+   */
+  private applyCameraShake(): void {
     let sh = this.viewMode === 'battle' ? this.state.screenShake : 0;
     if (
       this.viewMode === 'encyclopedia' &&
@@ -1000,11 +990,9 @@ export class GameSceneManager {
     ) {
       sh = 0.55 * (1 - (this.previewSkillFrame - 32) / 12);
     }
-    const sx = sh > 0 ? (Math.random() - 0.5) * sh * 0.75 : 0;
-    const sy = sh > 0 ? (Math.random() - 0.5) * sh * 0.75 : 0;
-
-    this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
-    // Mathematically locked viewing direction: ZERO yaw/pitch swivel while panning or zooming!
+    const off = shakeOffset(sh, this.totalTimeSec);
+    this.camera.position.set(this.camPos.x + off.x, this.camPos.y + off.y, this.camPos.z);
+    // Locked viewing direction: no yaw/pitch swivel while panning or zooming.
     this.camera.rotation.set(this.viewMode === 'battle' ? -0.06 : -0.05, 0, 0);
   }
 
