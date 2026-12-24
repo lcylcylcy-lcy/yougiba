@@ -28,6 +28,7 @@ import { ProceduralTextureSet, createProceduralTextures } from './materials';
 import { StageVisual, buildStageVisual } from './stageMesh';
 import { bakeFighterPortraits } from './portraitBaker';
 import { VFXManager } from './vfx';
+import { FrameStats, cappedPixelRatio } from './perf';
 
 export type SceneViewMode = 'battle' | 'char_preview' | 'podium' | 'encyclopedia';
 
@@ -180,6 +181,11 @@ export class GameSceneManager {
   private accumulator = 0;
   private totalTimeSec = 0;
   private lastHudEmitFrame = -10;
+  private lastHudPhase: GameStateSnapshot['phase'] | null = null;
+  readonly frameStats = new FrameStats(120);
+  private shadowTick = 0;
+  /** Perf overlay toggle (?perf=1 or F3); read by App via getPerfSnapshot. */
+  perfOverlay = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('perf');
   /** Online match: when set, the sim is driven by RollbackSession. */
   private onlineSession: RollbackSession | null = null;
   private onlineTransport: FirebaseRoomTransport | null = null;
@@ -227,10 +233,15 @@ export class GameSceneManager {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : cappedPixelRatio(w, h, window.devicePixelRatio || 1));
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Shadow pass at half rate (Batch 20): same map size/softness, fighters
+    // move at 60Hz but a 30Hz shadow refresh is visually indistinguishable
+    // and halves the shadow draw cost. needsUpdate is set in tick().
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
@@ -311,11 +322,21 @@ export class GameSceneManager {
 
     this.input.attach();
     window.addEventListener('resize', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    window.addEventListener('keydown', this.handlePerfKey);
 
     this.emitHud();
     this.lastTimeMs = performance.now();
     this.tick();
   }
+
+  private handlePerfKey = (e: KeyboardEvent) => {
+    if (e.code === 'F3') {
+      e.preventDefault();
+      this.perfOverlay = !this.perfOverlay;
+    }
+  };
 
   private handleContextLost = (e: Event) => {
     e.preventDefault();
@@ -334,8 +355,23 @@ export class GameSceneManager {
     const h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (!this.isSoftwareGl) {
+      this.renderer.setPixelRatio(cappedPixelRatio(w, h, window.devicePixelRatio || 1));
+    }
     this.renderer.setSize(w, h);
+    this.renderer.shadowMap.needsUpdate = true;
   };
+
+  /** Live perf numbers for the debug overlay (F3 / ?perf=1). */
+  getPerfSnapshot(): { fps: number; avgMs: number; p95Ms: number; worstMs: number; drawCalls: number; triangles: number; particles: number } {
+    const info = this.renderer.info;
+    return {
+      ...this.frameStats.summary(),
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      particles: this.vfx.particleCount,
+    };
+  }
 
   private rebuildStage(stageId: string): void {
     if (this.stageVisual) {
@@ -762,6 +798,7 @@ export class GameSceneManager {
   private emitHud(): void {
     const s = this.state;
     this.lastHudEmitFrame = s.frame;
+    this.lastHudPhase = s.phase;
     this.onHudUpdate({
       frame: s.frame,
       mode: s.mode,
@@ -1043,6 +1080,7 @@ export class GameSceneManager {
     if (this.disposed) return;
 
     const now = performance.now();
+    if (this.lastTimeMs > 0) this.frameStats.push(now - this.lastTimeMs);
     const rawDt = Math.min(0.08, Math.max(0.001, (now - this.lastTimeMs) / 1000));
     this.lastTimeMs = now;
     const scaledDt = this.slowMo ? rawDt * 0.5 : rawDt;
@@ -1080,10 +1118,12 @@ export class GameSceneManager {
           } else if (slotCfg.controller === 'ai') {
             inputs[slot] = computeAIInput(this.state, slot, slotCfg.aiLevel);
           }
-          this.rollback.recordInput(this.state.frame, slot, inputs[slot]);
         }
 
-        this.rollback.saveState(this.state);
+        // Batch 20: local/attract play does not record rollback snapshots.
+        // cloneSnapshot() deep-copied the whole state every fixed step and
+        // nothing offline ever read it (online uses RollbackSession's own
+        // buffer) — pure CPU/GC waste that grew with projectiles/items.
         stepSimulation(this.state, inputs, this.config);
         this.processEvents();
         this.accumulator -= FIXED_DT;
@@ -1250,13 +1290,17 @@ export class GameSceneManager {
 
     this.updateCamera(rawDt);
 
+    if (!this.isSoftwareGl && (this.shadowTick++ & 1) === 0) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     if (!this.webglLost) {
       this.renderer.render(this.scene, this.camera);
     }
 
     if (
       this.viewMode === 'battle' &&
-      (this.state.frame - this.lastHudEmitFrame >= 2 || this.state.events.length > 0)
+      this.state.phase !== 'attract' &&
+      (this.state.frame - this.lastHudEmitFrame >= 4 || this.state.phase !== this.lastHudPhase)
     ) {
       this.emitHud();
     }
@@ -1273,6 +1317,9 @@ export class GameSceneManager {
     cancelAnimationFrame(this.frameId);
     window.clearTimeout(this.frameId);
     window.removeEventListener('resize', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    window.removeEventListener('keydown', this.handlePerfKey);
     this.input.detach();
     this.audio.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);

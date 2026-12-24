@@ -447,6 +447,65 @@ export class VFXManager {
   private projMeshes = new Map<number, THREE.Object3D>();
   private itemMeshes = new Map<number, THREE.Group>();
 
+  /**
+   * Material pool (Batch 20): particles/projectiles used to allocate a new
+   * material per spawn and dispose it on death — constant GC + GPU program
+   * churn mid-match. Materials are now pooled by (kind,color,params) key
+   * and reused with opacity/uniforms reset; visuals are identical.
+   */
+  private matPool = new Map<string, THREE.Material[]>();
+
+  get particleCount(): number {
+    return this.particles.length + this.bespokeEffects.length + this.projMeshes.size;
+  }
+
+  private acquireMat<T extends THREE.Material>(key: string, factory: () => T): T {
+    const bucket = this.matPool.get(key);
+    const mat = bucket?.pop() as T | undefined;
+    if (mat) {
+      const m = mat as THREE.Material & { opacity?: number; uniforms?: Record<string, { value: unknown }> };
+      if (typeof m.opacity === 'number' && typeof mat.userData.baseOpacity === 'number') {
+        m.opacity = mat.userData.baseOpacity;
+      }
+      if (m.uniforms?.uProgress) m.uniforms.uProgress.value = 0;
+      if (m.uniforms?.uTime) m.uniforms.uTime.value = 0;
+      return mat;
+    }
+    const fresh = factory();
+    fresh.userData.poolKey = key;
+    const f = fresh as THREE.Material & { opacity?: number };
+    if (typeof f.opacity === 'number') fresh.userData.baseOpacity = f.opacity;
+    return fresh;
+  }
+
+  private releaseMat(mat: THREE.Material): void {
+    const key = mat.userData.poolKey as string | undefined;
+    if (!key) {
+      mat.dispose();
+      return;
+    }
+    let bucket = this.matPool.get(key);
+    if (!bucket) {
+      bucket = [];
+      this.matPool.set(key, bucket);
+    }
+    if (bucket.length >= 64) mat.dispose();
+    else bucket.push(mat);
+  }
+
+  private releaseObjectMats(obj: THREE.Object3D): void {
+    const seen = new Set<THREE.Material>();
+    obj.traverse((c) => {
+      if (c instanceof THREE.Mesh) {
+        const m = c.material as THREE.Material;
+        if (!seen.has(m)) {
+          seen.add(m);
+          this.releaseMat(m);
+        }
+      }
+    });
+  }
+
   /** Hard cap so 4-player ultimate spam cannot unboundedly grow draw calls. */
   private static readonly MAX_PARTICLES = 480;
 
@@ -455,13 +514,16 @@ export class VFXManager {
       // Drop oldest (usually faint dust) to make room for the new effect.
       const old = this.particles.shift()!;
       this.group.remove(old.obj);
-      old.fadeMats?.forEach((e) => e.mat.dispose());
+      old.fadeMats?.forEach((e) => this.releaseMat(e.mat));
     }
     if (!p.fadeMats) {
       const mats: { mat: THREE.Material; fade: boolean }[] = [];
+      const seen = new Set<THREE.Material>();
       p.obj.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           const m = child.material as THREE.Material & { transparent?: boolean };
+          if (seen.has(m)) return;
+          seen.add(m);
           mats.push({ mat: m, fade: !!m.transparent });
         }
       });
@@ -490,7 +552,7 @@ export class VFXManager {
     let obj: THREE.Object3D;
 
     if (kind === 'cloud') {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = this.acquireMat(`cloud:${color}`, () => new THREE.MeshStandardMaterial({
         color,
         emissive: color,
         emissiveIntensity: 0.25,
@@ -498,26 +560,26 @@ export class VFXManager {
         metalness: 0.02,
         transparent: true,
         opacity: 0.9,
-      });
+      }));
       obj = makeCloudClusterGroup(mat);
     } else if (kind === 'pit_orbit') {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = this.acquireMat('pit_orbit', () => new THREE.MeshStandardMaterial({
         color: '#6b3410',
         emissive: '#3d1c07',
         emissiveIntensity: 0.15,
         roughness: 0.18,
         metalness: 0.22,
-      });
+      }));
       obj = new THREE.Mesh(this.pitGeo, mat);
     } else if (kind === 'shard') {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = this.acquireMat(`shard:${color}`, () => new THREE.MeshStandardMaterial({
         color,
         roughness: 0.65,
         metalness: 0.15,
-      });
+      }));
       obj = new THREE.Mesh(this.shardGeo, mat);
     } else if (kind === 'crystal') {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = this.acquireMat(`crystal:${color}`, () => new THREE.MeshStandardMaterial({
         color,
         emissive: color,
         emissiveIntensity: 0.72,
@@ -525,16 +587,16 @@ export class VFXManager {
         metalness: 0.35,
         transparent: true,
         opacity: 0.92,
-      });
+      }));
       obj = new THREE.Mesh(this.crystalGeo, mat);
     } else if (kind === 'leaf_petal') {
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = this.acquireMat(`leaf:${color}`, () => new THREE.MeshStandardMaterial({
         color,
         emissive: color,
         emissiveIntensity: 0.18,
         roughness: 0.52,
         side: THREE.DoubleSide,
-      });
+      }));
       const m = new THREE.Mesh(this.leafPetalGeo, mat);
       m.scale.set(1.4, 0.18, 0.65);
       obj = m;
@@ -560,14 +622,14 @@ export class VFXManager {
                           ? this.starGeo
                           : this.beamGeo;
 
-      const mat = new THREE.MeshBasicMaterial({
+      const mat = this.acquireMat(`basic:${kind}:${color}`, () => new THREE.MeshBasicMaterial({
         color,
         transparent: true,
         opacity: isSoft ? 0.68 : 0.95,
         side: THREE.DoubleSide,
         blending: isSoft ? THREE.NormalBlending : THREE.AdditiveBlending,
         depthWrite: false,
-      });
+      }));
       obj = new THREE.Mesh(geo, mat);
     }
 
@@ -593,7 +655,7 @@ export class VFXManager {
   }
 
   private spawnShockwave(x: number, y: number, z: number, color: string, scale = 1.6, life = 0.42, flatGround = false): void {
-    const mat = createShockwaveRingMaterial(color);
+    const mat = this.acquireMat(`shock:${color}`, () => createShockwaveRingMaterial(color));
     const mesh = new THREE.Mesh(this.shockPlaneGeo, mat);
     mesh.position.set(x, y, z);
     if (flatGround) mesh.rotation.x = -Math.PI * 0.5;
@@ -612,7 +674,7 @@ export class VFXManager {
   }
 
   private spawnBeam(x: number, y: number, z: number, colorA: string, colorB: string, scaleX = 1.0, scaleY = 1.0, life = 0.55): void {
-    const mat = createBeamColumnMaterial(colorA, colorB);
+    const mat = this.acquireMat(`beam:${colorA}:${colorB}`, () => createBeamColumnMaterial(colorA, colorB));
     const mesh = new THREE.Mesh(this.beamGeo, mat);
     mesh.position.set(x, y, z);
     mesh.scale.set(scaleX, scaleY, scaleX);
@@ -630,7 +692,7 @@ export class VFXManager {
   }
 
   private spawnVortex(x: number, y: number, z: number, colorA: string, colorB: string, scale = 1.0, life = 0.58): void {
-    const mat = createVortexConeMaterial(colorA, colorB);
+    const mat = this.acquireMat(`vortex:${colorA}:${colorB}`, () => createVortexConeMaterial(colorA, colorB));
     const mesh = new THREE.Mesh(this.vortexConeGeo, mat);
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(scale);
@@ -650,7 +712,7 @@ export class VFXManager {
   }
 
   private spawnEnergyShell(x: number, y: number, z: number, colorA: string, colorB: string, scale = 1.2, life = 0.52, opacity = 0.9): void {
-    const mat = createEnergyShellMaterial(colorA, colorB, opacity);
+    const mat = this.acquireMat(`shell:${colorA}:${colorB}:${opacity}`, () => createEnergyShellMaterial(colorA, colorB, opacity));
     const mesh = new THREE.Mesh(this.shellGeo, mat);
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(scale);
@@ -669,7 +731,7 @@ export class VFXManager {
   }
 
   private spawnWebDisc(x: number, y: number, z: number, color: string, scale = 1.0, life = 0.52, flatGround = false): void {
-    const mat = createWebDiscMaterial(color);
+    const mat = this.acquireMat(`webdisc:${color}`, () => createWebDiscMaterial(color));
     const mesh = new THREE.Mesh(this.webDiscGeo, mat);
     mesh.position.set(x, y, z);
     if (flatGround) mesh.rotation.x = -Math.PI * 0.5;
@@ -689,7 +751,7 @@ export class VFXManager {
   }
 
   private spawnRainbowArc(x: number, y: number, z: number, scale = 1.0, life = 0.65): void {
-    const mat = createRainbowArcMaterial();
+    const mat = this.acquireMat('rainbow', () => createRainbowArcMaterial());
     const mesh = new THREE.Mesh(this.rainbowGeo, mat);
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(scale);
@@ -708,13 +770,13 @@ export class VFXManager {
   }
 
   private spawnOrbitPit(cx: number, cy: number, radius: number, startAngle: number, life = 0.55): void {
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = this.acquireMat('orbitpit', () => new THREE.MeshStandardMaterial({
       color: '#6b3410',
       emissive: '#3d1c07',
       emissiveIntensity: 0.25,
       roughness: 0.16,
       metalness: 0.24,
-    });
+    }));
     const m = new THREE.Mesh(this.pitGeo, mat);
     m.scale.setScalar(0.55);
     m.position.set(cx + Math.cos(startAngle) * radius, cy + Math.sin(startAngle) * radius * 0.45, 0.3);
@@ -998,7 +1060,7 @@ export class VFXManager {
       p.life -= dt;
       if (p.life <= 0) {
         this.group.remove(p.obj);
-        p.fadeMats?.forEach((e) => e.mat.dispose());
+        p.fadeMats?.forEach((e) => this.releaseMat(e.mat));
         continue;
       }
       const ratio = p.life / p.maxLife;
@@ -1085,13 +1147,13 @@ export class VFXManager {
       let obj = this.projMeshes.get(proj.id);
       if (!obj) {
         if (proj.shape === 'cloud') {
-          const mat = new THREE.MeshStandardMaterial({
+          const mat = this.acquireMat(`projcloud:${proj.color}`, () => new THREE.MeshStandardMaterial({
             color: proj.color,
             emissive: proj.color,
             emissiveIntensity: 0.28,
             roughness: 0.85,
             metalness: 0.02,
-          });
+          }));
           obj = makeCloudClusterGroup(mat);
         } else {
           let geo: THREE.BufferGeometry = this.orbGeo;
@@ -1103,13 +1165,13 @@ export class VFXManager {
           else if (proj.shape === 'pit') geo = this.pitGeo;
 
           const isPit = proj.shape === 'pit';
-          const mat = new THREE.MeshStandardMaterial({
+          const mat = this.acquireMat(`proj:${proj.shape}:${proj.color}`, () => new THREE.MeshStandardMaterial({
             color: proj.color,
             emissive: isPit ? '#3d1c07' : proj.color,
             emissiveIntensity: isPit ? 0.14 : 1.55,
             roughness: isPit ? 0.18 : 0.16,
             metalness: isPit ? 0.22 : 0.25,
-          });
+          }));
           obj = new THREE.Mesh(geo, mat);
         }
         this.projMeshes.set(proj.id, obj);
@@ -1131,9 +1193,7 @@ export class VFXManager {
     for (const [id, obj] of this.projMeshes.entries()) {
       if (!activeProj.has(id)) {
         this.group.remove(obj);
-        obj.traverse((c) => {
-          if (c instanceof THREE.Mesh) (c.material as THREE.Material).dispose();
-        });
+        this.releaseObjectMats(obj);
         this.projMeshes.delete(id);
       }
     }
@@ -1148,19 +1208,19 @@ export class VFXManager {
         const col = ITEM_COLORS[it.type];
         const core = new THREE.Mesh(
           it.type === 'bomb' ? this.orbGeo : this.bladeGeo,
-          new THREE.MeshStandardMaterial({
+          this.acquireMat(`item:${it.type}`, () => new THREE.MeshStandardMaterial({
             color: col,
             emissive: col,
             emissiveIntensity: 1.15,
             roughness: 0.22,
             metalness: 0.55,
-          })
+          }))
         );
         core.scale.setScalar(0.42);
         g.add(core);
         const ring = new THREE.Mesh(
           this.itemRingGeo,
-          new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 })
+          this.acquireMat('itemring', () => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 }))
         );
         ring.rotation.x = Math.PI * 0.5;
         g.add(ring);
@@ -1173,9 +1233,7 @@ export class VFXManager {
     for (const [id, g] of this.itemMeshes.entries()) {
       if (!activeItems.has(id)) {
         this.group.remove(g);
-        g.traverse((c) => {
-          if (c instanceof THREE.Mesh) (c.material as THREE.Material).dispose();
-        });
+        this.releaseObjectMats(g);
         this.itemMeshes.delete(id);
       }
     }
@@ -1195,9 +1253,7 @@ export class VFXManager {
     this.staticHopVfx.clearAll();
     for (const p of this.particles) {
       this.group.remove(p.obj);
-      p.obj.traverse((c) => {
-        if (c instanceof THREE.Mesh) (c.material as THREE.Material).dispose();
-      });
+      this.releaseObjectMats(p.obj);
     }
     this.particles = [];
     this.clearEntities();
@@ -1208,22 +1264,20 @@ export class VFXManager {
     this.bespokeProjMgr.clear();
     for (const obj of this.projMeshes.values()) {
       this.group.remove(obj);
-      obj.traverse((c) => {
-        if (c instanceof THREE.Mesh) (c.material as THREE.Material).dispose();
-      });
+      this.releaseObjectMats(obj);
     }
     this.projMeshes.clear();
     for (const g of this.itemMeshes.values()) {
       this.group.remove(g);
-      g.traverse((c) => {
-        if (c instanceof THREE.Mesh) (c.material as THREE.Material).dispose();
-      });
+      this.releaseObjectMats(g);
     }
     this.itemMeshes.clear();
   }
 
   dispose(): void {
     this.clearAll();
+    for (const bucket of this.matPool.values()) bucket.forEach((m) => m.dispose());
+    this.matPool.clear();
     this.staticHopVfx.dispose();
     this.bespokeProjMgr.dispose();
     this.sparkGeo.dispose();
