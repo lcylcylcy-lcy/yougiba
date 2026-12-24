@@ -8,8 +8,8 @@ interface FighterPortraitProps {
 }
 
 /**
- * Displays the studio portrait baked directly from the exact on-stage 3D fighter rig,
- * ensuring 100% visual consistency between HUD/Select portraits and in-game models.
+ * Displays the exact 2.5D paper illustration used on stage,
+ * ensuring 100% visual consistency between HUD/Select portraits and in-game fighters.
  */
 export function FighterPortrait({ characterId, className = 'w-full h-full' }: FighterPortraitProps) {
   const def = getCharacter(characterId);
@@ -25,7 +25,7 @@ export function FighterPortrait({ characterId, className = 'w-full h-full' }: Fi
         alt={def.name}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
-        className={`${className} object-cover object-top select-none`}
+        className={`${className} object-contain object-bottom select-none`}
         draggable={false}
       />
     );
