@@ -170,14 +170,10 @@ export function CharacterEncyclopedia({
                   角色圖鑑
                 </h2>
                 <p className="text-[10px] sm:text-xs text-slate-300 font-semibold">
-                  品質重製中：正式完成 {totalCompleted} / 60（皮卡丘 15/15 已完成），其餘 {totalRemaining} 招待製作
+                  四位角色・每位 15 招
                 </p>
               </div>
             </div>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">
-            <Sparkles className="w-3.5 h-3.5" />
-            已完成 {totalCompleted} / 60・皮卡丘 15/15
           </div>
         </div>
 
@@ -203,17 +199,6 @@ export function CharacterEncyclopedia({
                       characterId={c.id}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    <span
-                      className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-black border border-white/25 ${
-                        readyCount === 15
-                          ? 'bg-emerald-400 text-slate-950'
-                          : readyCount > 0
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-[#0f1c38]/90 text-slate-200'
-                      }`}
-                    >
-                      {readyCount === 15 ? '已完成 15/15' : readyCount > 0 ? `樣板 ${readyCount}/15` : '待重製 0/15'}
-                    </span>
                     <span className="absolute bottom-2 left-2.5 px-2 py-0.5 rounded bg-black/75 text-[10px] font-bold text-yellow-200">
                       {c.archetypeLabel}
                     </span>
@@ -451,13 +436,6 @@ export function CharacterEncyclopedia({
                           : 'bg-white/5 border-white/10 hover:bg-white/10 opacity-80'
                     }`}
                   >
-                    <span
-                      className={`absolute top-1 left-1 z-10 px-1 py-px rounded text-[8px] font-black leading-none ${
-                        isBench ? 'bg-amber-400 text-slate-950' : 'bg-[#0f1c38]/90 text-slate-300'
-                      }`}
-                    >
-                      {isBench ? '★完成' : '待重製'}
-                    </span>
                     <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 bg-[#050d1f] shrink-0">
                       {sk.iconUrl && (
                         <img
@@ -553,15 +531,6 @@ export function CharacterEncyclopedia({
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="px-1.5 py-0.5 rounded bg-yellow-300 text-slate-950 text-[10px] font-black tabular-nums">
                     {selectedSkill.id.split('').join(' → ')}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
-                      selectedSkill.qualityStatus === 'benchmark'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-[#17294d] text-slate-200'
-                    }`}
-                  >
-                    {selectedSkill.qualityStatus === 'benchmark' ? '★ 獨立實作已完成' : '待重製（舊草稿）'}
                   </span>
                 </div>
                 <h3 className="text-lg font-black text-white truncate mt-0.5">
