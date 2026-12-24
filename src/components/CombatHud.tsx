@@ -75,7 +75,7 @@ function FighterPlate({
 
   return (
     <div
-      className={`relative flex items-stretch rounded-xl overflow-hidden bg-[#0a1730]/85 border transition-transform duration-100 select-none ${
+      className={`hud-plate relative flex items-stretch rounded-xl overflow-hidden bg-[#0a1730]/85 border transition-transform duration-100 select-none ${
         f.state === 'hitstun' ? '-translate-y-1' : ''
       } ${isKO ? 'opacity-40 grayscale' : ''}`}
       style={{
@@ -88,7 +88,7 @@ function FighterPlate({
       <div className="w-1 shrink-0" style={{ backgroundColor: accent }} />
 
       {/* Portrait square (exact 3D baked rig!) */}
-      <div className="relative w-12 h-auto sm:w-14 shrink-0 bg-[#172033] overflow-hidden">
+      <div className="hud-plate-portrait relative w-12 h-auto sm:w-14 shrink-0 bg-[#172033] overflow-hidden">
         <FighterPortrait characterId={f.characterId} className="w-full h-full" />
         <span
           className="absolute bottom-1 left-1 px-1 py-px rounded text-[9px] font-bold leading-none text-white"
@@ -99,7 +99,7 @@ function FighterPlate({
       </div>
 
       {/* Unified right content column */}
-      <div className="flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
+      <div className="hud-plate-body flex-1 min-w-0 px-2.5 py-1.5 flex flex-col justify-between gap-1">
         {/* Top row: Fighter name + status badges */}
         <div className="flex items-center justify-between gap-1 min-w-0">
           <span className="text-[11px] sm:text-xs font-bold tracking-wide text-slate-100 truncate">
@@ -164,7 +164,7 @@ function FighterPlate({
         </div>
 
         {/* Active Skill / Queue indicator + Slim bar */}
-        <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
+        <div className="hud-plate-skillrow flex items-center justify-between gap-1 text-[9px] font-bold">
           <span className="truncate text-amber-200/95">
             {f.skillQueue.length > 0
               ? `輸入 ${f.skillQueue.join('→')}`
@@ -208,9 +208,9 @@ export function CombatHud({
   const activeFighters = hud.fighters.filter((f) => f.active);
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 sm:p-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] overflow-hidden">
+    <div className="combat-hud pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 sm:p-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] overflow-hidden">
       {/* Minimal Top Bar */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="hud-topbar flex items-center justify-between gap-2">
         <div className="pointer-events-auto flex items-center gap-1.5">
           <div className="px-3 py-1 rounded-full bg-[#0a1730]/78 border border-white/15 text-[11px] font-semibold tracking-wide text-slate-100">
             優級吧！・
@@ -289,9 +289,9 @@ export function CombatHud({
       </div>
 
       {/* Center Action Callouts */}
-      <div className="flex-1 flex items-center justify-center">
+      <div className="hud-callouts flex-1 flex items-center justify-center">
         {hud.phase === 'intro' && (
-          <div className="px-8 py-2 rounded-2xl bg-[#0a1730]/80 border border-amber-300/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+          <div className="hud-ready px-8 py-2 rounded-2xl bg-[#0a1730]/80 border border-amber-300/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <span className="text-4xl sm:text-6xl font-black tracking-widest text-amber-300">
               READY
             </span>
@@ -300,10 +300,10 @@ export function CombatHud({
 
         {hud.phase === 'fighting' &&
           hud.lastKo &&
-          hud.frame - hud.lastKo.frame < 110 && (
+          hud.frame - hud.lastKo.frame < 82 && (
             <div
               key={hud.lastKo.frame}
-              className="px-7 py-2 bg-[#1689ff] border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)] -skew-x-12"
+              className="hud-ko px-7 py-2 bg-[#1689ff]/85 border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)] -skew-x-12"
             >
               <div className="skew-x-12 flex items-baseline gap-3">
                 <span className="text-4xl sm:text-6xl font-black tracking-wider text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
@@ -322,7 +322,7 @@ export function CombatHud({
           )}
 
         {hud.phase === 'ko_slow' && (
-          <div className="px-10 py-2.5 rounded-2xl bg-amber-400 border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)]">
+          <div className="hud-game px-10 py-2.5 rounded-2xl bg-amber-400/90 border-2 border-white shadow-[0_14px_38px_rgba(0,0,0,0.5)]">
             <span className="text-5xl sm:text-7xl font-black tracking-wider text-slate-950">
               GAME!
             </span>
@@ -331,7 +331,7 @@ export function CombatHud({
       </div>
 
       {/* Clean Compact Bottom Fighter Strip (Desktop + Mobile responsive) */}
-      <div className="flex flex-wrap items-end justify-center gap-2 sm:gap-3 w-full">
+      <div className="hud-plates flex flex-wrap items-end justify-center gap-2 sm:gap-3 w-full">
         {activeFighters.map((f) => (
           <FighterPlate
             key={f.slot}

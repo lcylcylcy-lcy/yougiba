@@ -71,9 +71,9 @@ export function CharacterSelect({
   };
 
   return (
-    <div className="screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
+    <div className="char-select screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
       {/* Top Console Header */}
-      <div className="pointer-events-auto flex items-center justify-between gap-3">
+      <div className="char-select-header pointer-events-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -98,7 +98,7 @@ export function CharacterSelect({
         </div>
 
         {/* Quick Mode Pills */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="char-select-modes hidden md:flex items-center gap-2">
           {(
             [
               { id: 'stock', label: '命數戰' },
@@ -139,13 +139,13 @@ export function CharacterSelect({
       </div>
 
       {/* Middle Layer: Left Roster Wall + Open Center 3D Turntable + Right Fighter Bio */}
-      <div className="flex-1 flex items-center justify-between gap-4 my-3 min-h-0">
+      <div className="char-select-middle flex-1 flex items-center justify-between gap-4 my-3 min-h-0">
         {/* Left: Compact Smash Portrait Wall */}
-        <div className="pointer-events-auto w-[236px] sm:w-[276px] flex flex-col gap-2">
-          <div className="text-[11px] font-black tracking-widest text-white bg-black/75 px-3 py-1 border border-white/15 rounded-full inline-block self-start">
+        <div className="char-roster pointer-events-auto w-[236px] sm:w-[276px] flex flex-col gap-2">
+          <div className="char-roster-label text-[11px] font-black tracking-widest text-white bg-black/75 px-3 py-1 border border-white/15 rounded-full inline-block self-start">
             ROSTER・目前編輯 {PLAYER_COLORS[activeSlot].label}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 p-2.5 bg-[#121622]/90 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
+          <div className="char-roster-grid grid grid-cols-2 gap-2.5 p-2.5 bg-[#121622]/90 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
             {roster.map((c) => {
               const pucks = config.slots.filter(
                 (s) => s.controller !== 'off' && s.characterId === c.id
@@ -156,7 +156,7 @@ export function CharacterSelect({
                   key={c.id}
                   onClick={() => selectCharacter(c.id)}
                   onMouseEnter={() => onFocusCharacter(c.id)}
-                  className={`relative aspect-square overflow-hidden border-[3px] transition-transform hover:scale-[1.04] ${
+                  className={`char-roster-card relative aspect-square overflow-hidden border-[3px] transition-transform hover:scale-[1.04] ${
                     isFocused
                       ? 'border-yellow-300 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
                       : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
@@ -164,7 +164,7 @@ export function CharacterSelect({
                   style={{ backgroundColor: c.seriesColor }}
                 >
                   <FighterPortrait characterId={c.id} className="w-full h-full" />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 pb-1 pt-4 flex items-baseline justify-between">
+                  <div className="char-roster-name absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 pb-1 pt-4 flex items-baseline justify-between">
                     <span className="text-sm font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                       {c.name}
                     </span>
@@ -203,9 +203,9 @@ export function CharacterSelect({
         </div>
 
         {/* Right: Focused Character Bio & Skills Card */}
-        <div className="pointer-events-auto hidden sm:flex flex-col w-[264px] md:w-[300px] bg-[#0f1c38]/95 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] overflow-hidden">
+        <div className="char-bio pointer-events-auto hidden sm:flex flex-col w-[264px] md:w-[300px] bg-[#0f1c38]/95 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] overflow-hidden">
           <div
-            className="px-4 py-2.5 border-white/10 border-white/15 flex items-baseline justify-between"
+            className="char-bio-head px-4 py-2.5 border-white/10 border-white/15 flex items-baseline justify-between"
             style={{ backgroundColor: focusedChar.seriesColor }}
           >
             <div>
@@ -222,11 +222,11 @@ export function CharacterSelect({
             </span>
           </div>
 
-          <div className="p-3.5 text-white space-y-3">
-            <p className="text-xs leading-relaxed text-zinc-200">{focusedChar.tagline}</p>
+          <div className="char-bio-body p-3.5 text-white space-y-3">
+            <p className="char-bio-tagline text-xs leading-relaxed text-zinc-200">{focusedChar.tagline}</p>
 
             {/* Stat Bars */}
-            <div className="space-y-1.5 text-[11px] font-black">
+            <div className="char-bio-stats space-y-1.5 text-[11px] font-black">
               <StatRow
                 icon={Swords}
                 label="爆發力"
@@ -248,7 +248,7 @@ export function CharacterSelect({
             </div>
 
             {/* Key 1/2/3 Permutation Skills */}
-            <div className="border-t border-white/15 pt-2.5 space-y-1 text-[11px]">
+            <div className="char-bio-skills border-t border-white/15 pt-2.5 space-y-1 text-[11px]">
               <div className="flex justify-between">
                 <span className="text-amber-300 font-bold">技能 [1]</span>
                 <span className="font-black text-white">{focusedChar.skills['1']?.label ?? '—'}</span>
@@ -276,14 +276,14 @@ export function CharacterSelect({
       {activeCount >= 2 && (
         <button
           onClick={() => { onClickSound(); onNext(); }}
-          className="pointer-events-auto self-center px-10 py-2 bg-[#1689ff] hover:bg-[#3aa0ff] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black tracking-[0.18em] text-lg sm:text-2xl animate-pulse"
+          className="char-ready pointer-events-auto self-center px-10 py-2 bg-[#1689ff] hover:bg-[#3aa0ff] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black tracking-[0.18em] text-lg sm:text-2xl animate-pulse"
         >
           <span className="inline-block">READY TO FIGHT!</span>
         </button>
       )}
 
       {/* Bottom: 4-Player Slanted Selection Cards (Smash Ultimate reference style!) */}
-      <div className="pointer-events-auto grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="char-slots pointer-events-auto grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {config.slots.map((slotCfg) => {
           const isSelected = activeSlot === slotCfg.slot;
           const isOff = slotCfg.controller === 'off';
@@ -305,7 +305,7 @@ export function CharacterSelect({
                 setActiveSlot(slotCfg.slot);
                 onFocusCharacter(slotCfg.characterId);
               }}
-              className={`relative cursor-pointer border-[3px] transition-transform overflow-hidden ${
+              className={`char-slot-card relative cursor-pointer border-[3px] transition-transform overflow-hidden ${
                 isSelected
                   ? 'border-yellow-300 -translate-y-1 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
                   : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
@@ -316,9 +316,9 @@ export function CharacterSelect({
                   : `linear-gradient(125deg, ${cardColor} 0%, #151924 68%)`,
               }}
             >
-              <div className="flex items-stretch h-[92px] sm:h-[104px]">
+              <div className="char-slot-inner flex items-stretch h-[92px] sm:h-[104px]">
                 {/* Portrait */}
-                <div className="w-[82px] sm:w-[94px] shrink-0 overflow-hidden border-white/10 border-white/15 bg-[#0f1c38] relative">
+                <div className="char-slot-portrait w-[82px] sm:w-[94px] shrink-0 overflow-hidden border-white/10 border-white/15 bg-[#0f1c38] relative">
                   {isOff ? (
                     <div className="w-full h-full flex items-center justify-center text-3xl font-black text-zinc-400">
                       +
@@ -335,7 +335,7 @@ export function CharacterSelect({
                 </div>
 
                 {/* Slot Details */}
-                <div className="flex-1 p-2 flex flex-col justify-between min-w-0 text-white">
+                <div className="char-slot-details flex-1 p-2 flex flex-col justify-between min-w-0 text-white">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-sm sm:text-base font-black truncate drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                       {isOff ? '未加入' : ch.name}

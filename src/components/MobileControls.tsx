@@ -144,8 +144,20 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
   const queue = player.skillQueue;
 
+  // Preload/decode every skill icon for this fighter before combos need
+  // them; first-use image decode on a phone reads as a sudden hitch.
+  useEffect(() => {
+    for (const sk of Object.values(def.skills)) {
+      if (!sk?.iconUrl) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = sk.iconUrl;
+      void img.decode?.().catch(() => undefined);
+    }
+  }, [def]);
+
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-7 [-webkit-touch-callout:none] pb-[max(4.6rem,calc(env(safe-area-inset-bottom)+3.8rem))] select-none" onContextMenu={(e) => e.preventDefault()}>
+    <div className="mobile-controls pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-7 [-webkit-touch-callout:none] pb-[max(4.6rem,calc(env(safe-area-inset-bottom)+3.8rem))] select-none" onContextMenu={(e) => e.preventDefault()}>
       {/* LEFT: 360° Virtual Joystick with Integrated Fast Swipe-Up Jump */}
       <div
         ref={padRef}
@@ -172,7 +184,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           if (stickPointerId.current !== e.pointerId) return;
           resetStick();
         }}
-        className={`pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-[#090f1d]/60 border-2 touch-none flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.48)] transition-colors ${
+        className={`mobile-joystick pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-[#090f1d]/60 border-2 touch-none flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.48)] transition-colors ${
           jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
         }`}
       >
@@ -201,9 +213,9 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       </div>
 
       {/* RIGHT: Live Combo Sequence Strip + Shield + 3 Bespoke PNG Icon Skill Buttons */}
-      <div className="pointer-events-auto flex flex-col items-end gap-2 touch-none">
+      <div className="mobile-right pointer-events-auto flex flex-col items-end gap-2 touch-none">
         {/* Active 1/2/3 Combo Queue (shows tiny real PNG icons!) */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#090f1d]/80 border border-white/20">
+        <div className="mobile-combo flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#090f1d]/80 border border-white/20">
           <Zap className="w-3 h-3 text-yellow-300 shrink-0" />
           {[0, 1, 2].map((idx) => {
             const k = queue[idx];
@@ -238,12 +250,12 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
         </div>
 
         {/* Ergonomic Right-Thumb Cluster: Shield + 3 Real Icon Skill Arc (NO standalone Jump!) */}
-        <div className="relative w-48 h-32 sm:w-56 sm:h-36">
+        <div className="mobile-cluster relative w-48 h-32 sm:w-56 sm:h-36">
           {/* Shield / Dodge */}
           <button
             type="button"
             {...bindBtn('shield', 'shield')}
-            className={`absolute left-2 bottom-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center border-2 text-white shadow-lg transition-transform touch-none ${
+            className={`mobile-shield absolute left-2 bottom-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center border-2 text-white shadow-lg transition-transform touch-none ${
               activeBtn.shield
                 ? 'scale-90 bg-cyan-500 border-white'
                 : 'bg-[#0b1325]/80 border-cyan-300/75'
@@ -273,7 +285,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                 type="button"
                 aria-label={sk?.label ?? `技能 ${sm.key}`}
                 {...bindBtn(sm.field, sm.key)}
-                className={`absolute ${posClass} w-15 h-15 sm:w-17 sm:h-17 rounded-full border-2 ${
+                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-15 h-15 sm:w-17 sm:h-17 rounded-full border-2 ${
                   isReady ? `${sm.ring} ${sm.glow}` : 'border-slate-500/70'
                 } bg-[#090f1d] overflow-hidden touch-none transition-transform ${
                   isPressed ? 'scale-90 brightness-125' : ''
@@ -308,8 +320,9 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                   </span>
                 )}
 
+                <span className="mobile-skill-key absolute top-0.5 left-1 text-[10px] font-black text-white drop-shadow-[0_1px_2px_#000] pointer-events-none">{sm.key}</span>
                 {/* Subtle Bottom Skill Label Strip */}
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent pt-2 pb-0.5 text-[8px] font-black text-white/95 truncate px-1 pointer-events-none">
+                <span className="mobile-skill-label absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent pt-2 pb-0.5 text-[8px] font-black text-white/95 truncate px-1 pointer-events-none">
                   {sk?.label ?? ''}
                 </span>
               </button>
