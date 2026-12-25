@@ -187,7 +187,8 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .title-footnote { display: none; }
   .title-topbar button { width: 1.9rem; height: 1.9rem; }
   .title-hero { gap: 0.75rem; }
-  .title-brand { max-width: 46vw; }
+  .title-brand { max-width: 46vw; padding-left: 1.1rem; }
+  .game-logo { white-space: nowrap; }
   .title-badge { display: none; }
   .game-logo { font-size: clamp(2.3rem, 14.5vh, 3.4rem); }
   .title-subtitle {

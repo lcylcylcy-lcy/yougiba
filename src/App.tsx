@@ -119,6 +119,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Safety: if the mount node was ever remounted, put the canvas back.
+  useEffect(() => {
+    if (mountRef.current) managerRef.current?.attachTo(mountRef.current);
+  }, [screen]);
+
   // Warm character original-art PNGs in idle time (encyclopedia/select
   // portraits then appear instantly instead of loading on open).
   useEffect(() => {
@@ -263,7 +268,6 @@ export default function App() {
   };
 
   return (
-    <Suspense fallback={<div className="absolute inset-0 z-40 flex items-center justify-center bg-[#081426]/70 text-white text-sm font-black">載入中…</div>}>
     <div className="game-root relative overflow-hidden bg-[#081426] select-none font-sans">
       {/* Persistent Full-Viewport 3D WebGL Canvas */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
@@ -402,11 +406,11 @@ export default function App() {
         </div>
       )}
 
-      {onlineOpen && <OnlineLobby onClose={() => setOnlineOpen(false)} onStart={startOnline} />}
+      {onlineOpen && (<Suspense fallback={null}><OnlineLobby onClose={() => setOnlineOpen(false)} onStart={startOnline} /></Suspense>)}
 
       {/* CHARACTER & SKILL ENCYCLOPEDIA */}
       {screen === 'encyclopedia' && (
-        <CharacterEncyclopedia
+        <Suspense fallback={null}><CharacterEncyclopedia
           initialCharacterId={config.slots[0].characterId}
           onBack={backToTitle}
           onFocusCharacter={(id) => managerRef.current?.setSceneViewMode('encyclopedia', id)}
@@ -425,30 +429,30 @@ export default function App() {
             setScreen('char_select');
           }}
           onClickSound={playClick}
-        />
+        /></Suspense>
       )}
 
       {/* CHARACTER SELECT (with live 3D rotating fighter turntable!) */}
       {screen === 'char_select' && (
-        <CharacterSelect
+        <Suspense fallback={null}><CharacterSelect
           config={config}
           onChange={applyConfig}
           onFocusCharacter={(id) => managerRef.current?.setSceneViewMode('char_preview', id)}
           onBack={backToTitle}
           onNext={openStageSelect}
           onClickSound={playClick}
-        />
+        /></Suspense>
       )}
 
       {/* STAGE SELECT & RULES */}
       {screen === 'stage_select' && (
-        <StageSelect
+        <Suspense fallback={null}><StageSelect
           config={config}
           onChange={applyConfig}
           onBack={openCharSelect}
           onStartMatch={startMatch}
           onClickSound={playClick}
-        />
+        /></Suspense>
       )}
 
       {/* ACTIVE COMBAT HUD + MOBILE TOUCH CONTROLS + 15-SKILL SHOWCASE */}
@@ -482,12 +486,12 @@ export default function App() {
               onPatchInput={(patch) => managerRef.current?.setTouchInput(patch)}
             />
           )}
-          <SkillShowcase
+          <Suspense fallback={null}><SkillShowcase
             open={showcaseOpen}
             player={hud.fighters[onlineSlot ?? 0]}
             onClose={() => setShowcaseOpen(false)}
             onCastSkill={(skillId) => { if (onlineSlot === null) managerRef.current?.triggerShowcaseSkill(0, skillId); }}
-          />
+          /></Suspense>
         </>
       )}
 
@@ -532,18 +536,18 @@ export default function App() {
 
       {/* VICTORY / RESULTS SCREEN (paired with live 3D podium!) */}
       {screen === 'results' && hud && (
-        <ResultsScreen
+        <Suspense fallback={null}><ResultsScreen
           hud={hud}
           config={config}
           onRematch={onlineSlot !== null ? backToTitle : startMatch}
           onCharSelect={openCharSelect}
           onStageSelect={openStageSelect}
           onMainMenu={backToTitle}
-        />
+        /></Suspense>
       )}
 
       {/* DEVELOPER & CUSTOM FIGHTER DRAWER */}
-      <DevDrawer
+      {devOpen && (<Suspense fallback={null}><DevDrawer
         open={devOpen}
         onClose={() => setDevOpen(false)}
         config={config}
@@ -566,16 +570,8 @@ export default function App() {
           managerRef.current?.updateConfig(next, false);
           managerRef.current?.refreshCharacters();
         }}
-      />
+      /></Suspense>)}
 
-      {/* Subtle Bottom-Left Controls Badge on Title only */}
-      {screen === 'title' && (
-        <div className="title-footnote pointer-events-none absolute bottom-3 left-5 text-[10px] font-bold text-white/85 drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-1.5">
-          <Shield className="w-3 h-3 text-sky-200" />
-          60Hz 確定性核心・可擴充自訂角色與連線架構
-        </div>
-      )}
     </div>
-    </Suspense>
   );
 }
