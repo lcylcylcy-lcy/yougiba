@@ -6,17 +6,26 @@
 import { getCharacter } from '../characters/registry';
 import { getStage } from '../stages/registry';
 import {
+  AIR_ACCEL,
   AIR_DRAG,
+  AIR_TURN_ACCEL,
+  APEX_GRAVITY,
   COMBO_RESET_FRAMES,
   DODGE_FRAMES,
   DODGE_INVULN,
   DODGE_SPEED,
+  FALL_GRAVITY,
+  FAST_FALL_MULT,
   FIXED_DT,
   GRAVITY,
+  GROUND_ACCEL,
   GROUND_FRICTION,
+  GROUND_TURN_ACCEL,
   GUARD_BREAK_FRAMES,
   HITSTUN_DRAG,
   INTRO_FRAMES,
+  JUMP_CUT_GRAVITY,
+  JUMP_HELD_GRAVITY,
   ITEM_BUFF_FRAMES,
   ITEM_RADIUS,
   KO_HITSTOP_FRAMES,
@@ -442,7 +451,8 @@ function applyHit(
   // Shield block
   if (victim.state === 'shield' && victim.shieldHp > 0) {
     victim.shieldHp = Math.max(0, victim.shieldHp - hitbox.shieldDamage * 1.45);
-    victim.vx = attackDirX * Math.min(8, hitbox.knockbackBase * 0.42);
+    victim.vx = attackDirX * Math.min(10.5, hitbox.knockbackBase * 0.52);
+    victim.hitFlashFrames = 3;
     attacker.energy = Math.min(100, attacker.energy + hitbox.damage * 0.3);
     // Blocked hits never freeze the match (batch 30 smoothness).
     state.events.push({
@@ -480,7 +490,7 @@ function applyHit(
   victim.energy = Math.min(100, victim.energy + finalDmg * 0.42);
   victim.lastAttackerSlot = attacker.slot;
   victim.lastAttackerTimer = LAST_ATTACKER_MEMORY;
-  victim.hitFlashFrames = 6;
+  victim.hitFlashFrames = 8;
 
   attacker.comboCount = victim.comboTimerFrames > 0 ? attacker.comboCount + 1 : 1;
   attacker.comboTimerFrames = COMBO_RESET_FRAMES;
@@ -515,7 +525,7 @@ function applyHit(
     victim.activeSkillId = null;
     victim.skillQueue = [];
     victim.skillQueueTimer = 0;
-    victim.hitstunFrames = Math.min(68, hitbox.hitstun + Math.floor(victim.damagePercent * 0.13));
+    victim.hitstunFrames = Math.min(72, hitbox.hitstun + Math.floor(victim.damagePercent * 0.13) + Math.floor(kb * 0.32));
     victim.tumbleAngle = Math.atan2(victim.vy, victim.vx);
   }
 
@@ -780,8 +790,9 @@ export function stepSimulation(
       // direction bends the trajectory — toward the stage to survive,
       // up to counter a side launch. Input-driven, so rollback-safe.
       if (f.state === 'hitstun' && !f.grounded) {
-        f.vx += input.moveX * 14 * FIXED_DT;
-        if (input.moveY > 0) f.vy += 9 * FIXED_DT;
+        f.vx += input.moveX * 21 * FIXED_DT;
+        if (input.moveY > 0) f.vy += 13 * FIXED_DT;
+        else if (input.moveY < 0) f.vy -= 7 * FIXED_DT;
       }
       f.hitstunFrames--;
       f.tumbleAngle += 0.28 * (f.vx >= 0 ? -1 : 1);
@@ -791,6 +802,9 @@ export function stepSimulation(
         f.tumbleAngle = 0;
       }
     } else if (f.state === 'dodge') {
+      // Burst then settle: full speed early (i-frames), decay into the end
+      // so the fighter doesn't ice-skate out of the dodge.
+      if (f.stateFrame >= 8) f.vx *= 0.84;
       if (f.stateFrame >= DODGE_FRAMES) {
         f.state = f.grounded ? 'idle' : 'fall';
         f.stateFrame = 0;
@@ -880,9 +894,10 @@ export function stepSimulation(
       } else if (input.shield && f.grounded && f.shieldHp > 10) {
         f.state = 'shield';
         f.stateFrame = 0;
-        f.vx *= 0.25;
+        f.vx *= 0.12;
+        state.events.push({ type: 'shield_up', x: f.x, y: f.y + 1.1 });
       } else {
-        const readySkill = resolveReadySkill(f);
+        const readySkill = f.landBounceFrames > 4 ? null : resolveReadySkill(f);
         if (readySkill) {
           executeSkill(state, f, readySkill);
         } else {
@@ -900,12 +915,23 @@ export function stepSimulation(
           }
 
           if (input.moveX !== 0) {
+            const reversing = Math.sign(f.vx) !== 0 && Math.sign(f.vx) !== input.moveX && Math.abs(f.vx) > 3;
+            if (reversing && f.grounded && Math.abs(f.vx) > 7.5) {
+              state.events.push({ type: 'skid', x: f.x, y: f.y + 0.12, dir: input.moveX });
+            }
             f.facing = input.moveX;
             const targetSpd = (f.grounded ? def.stats.runSpeed : def.stats.airSpeed) * spdBuff;
-            const accel = f.grounded ? 95 : 42;
+            const accel = f.grounded
+              ? reversing ? GROUND_TURN_ACCEL : GROUND_ACCEL
+              : reversing ? AIR_TURN_ACCEL : AIR_ACCEL;
             const targetVx = input.moveX * targetSpd;
-            if (f.vx < targetVx) f.vx = Math.min(targetVx, f.vx + accel * FIXED_DT);
-            else if (f.vx > targetVx) f.vx = Math.max(targetVx, f.vx - accel * FIXED_DT);
+            // Preserve run momentum into the air (Smash): steering the same
+            // way never brakes you down to airSpeed, only drag bleeds it.
+            const preserving = !f.grounded && Math.sign(f.vx) === input.moveX && Math.abs(f.vx) > targetSpd;
+            if (!preserving) {
+              if (f.vx < targetVx) f.vx = Math.min(targetVx, f.vx + accel * FIXED_DT);
+              else if (f.vx > targetVx) f.vx = Math.max(targetVx, f.vx - accel * FIXED_DT);
+            }
 
             if (f.grounded && f.state !== 'attack') {
               f.state = Math.abs(f.vx) > def.stats.walkSpeed * 0.9 ? 'run' : 'walk';
@@ -922,7 +948,7 @@ export function stepSimulation(
             f.vy = -3.5;
           }
           if (!f.grounded && f.vy < 0 && input.moveY < 0) {
-            f.vy = Math.min(f.vy, -def.stats.fastFallSpeed);
+            f.vy = Math.min(f.vy, -def.stats.fastFallSpeed * FAST_FALL_MULT);
           }
         }
       }
@@ -932,7 +958,18 @@ export function stepSimulation(
     const prevY = f.y;
     const isGravityAffected = !(f.state === 'respawn' && f.stateFrame < 25);
     if (isGravityAffected) {
-      f.vy += GRAVITY * def.stats.gravityScale * FIXED_DT;
+      // Variable gravity = Smash jump feel: held rise floats, released
+      // rise cuts short (short hop), apex hangs, descent snaps down.
+      // Launch/hitstun keeps near-normal gravity so KO arcs stay readable.
+      let gravMult = 1;
+      if (f.state === 'jump' || f.state === 'fall') {
+        if (f.vy > 3) gravMult = input.jump ? JUMP_HELD_GRAVITY : JUMP_CUT_GRAVITY;
+        else if (f.vy > -3) gravMult = APEX_GRAVITY;
+        else gravMult = FALL_GRAVITY;
+      } else if (f.state === 'hitstun') {
+        gravMult = 0.92;
+      }
+      f.vy += GRAVITY * def.stats.gravityScale * gravMult * FIXED_DT;
     }
 
     if (f.grounded) {
@@ -941,7 +978,7 @@ export function stepSimulation(
         if (Math.abs(f.vx) <= drop) f.vx = 0;
         else f.vx -= Math.sign(f.vx) * drop;
       } else if (f.state === 'attack') {
-        const drop = GROUND_FRICTION * 0.35 * FIXED_DT;
+        const drop = GROUND_FRICTION * 0.2 * FIXED_DT;
         if (Math.abs(f.vx) <= drop) f.vx = 0;
         else f.vx -= Math.sign(f.vx) * drop;
       }
@@ -979,7 +1016,9 @@ export function stepSimulation(
 
     if (landed) {
       if (!f.grounded && Math.abs(f.vy) > 6) {
-        f.landBounceFrames = 8;
+        // Landing lag scales with fall speed (4-10f); skills buffer through
+        // it (see landBounceFrames gate above), movement stays free.
+        f.landBounceFrames = Math.min(10, 4 + Math.floor(Math.abs(f.vy) / 4));
         state.events.push({ type: 'land', x: f.x, y: f.y, speed: Math.abs(f.vy) });
       }
       f.vy = 0;

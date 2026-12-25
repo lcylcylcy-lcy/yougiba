@@ -2,17 +2,28 @@ import { ItemFrequency } from './types';
 
 export const FIXED_DT = 1 / 60;
 export const GRAVITY = -36;
-export const GROUND_FRICTION = 52;
-export const AIR_DRAG = 13;
-export const HITSTUN_DRAG = 5.2;
+export const GROUND_FRICTION = 68;
+export const AIR_DRAG = 7;
+export const HITSTUN_DRAG = 3.4;
+/** Smash-feel movement (batch 31): snappy ground accel/turnaround, strong
+ *  air control that preserves run momentum, variable jump height. */
+export const GROUND_ACCEL = 150;
+export const GROUND_TURN_ACCEL = 220;
+export const AIR_ACCEL = 58;
+export const AIR_TURN_ACCEL = 82;
+export const JUMP_HELD_GRAVITY = 0.8; // full hop: floatier rise while held
+export const JUMP_CUT_GRAVITY = 1.45; // short hop: release early = drop fast
+export const APEX_GRAVITY = 0.68; // hang time near jump apex
+export const FALL_GRAVITY = 1.16; // snappier descent
+export const FAST_FALL_MULT = 1.14;
 
 export const INPUT_BUFFER_FRAMES = 9;
 export const SHIELD_DRAIN_PER_SEC = 22;
 export const SHIELD_REGEN_PER_SEC = 18;
 export const SHIELD_RADIUS = 1.48;
-export const DODGE_FRAMES = 18;
-export const DODGE_INVULN: [number, number] = [2, 13];
-export const DODGE_SPEED = 17.5;
+export const DODGE_FRAMES = 16;
+export const DODGE_INVULN: [number, number] = [1, 12];
+export const DODGE_SPEED = 19.5;
 export const GUARD_BREAK_FRAMES = 95;
 export const RESPAWN_INVULN_FRAMES = 120;
 export const COMBO_RESET_FRAMES = 58;
@@ -68,7 +79,7 @@ export function computeKnockbackSpeed(
   powerMultiplier = 1.0
 ): number {
   const safeWeight = Math.max(62, weight);
-  const pctTerm = (damagePercent * 0.13 + damagePercent * 0.0024 * damagePercent) * knockbackScaling;
+  const pctTerm = (damagePercent * 0.13 + damagePercent * 0.003 * damagePercent) * knockbackScaling;
   return (knockbackBase + pctTerm * 16.5) * (100 / safeWeight) * powerMultiplier;
 }
 
