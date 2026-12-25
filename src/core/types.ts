@@ -129,6 +129,8 @@ export interface FrameInput {
   skill3: boolean;
   shield: boolean;
   dash: boolean;
+  /** Full-tilt run (joystick pushed far). Separate from dash=dodge. */
+  run: boolean;
   item: boolean;
 }
 
@@ -184,6 +186,8 @@ export interface FighterSnapshot {
   speedBuffFrames: number;
   /** Sticky/gaze slow remaining frames (move speed x0.55). */
   slowFrames: number;
+  /** Per-fighter hitstop freeze (Smash: only attacker+victim pause). */
+  freezeFrames: number;
   /** Charge frames accumulated on current charge skill. */
   chargeFrames: number;
   kos: number;
@@ -225,6 +229,7 @@ export interface ProjectileSnapshot {
   visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg' | 'aooni_clone' | 'aooni_bolt' | 'aooni_clone' | 'aooni_bolt';
   effect?: { kind: 'slow' | 'trip' | 'push'; frames: number };
   pierce?: boolean;
+  sourceSkillId?: SkillSequenceId;
   /** Aooni egg: last fighter slot bounced off (no immediate re-hit). */
   lastHitSlot?: number;
 }
@@ -251,6 +256,9 @@ export type SimEvent =
       impact: 'light' | 'medium' | 'heavy' | 'super';
       blocked: boolean;
       victimSlot: 0 | 1 | 2 | 3;
+      attackerSlot: 0 | 1 | 2 | 3;
+      attackerCharacterId: string;
+      skillId: SkillSequenceId | null;
     }
   | {
       type: 'skill_cast';
@@ -339,6 +347,7 @@ export const EMPTY_INPUT: FrameInput = {
   skill3: false,
   shield: false,
   dash: false,
+  run: false,
   item: false,
 };
 
@@ -363,6 +372,7 @@ export function packInput(input: FrameInput): number {
   if (input.shield) bits |= 1 << 8;
   if (input.dash) bits |= 1 << 9;
   if (input.item) bits |= 1 << 10;
+  if (input.run) bits |= 1 << 11;
   return bits;
 }
 
@@ -378,6 +388,7 @@ export function unpackInput(bits: number): FrameInput {
     skill3: Boolean(bits & (1 << 7)),
     shield: Boolean(bits & (1 << 8)),
     dash: Boolean(bits & (1 << 9)),
+    run: Boolean(bits & (1 << 11)),
     item: Boolean(bits & (1 << 10)),
   };
 }

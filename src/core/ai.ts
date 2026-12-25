@@ -181,6 +181,7 @@ export function computeAIInput(
   const desiredRange = cautious ? 3.4 : 1.9;
   if (absX > desiredRange + 1.6) {
     input.moveX = dx > 0 ? 1 : -1;
+    input.run = absX > desiredRange + 3;
     if (decisionFrame && roll < 0.05 * prof.aggro && me.grounded) input.jump = true;
   } else if (absX > desiredRange) {
     input.moveX = dx > 0 ? 1 : -1;

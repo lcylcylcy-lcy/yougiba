@@ -9,6 +9,7 @@ export interface TouchInputState {
   skill3: boolean;
   shield: boolean;
   dash: boolean;
+  run: boolean;
   item: boolean;
 }
 
@@ -21,6 +22,7 @@ const EMPTY_TOUCH: TouchInputState = {
   skill3: false,
   shield: false,
   dash: false,
+  run: false,
   item: false,
 };
 
@@ -90,6 +92,7 @@ export class InputManager {
     let skill3 = false;
     let shield = false;
     let dash = false;
+    let run = false;
     let item = false;
 
     if (slot === 0) {
@@ -118,6 +121,8 @@ export class InputManager {
       if (this.touch.skill3) skill3 = true;
       if (this.touch.shield) shield = true;
       if (this.touch.dash) dash = true;
+      if (this.touch.run) run = true;
+      if (moveX !== 0 && !this.touch.run && this.touch.moveX === 0) run = true; // keyboard = run
       if (this.touch.item) item = true;
     } else if (slot === 1) {
       const l = k.has('ArrowLeft');
@@ -134,6 +139,7 @@ export class InputManager {
       skill3 = k.has('Numpad3') || k.has('Slash');
       shield = k.has('Numpad4') || k.has('Semicolon');
       dash = k.has('Numpad5') || k.has('Quote');
+      run = moveX !== 0;
       item = k.has('Numpad6') || k.has('BracketLeft');
     }
 
@@ -152,9 +158,10 @@ export class InputManager {
       if (pad.buttons[1]?.pressed) skill3 = true;
       if (pad.buttons[6]?.pressed || pad.buttons[7]?.pressed) shield = true;
       if (pad.buttons[4]?.pressed) dash = true;
+      if (Math.abs(ax) > 0.82) run = true;
       if (pad.buttons[5]?.pressed) item = true;
     }
 
-    return { moveX, moveY, jump, skill1, skill2, skill3, shield, dash, item };
+    return { moveX, moveY, jump, skill1, skill2, skill3, shield, dash, run, item };
   }
 }
