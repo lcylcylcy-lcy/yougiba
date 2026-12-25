@@ -493,6 +493,8 @@ export class GameSceneManager {
       heldItem: null,
       powerBuffFrames: 0,
       speedBuffFrames: 0,
+      slowFrames: 0,
+      chargeFrames: 0,
       kos: 0,
       falls: 0,
       damageDealt: 0,
