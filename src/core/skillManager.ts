@@ -15,7 +15,8 @@ import { getCharacter } from '../characters/registry';
 import { IndependentSkillDef, SkillSequenceId, SkillSlotKey } from './skillTypes';
 import { FighterSnapshot, FrameInput } from './types';
 
-export const SKILL_WINDOW_FRAMES = 22; // ~0.36s window to chain next sequence key
+export const SKILL_WINDOW_FRAMES = 22; // sequence window in neutral
+export const BUFFER_WINDOW_FRAMES = 40; // input buffer while attacking: early press waits for cancel window
 
 export function collectSkillPresses(
   f: FighterSnapshot,
@@ -33,7 +34,7 @@ export function collectSkillPresses(
     if (f.skillQueue.includes(key)) continue;
     if (f.skillQueue.length < 3) {
       f.skillQueue.push(key);
-      f.skillQueueTimer = SKILL_WINDOW_FRAMES;
+      f.skillQueueTimer = f.state === 'attack' ? BUFFER_WINDOW_FRAMES : SKILL_WINDOW_FRAMES;
     }
   }
 }
