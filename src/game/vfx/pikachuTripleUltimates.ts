@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect, buildJaggedRibbon, clearDynamicMeshes } from './pikaVfxHelpers';
+import { BespokeVfxEffect, buildJaggedRibbon, clearDynamicMeshes, splashGeo } from './pikaVfxHelpers';
 
 /**
  * 6 Bespoke Standalone 3D VFX Modules for Pikachu Triple Ultimate Skills:
@@ -141,7 +141,7 @@ export class PikachuFaradayCageVfx implements BespokeVfxEffect {
     this.disposables.push(octGeo, edgesGeo, this.cageWireMat, this.cageShellMat);
 
     // Ground containment ring
-    const searGeo = new THREE.RingGeometry(1.7, 2.35, 4);
+    const searGeo = splashGeo(2.35);
     this.searMat = new THREE.MeshBasicMaterial({
       color: '#22d3ee',
       transparent: true,
@@ -682,7 +682,7 @@ export class PikachuStormCloudVfx implements BespokeVfxEffect {
     this.group.add(this.cloudDeck, this.arcGroup);
 
     // 3 staggered ground warning rings matching the staggered cloud lightning bolts
-    const ringGeo = new THREE.RingGeometry(0.45, 0.85, 24);
+    const ringGeo = splashGeo(0.85);
     this.disposables.push(ringGeo);
     const offsets = [
       { dx: 1.8, at: 0.24 },
@@ -839,7 +839,7 @@ export class PikachuOscilloscopeVfx implements BespokeVfxEffect {
     this.nodeCore = new THREE.Mesh(nGeo, this.nodeMat);
     this.nodeCore.position.copy(this.center);
 
-    const nrGeo = new THREE.RingGeometry(0.55, 0.88, 32);
+    const nrGeo = splashGeo(0.88);
     this.nodeRingMat = new THREE.MeshBasicMaterial({
       color: '#f472b6',
       transparent: true,

@@ -244,11 +244,29 @@ function shellShard(r = 0.3, color = '#f7d038'): THREE.Mesh {
     side: THREE.DoubleSide, transparent: true, opacity: 0.97,
   }));
 }
+
+// No generic rings/sectors (li): splash = jagged starburst, arc = tapered crescent.
+function splashGeo(r: number, arc: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  if (arc < Math.PI * 1.9) {
+    shape.absarc(0, 0, r, -arc / 2, arc / 2, false);
+    shape.absarc(r * 0.38, 0, r * 0.82, arc / 2, -arc / 2, true);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rad = i % 2 === 0 ? r : r * 0.68;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.closePath();
+  }
+  return new THREE.ShapeGeometry(shape, 24);
+}
 function ringMesh(r: number, tube: number, color: string, opacity = 0.6): THREE.Mesh {
-  return new THREE.Mesh(cachedGeometry(`aooni-ring:${r}:${tube}`, () => new THREE.TorusGeometry(r, tube, 8, 44)), basic(color, opacity, true));
+  return new THREE.Mesh(cachedGeometry(`aooni-splash:${r}`, () => splashGeo(r, Math.PI * 2)), basic(color, opacity, true));
 }
 function groundDisc(r: number, color: string, opacity = 0.3): THREE.Mesh {
-  const m = new THREE.Mesh(cachedGeometry(`aooni-disc:${r}`, () => new THREE.CircleGeometry(r, 36)), basic(color, opacity, true));
+  const m = new THREE.Mesh(cachedGeometry(`aooni-splash-disc:${r}`, () => splashGeo(r, Math.PI * 2)), basic(color, opacity, true));
   m.rotation.x = -Math.PI / 2;
   return m;
 }

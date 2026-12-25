@@ -678,7 +678,6 @@ export class VFXManager {
   }
 
   private sparkGeo = new THREE.OctahedronGeometry(0.22, 0);
-  private ringGeo = new THREE.RingGeometry(0.46, 0.76, 32);
   private shockPlaneGeo = new THREE.PlaneGeometry(2.6, 2.6);
   private dustGeo = new THREE.IcosahedronGeometry(0.32, 1);
   private shardGeo = new THREE.DodecahedronGeometry(0.26, 0);
@@ -871,7 +870,7 @@ export class VFXManager {
         kind === 'spark'
           ? this.sparkGeo
           : kind === 'ring'
-            ? this.ringGeo
+            ? this.starGeo
             : kind === 'dust'
               ? this.dustGeo
               : kind === 'bolt'
@@ -951,22 +950,14 @@ export class VFXManager {
   }
 
   private spawnShockwave(x: number, y: number, z: number, color: string, scale = 1.6, life = 0.42, flatGround = false): void {
-    const mat = this.acquireMat(`shock:${color}`, () => createShockwaveRingMaterial(color));
-    const mesh = new THREE.Mesh(this.shockPlaneGeo, mat);
-    mesh.position.set(x, y, z);
-    if (flatGround) mesh.rotation.x = -Math.PI * 0.5;
-    mesh.scale.setScalar(scale);
-    this.pushParticle({
-      obj: mesh,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      life,
-      maxLife: life,
-      kind: 'shockwave',
-      baseScale: scale,
-      shaderMat: mat,
-    });
+    // No generic shockwave rings (li): faint dust + shaped embers only.
+    void z; void life;
+    this.spawnSmoke(x, flatGround ? y + 0.18 : y, -0.12, 0, flatGround ? 0.5 : 0.9, 0.5, color, scale * 0.85, 0.14);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.spawnBasic('ember', x + Math.cos(a) * scale * 0.55, (flatGround ? y + 0.16 : y + Math.sin(a) * scale * 0.55), 0.3,
+        Math.cos(a) * 3.2, flatGround ? 1.6 : Math.sin(a) * 3.2, 0, 0.38, color, 0.62, a - Math.PI / 2, 0, { gravity: flatGround ? 7 : 3, scaleY: 1.6 });
+    }
   }
 
   private spawnBeam(x: number, y: number, z: number, colorA: string, colorB: string, scaleX = 1.0, scaleY = 1.0, life = 0.55): void {
@@ -1008,22 +999,15 @@ export class VFXManager {
   }
 
   private spawnEnergyShell(x: number, y: number, z: number, colorA: string, colorB: string, scale = 1.2, life = 0.52, opacity = 0.9): void {
-    const mat = this.acquireMat(`shell:${colorA}:${colorB}:${opacity}`, () => createEnergyShellMaterial(colorA, colorB, opacity));
-    const mesh = new THREE.Mesh(this.shellGeo, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.setScalar(scale);
-    this.pushParticle({
-      obj: mesh,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      life,
-      maxLife: life,
-      kind: 'energy_shell',
-      baseScale: scale,
-      growTo: scale * 1.65,
-      shaderMat: mat,
-    });
+    // No generic energy-shell bubble/ring: burst of shaped embers + smoke.
+    void z; void life; void opacity;
+    this.spawnBasic('burst', x, y, 0.42, 0, 0, 0, 0.3, colorA, scale * 1.5, 0.3, -1.6);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.spawnBasic('ember', x + Math.cos(a) * scale * 0.7, y + Math.sin(a) * scale * 0.7, 0.34,
+        Math.cos(a) * 2.6, Math.sin(a) * 2.6 + 1.2, 0, 0.42, i % 2 ? colorB : colorA, 0.7, a - Math.PI / 2, 0, { gravity: 4, scaleY: 1.6 });
+    }
+    this.spawnSmoke(x, y - 0.3, -0.12, 0, 0.8, 0.6, colorA, scale * 1.1, 0.12);
   }
 
   private spawnWebDisc(x: number, y: number, z: number, color: string, scale = 1.0, life = 0.52, flatGround = false): void {
@@ -2051,7 +2035,7 @@ export class VFXManager {
     this.staticHopVfx.dispose();
     this.bespokeProjMgr.dispose();
     this.sparkGeo.dispose();
-    this.ringGeo.dispose();
+    this.starGeo.dispose();
     this.shockPlaneGeo.dispose();
     this.dustGeo.dispose();
     this.shardGeo.dispose();

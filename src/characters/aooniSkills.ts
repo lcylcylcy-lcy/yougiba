@@ -16,7 +16,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/1.png`, attackType: '彈跳投射', rangeLabel: '遠距離・地面',
     category: 'single', totalFrames: 26, cooldownFrames: 20, energyGain: 7,
     cancelWindow: { start: 14, end: 26, into: ['2', '12', '13'] }, // 奶蛋起手→衝撞/打小腿/鬼爪追擊
-    animId: 'aooni_naidan_bounce', vfxStyle: 'aooni_naidan_bounce', sfxKey: 'aooni_naidan_bounce', qualityStatus: 'needs_rework', designNote: '卡比重做：小蛋原圖+虛線預判+黏臉減速1秒，彈跳封路；專屬音效，待 li 驗收', fxColor: '#2dd4bf',
+    animId: 'aooni_naidan_bounce', vfxStyle: 'aooni_naidan_bounce', sfxKey: 'aooni_naidan_bounce', qualityStatus: 'needs_rework', designNote: '小蛋原圖+虛線預判+黏臉減速1秒，彈跳封路', fxColor: '#2dd4bf',
     lunges: [{ frame: 6, vx: 5 }],
     hitboxes: [],
     projectiles: [{ spawnFrame: 10, offsetX: 1.0, offsetY: 0.95, speedX: 15, speedY: 4.6, radius: 0.3, lifeFrames: 95, damage: 7, knockbackBase: 5.6, knockbackScaling: 0.38, angleDeg: 24, hitstun: 17, hitstop: 4, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.85, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 60 } }],
@@ -28,7 +28,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'single', totalFrames: 28, cooldownFrames: 28, energyGain: 9,
     cancelWindow: { start: 16, end: 28, into: ['12', '13', '3'] }, // 衝撞命中→打小腿浮空/鬼爪/奸笑
     armorFrames: [3, 16],
-    animId: 'aooni_oni_dash', vfxStyle: 'aooni_oni_dash', sfxKey: 'aooni_oni_dash', qualityStatus: 'needs_rework', designNote: '卡比重做：假身投射物騙位，本體不動奸笑；專屬音效，待 li 驗收', fxColor: '#14b8a6',
+    animId: 'aooni_oni_dash', vfxStyle: 'aooni_oni_dash', sfxKey: 'aooni_oni_dash', qualityStatus: 'needs_rework', designNote: '假身投射物騙位，本體不動奸笑', fxColor: '#14b8a6',
     lunges: [],
     hitboxes: [],
     projectiles: [{ spawnFrame: 12, offsetX: 0.9, offsetY: 0.85, speedX: 16.5, speedY: 0, radius: 0.72, lifeFrames: 34, damage: 11, knockbackBase: 10.4, knockbackScaling: 0.88, angleDeg: 38, hitstun: 21, hitstop: 6, color: '#14b8a6', shape: 'orb', visualVariant: 'aooni_clone' }],
@@ -40,7 +40,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'single', totalFrames: 34, cooldownFrames: 44, energyGain: 12,
     cancelWindow: { start: 18, end: 30, into: ['1', '23'] }, // 奸笑震開→奶蛋/雷鳴突刺
     armorFrames: [2, 16],
-    animId: 'aooni_sly_laugh_guard', vfxStyle: 'aooni_sly_laugh_guard', sfxKey: 'aooni_sly_laugh_guard', qualityStatus: 'needs_rework', designNote: '卡比重做：地面凝視眼+減速壓制，不用大頭；專屬音效，待 li 驗收', fxColor: '#a855f7',
+    animId: 'aooni_sly_laugh_guard', vfxStyle: 'aooni_sly_laugh_guard', sfxKey: 'aooni_sly_laugh_guard', qualityStatus: 'needs_rework', designNote: '地面凝視眼+減速壓制，不用大頭', fxColor: '#a855f7',
     lunges: [{ frame: 12, vx: 4 }],
     hitboxes: [{ id: 'ao3_wave', offsetX: 0, offsetY: 0.75, radius: 2.05, activeStart: 14, activeEnd: 26, damage: 7, knockbackBase: 6.2, knockbackScaling: 0.42, angleDeg: 22, hitstun: 16, hitstop: 4, shieldDamage: 10, fxColor: '#a855f7', impact: 'medium', effect: { kind: 'slow', frames: 95 } }],
     projectiles: [],
@@ -52,7 +52,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 30, cooldownFrames: 56, energyGain: 13,
     cancelWindow: { start: 16, end: 30, into: ['23', '13', '312'] }, // 打小腿浮空→雷鳴突刺對空/鬼爪/交叉終結
     armorFrames: [3, 10],
-    animId: 'aooni_calf_kick', vfxStyle: 'aooni_calf_kick', sfxKey: 'aooni_calf_kick', qualityStatus: 'needs_rework', designNote: '卡比重做：地面鬼手低段絆倒，拍中跪地；專屬音效，待 li 驗收', fxColor: '#0d9488',
+    animId: 'aooni_calf_kick', vfxStyle: 'aooni_calf_kick', sfxKey: 'aooni_calf_kick', qualityStatus: 'needs_rework', designNote: '地面鬼手低段絆倒，拍中跪地', fxColor: '#0d9488',
     lunges: [{ frame: 5, vx: 4 }],
     hitboxes: [{ id: 'ao12_calf', offsetX: 1.75, offsetY: 0.32, radius: 1.05, activeStart: 15, activeEnd: 21, damage: 11, knockbackBase: 7.4, knockbackScaling: 0.55, angleDeg: 16, hitstun: 30, hitstop: 7, shieldDamage: 14, fxColor: '#0d9488', impact: 'heavy', effect: { kind: 'trip', frames: 38 } }],
     projectiles: [],
@@ -64,7 +64,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 32, cooldownFrames: 60, energyGain: 13,
     cancelWindow: { start: 20, end: 32, into: ['2', '31'] }, // 環繞壓制→衝撞/撲擊
     projectileGuard: { frames: [6, 27], mode: 'block', radius: 1.95 },
-    animId: 'aooni_naidan_orbit', vfxStyle: 'aooni_naidan_orbit', sfxKey: 'aooni_naidan_orbit', qualityStatus: 'needs_rework', designNote: '卡比重做：小蛋環繞護衛+擋投射物；專屬音效，待 li 驗收', fxColor: '#8b5cf6',
+    animId: 'aooni_naidan_orbit', vfxStyle: 'aooni_naidan_orbit', sfxKey: 'aooni_naidan_orbit', qualityStatus: 'needs_rework', designNote: '小蛋環繞護衛+擋投射物', fxColor: '#8b5cf6',
     lunges: [{ frame: 5, vx: 6 }],
     hitboxes: [
       { id: 'ao21_l', offsetX: -1.4, offsetY: 1.0, radius: 0.8, activeStart: 6, activeEnd: 24, damage: 9, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 130, hitstun: 18, hitstop: 5, shieldDamage: 12, fxColor: '#facc15', impact: 'medium' },
@@ -78,7 +78,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/13.png`, attackType: '中距爪擊', rangeLabel: '中遠距離',
     category: 'double', totalFrames: 30, cooldownFrames: 56, energyGain: 13,
     cancelWindow: { start: 16, end: 30, into: ['31', '23', '312'] }, // 鬼爪→撲擊/突刺/交叉
-    animId: 'aooni_oni_claw', vfxStyle: 'aooni_oni_claw', sfxKey: 'aooni_oni_claw', qualityStatus: 'needs_rework', designNote: '卡比重做：延遲顯形細爪痕；專屬音效，待 li 驗收', fxColor: '#5eead4',
+    animId: 'aooni_oni_claw', vfxStyle: 'aooni_oni_claw', sfxKey: 'aooni_oni_claw', qualityStatus: 'needs_rework', designNote: '延遲顯形細爪痕', fxColor: '#5eead4',
     lunges: [{ frame: 8, vx: 6 }],
     hitboxes: [{ id: 'ao13_claw', offsetX: 2.25, offsetY: 1.15, radius: 1.25, activeStart: 17, activeEnd: 22, damage: 12, knockbackBase: 10.8, knockbackScaling: 0.88, angleDeg: 42, hitstun: 21, hitstop: 6, shieldDamage: 14, fxColor: '#5eead4', impact: 'heavy' }],
     projectiles: [],
@@ -90,7 +90,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 32, cooldownFrames: 62, energyGain: 14,
     cancelWindow: { start: 20, end: 32, into: ['3', '132'] }, // 撲擊壓倒→奸笑/奶蛋爆裂
     armorFrames: [3, 14],
-    animId: 'aooni_eerie_pounce', vfxStyle: 'aooni_eerie_pounce', sfxKey: 'aooni_eerie_pounce', qualityStatus: 'needs_rework', designNote: '卡比重做：門縫探頭偷襲咬合；專屬音效，待 li 驗收', fxColor: '#6d28d9',
+    animId: 'aooni_eerie_pounce', vfxStyle: 'aooni_eerie_pounce', sfxKey: 'aooni_eerie_pounce', qualityStatus: 'needs_rework', designNote: '門縫探頭偷襲咬合', fxColor: '#6d28d9',
     lunges: [{ frame: 14, vx: 7 }],
     hitboxes: [{ id: 'ao31_pounce', offsetX: 1.85, offsetY: 0.95, radius: 1.05, activeStart: 16, activeEnd: 23, damage: 14, knockbackBase: 12.2, knockbackScaling: 0.95, angleDeg: 48, hitstun: 24, hitstop: 8, shieldDamage: 18, fxColor: '#6d28d9', impact: 'heavy' }],
     projectiles: [],
@@ -101,7 +101,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/23.png`, attackType: '對空突刺', rangeLabel: '中・高空',
     category: 'double', totalFrames: 32, cooldownFrames: 64, energyGain: 14,
     cancelWindow: { start: 20, end: 32, into: ['32', '312'] }, // 突刺挑空→天花板墜落/交叉
-    animId: 'aooni_thunder_thrust', vfxStyle: 'aooni_thunder_thrust', sfxKey: 'aooni_thunder_thrust', qualityStatus: 'needs_rework', designNote: '卡比重做：按住蓄力細金雷貫穿；專屬音效，待 li 驗收', fxColor: '#99f6e4',
+    animId: 'aooni_thunder_thrust', vfxStyle: 'aooni_thunder_thrust', sfxKey: 'aooni_thunder_thrust', qualityStatus: 'needs_rework', designNote: '按住蓄力細金雷貫穿', fxColor: '#99f6e4',
     charge: { holdFrame: 10, maxFrames: 26 },
     lunges: [{ frame: 12, vx: 4, vy: 8, overrideY: true }],
     hitboxes: [],
@@ -114,7 +114,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 36, cooldownFrames: 70, energyGain: 15,
     cancelWindow: { start: 28, end: 36, into: ['3', '123'] }, // 墜砸→奸笑/迴廊
     armorFrames: [4, 17],
-    animId: 'aooni_ceiling_drop', vfxStyle: 'aooni_ceiling_drop', sfxKey: 'aooni_ceiling_drop', qualityStatus: 'needs_rework', designNote: '卡比重做：影子預警落點墜砸；專屬音效，待 li 驗收', fxColor: '#7c3aed',
+    animId: 'aooni_ceiling_drop', vfxStyle: 'aooni_ceiling_drop', sfxKey: 'aooni_ceiling_drop', qualityStatus: 'needs_rework', designNote: '影子預警落點墜砸', fxColor: '#7c3aed',
     lunges: [{ frame: 3, vx: 2, vy: 14, overrideY: true }, { frame: 14, vx: 14, vy: -21, overrideY: true }],
     hitboxes: [{ id: 'ao32_drop', offsetX: 0.5, offsetY: 0.55, radius: 1.65, activeStart: 22, activeEnd: 29, damage: 16, knockbackBase: 13.6, knockbackScaling: 0.98, angleDeg: 64, hitstun: 26, hitstop: 8, shieldDamage: 20, fxColor: '#7c3aed', impact: 'heavy' }],
     projectiles: [],
@@ -126,7 +126,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 42, cooldownFrames: 148, energyGain: 20,
     cancelWindow: { start: 32, end: 42, into: ['321'] }, // 迴廊甩飛→降臨終結
     armorFrames: [4, 24],
-    animId: 'aooni_laugh_corridor', vfxStyle: 'aooni_laugh_corridor', sfxKey: 'aooni_laugh_corridor', qualityStatus: 'needs_rework', designNote: '卡比重做：雙門笑聲推擠控場；專屬音效，待 li 驗收', fxColor: '#2dd4bf',
+    animId: 'aooni_laugh_corridor', vfxStyle: 'aooni_laugh_corridor', sfxKey: 'aooni_laugh_corridor', qualityStatus: 'needs_rework', designNote: '雙門笑聲推擠控場', fxColor: '#2dd4bf',
     lunges: [],
     hitboxes: [
       { id: 'ao123_push1', offsetX: 0, offsetY: 1.0, radius: 2.2, activeStart: 12, activeEnd: 19, damage: 6, knockbackBase: 8.5, knockbackScaling: 0.5, angleDeg: 12, hitstun: 15, hitstop: 4, shieldDamage: 10, fxColor: '#2dd4bf', impact: 'medium', effect: { kind: 'push', frames: 0 } },
@@ -140,7 +140,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/132.png`, attackType: '放射爆裂', rangeLabel: '廣範圍',
     category: 'triple', totalFrames: 40, cooldownFrames: 146, energyGain: 20,
     armorFrames: [3, 16],
-    animId: 'aooni_naidan_burst', vfxStyle: 'aooni_naidan_burst', sfxKey: 'aooni_naidan_burst', qualityStatus: 'needs_rework', designNote: '卡比重做：定時膨脹爆彈，小範圍大擊飛；專屬音效，待 li 驗收', fxColor: '#c084fc',
+    animId: 'aooni_naidan_burst', vfxStyle: 'aooni_naidan_burst', sfxKey: 'aooni_naidan_burst', qualityStatus: 'needs_rework', designNote: '定時膨脹爆彈，小範圍大擊飛', fxColor: '#c084fc',
     lunges: [{ frame: 6, vx: 5 }],
     hitboxes: [{ id: 'ao132_burst', offsetX: 0.9, offsetY: 0.95, radius: 1.85, activeStart: 24, activeEnd: 30, damage: 19, knockbackBase: 16.2, knockbackScaling: 1.34, angleDeg: 48, hitstun: 30, hitstop: 10, shieldDamage: 22, fxColor: '#c084fc', impact: 'super' }],
     projectiles: [],
@@ -152,7 +152,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 44, cooldownFrames: 144, energyGain: 20,
     invulnFrames: [2, 20],
     projectileGuard: { frames: [2, 26], mode: 'reflect', radius: 2.05 },
-    animId: 'aooni_oni_barrier', vfxStyle: 'aooni_oni_barrier', sfxKey: 'aooni_oni_barrier', qualityStatus: 'needs_rework', designNote: '卡比重做：小結界反射投射物；專屬音效，待 li 驗收', fxColor: '#14b8a6',
+    animId: 'aooni_oni_barrier', vfxStyle: 'aooni_oni_barrier', sfxKey: 'aooni_oni_barrier', qualityStatus: 'needs_rework', designNote: '小結界反射投射物', fxColor: '#14b8a6',
     lunges: [],
     hitboxes: [{ id: 'ao213_dome', offsetX: 0, offsetY: 1.05, radius: 1.95, activeStart: 28, activeEnd: 35, damage: 18, knockbackBase: 12.8, knockbackScaling: 1.05, angleDeg: 44, hitstun: 24, hitstop: 8, shieldDamage: 17, fxColor: '#14b8a6', impact: 'heavy', effect: { kind: 'push', frames: 0 } }],
     projectiles: [],
@@ -163,7 +163,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/231.png`, attackType: '連發彈跳砲', rangeLabel: '全距離・地面',
     category: 'triple', totalFrames: 42, cooldownFrames: 150, energyGain: 19,
     cancelWindow: { start: 28, end: 42, into: ['2', '312'] }, // 三連封線→衝撞/交叉
-    animId: 'aooni_triple_naidan', vfxStyle: 'aooni_triple_naidan', sfxKey: 'aooni_triple_naidan', qualityStatus: 'needs_rework', designNote: '卡比重做：三蛋高低彈跳封路；專屬音效，待 li 驗收', fxColor: '#a855f7',
+    animId: 'aooni_triple_naidan', vfxStyle: 'aooni_triple_naidan', sfxKey: 'aooni_triple_naidan', qualityStatus: 'needs_rework', designNote: '三蛋高低彈跳封路', fxColor: '#a855f7',
     lunges: [{ frame: 7, vx: -3 }, { frame: 30, vx: 9 }],
     hitboxes: [],
     projectiles: [
@@ -179,7 +179,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 42, cooldownFrames: 140, energyGain: 21,
     cancelWindow: { start: 30, end: 42, into: ['321'] }, // 交叉→降臨終結
     armorFrames: [5, 18],
-    animId: 'aooni_ghost_cross', vfxStyle: 'aooni_ghost_cross', sfxKey: 'aooni_ghost_cross', qualityStatus: 'needs_rework', designNote: '卡比重做：瞬移換位交叉，殘影留原地；專屬音效，待 li 驗收', fxColor: '#0d9488',
+    animId: 'aooni_ghost_cross', vfxStyle: 'aooni_ghost_cross', sfxKey: 'aooni_ghost_cross', qualityStatus: 'needs_rework', designNote: '瞬移換位交叉，殘影留原地', fxColor: '#0d9488',
     lunges: [{ frame: 12, vx: 3, blinkX: 4.6 }],
     hitboxes: [
       { id: 'ao312_c1', offsetX: 0.4, offsetY: 1.15, radius: 1.45, activeStart: 13, activeEnd: 19, damage: 10, knockbackBase: 6.4, knockbackScaling: 0.36, angleDeg: 46, hitstun: 19, hitstop: 6, shieldDamage: 16, fxColor: '#0d9488', impact: 'heavy' },
@@ -193,7 +193,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/321.png`, attackType: '終極爆發', rangeLabel: '全範圍',
     category: 'triple', totalFrames: 46, cooldownFrames: 155, energyGain: 22,
     armorFrames: [3, 22],
-    animId: 'aooni_descent_ult', vfxStyle: 'aooni_descent_ult', sfxKey: 'aooni_descent_ult', qualityStatus: 'needs_rework', designNote: '卡比重做：背景小血月+露頭咬合終結；專屬音效，待 li 驗收', fxColor: '#c084fc',
+    animId: 'aooni_descent_ult', vfxStyle: 'aooni_descent_ult', sfxKey: 'aooni_descent_ult', qualityStatus: 'needs_rework', designNote: '背景小血月+露頭咬合終結', fxColor: '#c084fc',
     lunges: [{ frame: 4, vx: 0, vy: 7, overrideY: true }, { frame: 16, vx: 10, vy: -4, overrideY: true }],
     hitboxes: [{ id: 'ao321_ult', offsetX: 1.55, offsetY: 1.05, radius: 1.85, activeStart: 22, activeEnd: 31, damage: 23, knockbackBase: 16.4, knockbackScaling: 1.4, angleDeg: 52, hitstun: 34, hitstop: 12, shieldDamage: 26, fxColor: '#c084fc', impact: 'super' }],
     projectiles: [],

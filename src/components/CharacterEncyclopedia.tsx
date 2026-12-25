@@ -170,7 +170,7 @@ export function CharacterEncyclopedia({
                   角色圖鑑
                 </h2>
                 <p className="text-[10px] sm:text-xs text-slate-300 font-semibold">
-                  八位角色・每位 15 招（共 120 招）
+                  
                 </p>
               </div>
             </div>
@@ -219,32 +219,6 @@ export function CharacterEncyclopedia({
                       {c.tagline}
                     </p>
 
-                    {/* Preview 3 starter PNG icons */}
-                    <div className="enc-card-foot hidden items-center justify-between pt-2 border-t border-white/10">
-                      <div className="flex items-center gap-1.5">
-                        {(['1', '2', '3'] as SkillSequenceId[]).map((sid) => {
-                          const sk = c.skills[sid];
-                          return (
-                            <div
-                              key={sid}
-                              className="w-7 h-7 rounded-md overflow-hidden border border-white/25 bg-[#050d1f]"
-                            >
-                              {sk?.iconUrl && (
-                                <img
-                                  src={sk.iconUrl}
-                                  alt={sk.label}
-                                  className="w-full h-full object-cover"
-                                  draggable={false}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <span className="text-[11px] font-black text-yellow-300 group-hover:translate-x-0.5 transition-transform">
-                        查看詳情 →
-                      </span>
-                    </div>
                   </div>
                 </div>
               );
@@ -310,7 +284,7 @@ export function CharacterEncyclopedia({
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1689ff] hover:bg-[#3aa0ff] border border-white/30 text-xs font-black shadow-md"
           >
             <Swords className="w-3.5 h-3.5" />
-            選用出戰
+            出戰
           </button>
         </div>
       </div>
@@ -350,12 +324,12 @@ export function CharacterEncyclopedia({
 
             {/* Real Numerical Stats from FighterDef */}
             <div className="space-y-2">
-              <div className="text-[11px] font-black tracking-wider text-yellow-300">基礎戰鬥數值</div>
+              <div className="text-[11px] font-black tracking-wider text-yellow-300">能力</div>
               {[
-                { label: '重量（耐擊飛）', val: def.stats.weight, max: 140 },
-                { label: '衝刺速度', val: def.stats.runSpeed, max: 18 },
-                { label: '空中機動', val: def.stats.airSpeed, max: 14 },
-                { label: '跳躍爆發', val: def.stats.jumpForce, max: 20 },
+                { label: '重量', val: def.stats.weight, max: 140 },
+                { label: '速度', val: def.stats.runSpeed, max: 18 },
+                { label: '空中', val: def.stats.airSpeed, max: 14 },
+                { label: '跳躍', val: def.stats.jumpForce, max: 20 },
               ].map((st) => (
                 <div key={st.label} className="space-y-0.5">
                   <div className="flex justify-between text-[11px] font-bold text-slate-300">
@@ -374,7 +348,7 @@ export function CharacterEncyclopedia({
                 </div>
               ))}
               <div className="text-[11px] text-slate-300 font-bold pt-1">
-                空中最大跳躍段數：<span className="text-yellow-300">{def.stats.maxJumps} 段</span>
+                跳躍段數：<span className="text-yellow-300">{def.stats.maxJumps} 段</span>
               </div>
             </div>
 
@@ -383,7 +357,7 @@ export function CharacterEncyclopedia({
               className="mt-auto py-3 px-4 rounded-xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(250,204,21,0.3)] active:scale-95 transition-transform"
             >
               <Sparkles className="w-4 h-4" />
-              進入技能圖鑑（15 招即時預覽）
+              技能
             </button>
           </div>
         ) : (
@@ -442,6 +416,8 @@ export function CharacterEncyclopedia({
                           src={sk.iconUrl}
                           alt={sk.label}
                           className="w-full h-full object-cover"
+                          loading="lazy"
+                          decoding="async"
                           draggable={false}
                         />
                       )}
@@ -486,7 +462,7 @@ export function CharacterEncyclopedia({
           {/* Floating subtle viewport hints & zoom controls */}
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 border border-white/15 flex items-center gap-1.5 text-[10px] font-bold text-white/90">
             <MoveHorizontal className="w-3.5 h-3.5 text-yellow-300" />
-            拖曳旋轉 3D 模型
+            
           </div>
 
           <div className="pointer-events-auto absolute bottom-3 right-3 flex items-center gap-1.5">
@@ -523,6 +499,8 @@ export function CharacterEncyclopedia({
                     src={selectedSkill.iconUrl}
                     alt={selectedSkill.label}
                     className="w-full h-full object-cover"
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                   />
                 )}
@@ -537,7 +515,7 @@ export function CharacterEncyclopedia({
                   {selectedSkill.label}
                 </h3>
                 <div className="text-[11px] font-bold text-sky-300">
-                  {selectedSkill.attackType ?? '獨立技能'}・{selectedSkill.rangeLabel ?? '中距離'}
+                  {selectedSkill.attackType ?? '技能'}・{selectedSkill.rangeLabel ?? '中距離'}
                 </div>
               </div>
             </div>
@@ -546,40 +524,29 @@ export function CharacterEncyclopedia({
               {selectedSkill.summary}
             </p>
 
-            {selectedSkill.designNote && (
-              <div
-                className={`text-[11px] leading-relaxed p-2.5 rounded-xl border ${
-                  selectedSkill.qualityStatus === 'benchmark'
-                    ? 'bg-amber-500/12 border-amber-300/60 text-amber-100'
-                    : 'bg-sky-500/10 border-sky-300/35 text-sky-100'
-                }`}
-              >
-                {selectedSkill.designNote}
-              </div>
-            )}
-
+            
             {/* Real Single-Source-of-Truth Combat Metrics */}
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="p-2 rounded-lg bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 font-bold">總傷害值</div>
+                <div className="text-[10px] text-slate-400 font-bold">傷害</div>
                 <div className="text-base font-black text-amber-300 tabular-nums">
                   {skillStats.totalDamage}%
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 font-bold">最大擊飛值</div>
+                <div className="text-[10px] text-slate-400 font-bold">擊飛</div>
                 <div className="text-base font-black text-rose-300 tabular-nums">
                   {skillStats.maxKnockback.toFixed(1)}
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 font-bold">冷卻時間</div>
+                <div className="text-[10px] text-slate-400 font-bold">冷卻</div>
                 <div className="text-base font-black text-sky-300 tabular-nums">
                   {skillStats.cooldownSec}s
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 font-bold">動作時長</div>
+                <div className="text-[10px] text-slate-400 font-bold">時長</div>
                 <div className="text-base font-black text-emerald-300 tabular-nums">
                   {selectedSkill.totalFrames}F
                 </div>

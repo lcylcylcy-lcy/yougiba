@@ -15,10 +15,16 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;800;900&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-loader" style="position:fixed;inset:0;background:#081426;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:sans-serif;z-index:99">
+      <div style="font-size:34px;font-weight:900">優級吧！</div>
+      <div style="width:min(260px,60vw);height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden"><div id="boot-bar" style="height:100%;width:30%;border-radius:99px;background:#1689ff;transition:width .3s"></div></div>
+      <div id="boot-text" style="font-size:13px;opacity:.8">載入中…</div>
+    </div>
+    <script>window.__bootProgress=function(p,t){var b=document.getElementById('boot-bar'),x=document.getElementById('boot-text');if(b)b.style.width=p+'%';if(x&&t)x.textContent=t;};</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

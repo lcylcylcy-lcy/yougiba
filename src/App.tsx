@@ -1,19 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BookOpen, Flame, Music, Play, Shield, Swords, Timer, Users, Volume2, VolumeX, Wrench } from 'lucide-react';
-import { CharacterEncyclopedia } from './components/CharacterEncyclopedia';
-import { CharacterSelect } from './components/CharacterSelect';
 import { CombatHud } from './components/CombatHud';
-import { DevDrawer } from './components/DevDrawer';
 import { MobileControls } from './components/MobileControls';
-import OnlineLobby, { OnlineStart } from './components/OnlineLobby';
-import { ResultsScreen } from './components/ResultsScreen';
-import { SkillShowcase } from './components/SkillShowcase';
-import { StageSelect } from './components/StageSelect';
+import type { OnlineStart } from './components/OnlineLobby';
 import { getCharacters } from './characters/registry';
 import { GameMode, MatchConfig } from './core/types';
 import { loadSettings, saveSettings } from './core/settings';
 import { STAGES } from './stages/registry';
 import { GameSceneManager, HudStateSnapshot } from './game/renderer';
+import { preloadPaperArt } from './game/paperArt';
+
+// Off-title screens + Firebase lobby load on demand, not in first paint.
+const CharacterEncyclopedia = lazy(() => import('./components/CharacterEncyclopedia').then(m => ({ default: m.CharacterEncyclopedia })));
+const CharacterSelect = lazy(() => import('./components/CharacterSelect').then(m => ({ default: m.CharacterSelect })));
+const DevDrawer = lazy(() => import('./components/DevDrawer').then(m => ({ default: m.DevDrawer })));
+const ResultsScreen = lazy(() => import('./components/ResultsScreen').then(m => ({ default: m.ResultsScreen })));
+const SkillShowcase = lazy(() => import('./components/SkillShowcase').then(m => ({ default: m.SkillShowcase })));
+const StageSelect = lazy(() => import('./components/StageSelect').then(m => ({ default: m.StageSelect })));
+const OnlineLobby = lazy(() => import('./components/OnlineLobby'));
 
 type Screen = 'title' | 'char_select' | 'stage_select' | 'playing' | 'results' | 'encyclopedia';
 
@@ -113,6 +117,15 @@ export default function App() {
     };
     // Mount 3D engine once
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Warm character original-art PNGs in idle time (encyclopedia/select
+  // portraits then appear instantly instead of loading on open).
+  useEffect(() => {
+    const warm = () => preloadPaperArt(getCharacters().map((c) => c.rig.modelArchetype));
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: object) => number }).requestIdleCallback;
+    if (ric) ric(warm, { timeout: 2500 });
+    else window.setTimeout(warm, 1200);
   }, []);
 
   // Persist audio + last local match setup (never an online match config)
@@ -250,6 +263,7 @@ export default function App() {
   };
 
   return (
+    <Suspense fallback={<div className="absolute inset-0 z-40 flex items-center justify-center bg-[#081426]/70 text-white text-sm font-black">載入中…</div>}>
     <div className="game-root relative overflow-hidden bg-[#081426] select-none font-sans">
       {/* Persistent Full-Viewport 3D WebGL Canvas */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
@@ -268,7 +282,7 @@ export default function App() {
       <div className="rotate-prompt absolute inset-0 z-[60] flex-col items-center justify-center gap-4 bg-[#0b0e14] text-white text-center p-8">
         <div className="text-5xl" aria-hidden>⟳</div>
         <div className="text-2xl font-black">請橫屏遊玩</div>
-        <p className="text-sm text-zinc-300">優級吧！是橫屏遊戲，把手機轉橫就能滿版開打。</p>
+        <p className="text-sm text-zinc-300">把手機轉橫。</p>
       </div>
 
       {perfText && (
@@ -334,7 +348,7 @@ export default function App() {
                   <Flame className="w-6 h-6 text-white fill-white" />
                   <div className="text-left">
                     <div className="text-xl font-black tracking-wide">命數亂鬥</div>
-                    <div className="text-[10px] font-bold text-sky-100">STOCK BATTLE・1~4人</div>
+                    <div className="text-[10px] font-bold text-sky-100">1~4人</div>
                   </div>
                 </div>
                 <Play className="w-5 h-5 fill-white text-white" />
@@ -362,7 +376,7 @@ export default function App() {
                 className="flex items-center justify-center gap-2 px-4 py-3 bg-[#09aa61] hover:bg-[#0ac470] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
               >
                 <Users className="w-4 h-4 text-sky-200" />
-                <span>線上對戰・房間代碼</span>
+                <span>線上對戰</span>
               </button>
 
               <button
@@ -381,7 +395,7 @@ export default function App() {
                 className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0f1c38] hover:bg-[#1f2937] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-xs tracking-wider"
               >
                 <Swords className="w-3.5 h-3.5 text-sky-200" />
-                <span>操作說明 / 自訂角色 / 偵錯</span>
+                <span>設定</span>
               </button>
             </div>
           </div>
@@ -562,5 +576,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </Suspense>
   );
 }

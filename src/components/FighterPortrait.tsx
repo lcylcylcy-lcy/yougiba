@@ -25,7 +25,11 @@ export function FighterPortrait({ characterId, className = 'w-full h-full' }: Fi
         alt={def.name}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
-        className={`${className} object-contain object-bottom select-none`}
+        className={`${className} select-none`}
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
+        style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom', padding: '2%' }}
         draggable={false}
       />
     );

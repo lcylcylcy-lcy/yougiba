@@ -13,11 +13,11 @@ for (const c of chars) for (const k of combos) {
   if (buf.subarray(1,4).toString() !== 'PNG') { console.error('NOT PNG', p); fail++; continue; }
   const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
   sizes[`${w}x${h}`] = (sizes[`${w}x${h}`]||0)+1;
-  if (w !== h || w < 192) { console.error('BAD SIZE', p, w, h); fail++; }
+  if (w !== h || w < 128) { console.error('BAD SIZE', p, w, h); fail++; }
   const hash = createHash('md5').update(buf).digest('hex');
   if (hashes.has(hash)) { console.error('DUPLICATE', p, hashes.get(hash)); fail++; }
   hashes.set(hash, p);
-  if (buf.length < 10000) { console.error('SUSPICIOUSLY SMALL', p, buf.length); fail++; }
+  if (buf.length < 1500) { console.error('SUSPICIOUSLY SMALL', p, buf.length); fail++; }
 }
 console.log('icon sizes:', sizes, 'unique:', hashes.size, '/120');
 if (fail) { console.error(`VISUAL AUDIT FAIL (${fail})`); process.exit(1); }

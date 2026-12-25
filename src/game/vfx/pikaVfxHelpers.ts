@@ -6,6 +6,25 @@ import * as THREE from 'three';
  * curved bezier tube helper) — ZERO finished skill templates or shared visual effects!
  */
 
+
+/** Jagged starburst / tapered crescent — no generic rings or sectors. */
+export function splashGeo(r: number, arc = Math.PI * 2): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  if (arc < Math.PI * 1.9) {
+    shape.absarc(0, 0, r, -arc / 2, arc / 2, false);
+    shape.absarc(r * 0.38, 0, r * 0.82, arc / 2, -arc / 2, true);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rad = i % 2 === 0 ? r : r * 0.68;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.closePath();
+  }
+  return new THREE.ShapeGeometry(shape, 24);
+}
+
 export interface JaggedRibbonSpec {
   start: THREE.Vector3;
   end: THREE.Vector3;
