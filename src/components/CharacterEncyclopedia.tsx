@@ -11,6 +11,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { getCharacter, getCharacters } from '../characters/registry';
+import { COMBO_ROUTES, recommendedNext } from '../characters/comboRoutes';
 import { ALL_SKILL_IDS, IndependentSkillDef, SkillSequenceId } from '../core/skillTypes';
 import { FighterPortrait } from './FighterPortrait';
 
@@ -519,6 +520,31 @@ export function CharacterEncyclopedia({
             <p className="text-xs text-slate-200 leading-relaxed bg-white/5 p-2.5 rounded-xl border border-white/10">
               {selectedSkill.summary}
             </p>
+
+            {(() => {
+              const next = selectedSkill.cancelWindow?.into ?? recommendedNext(charId, selectedSkill.id);
+              const routes = (COMBO_ROUTES[charId] ?? []).filter((r) => r.includes(selectedSkill.id));
+              if (next.length === 0 && routes.length === 0) return null;
+              return (
+                <div className="text-[11px] bg-yellow-300/10 border border-yellow-300/25 rounded-xl p-2.5 flex flex-col gap-1.5">
+                  {next.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="font-black text-yellow-200">接技</span>
+                      {next.map((id) => (
+                        <span key={id} className="px-1.5 py-0.5 rounded-full bg-white/10 border border-white/20 font-bold text-white">
+                          {id.split('').join('→')} {def.skills[id]?.label ?? id}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {routes.map((r, i) => (
+                    <div key={i} className="text-slate-300 font-bold">
+                      {r.map((id) => `${id} ${def.skills[id]?.label ?? id}`).join(' → ')}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             
             {/* Real Single-Source-of-Truth Combat Metrics */}

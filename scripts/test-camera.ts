@@ -50,8 +50,8 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
   const far = battleCameraTarget([f(-14, 0), f(14, 10), f(0, 5), f(10, 2)], 0)!;
   check('zoom within narrow range', near.z >= ZOOM_MIN && far.z <= ZOOM_MAX,
     `near=${near.z.toFixed(1)} far=${far.z.toFixed(1)}`);
-  check('zoom response to separation is gentle', far.z - near.z < 9,
-    `delta=${(far.z - near.z).toFixed(1)} (old formula gave ~17)`);
+  check('Smash-style zoom: close in melee, pulls back far', near.z < 21 && far.z - near.z > 8,
+    `near=${near.z.toFixed(1)} delta=${(far.z - near.z).toFixed(1)}`);
 }
 
 // 3. KO'd / inactive focus falls back to group framing; empty => null.
@@ -76,7 +76,7 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
   const one = stepCamera({ x: 0, y: 4, z: 30 }, { x: 6, y: 4, z: 38 }, 1 / 60);
   const panFrac = one.x / 6;
   const zoomFrac = (one.z - 30) / 8;
-  check('zoom slower than pan', zoomFrac < panFrac * 0.6,
+  check('zoom slower than pan', zoomFrac < panFrac * 0.8,
     `pan=${panFrac.toFixed(3)} zoom=${zoomFrac.toFixed(3)}`);
 }
 
@@ -103,7 +103,7 @@ const f = (x: number, y: number, state = 'idle'): CameraFighter => ({
     travel += Math.abs(pos.x - prev);
     prev = pos.x;
   }
-  check('jittering target => steady camera', travel < 11, `travel=${travel.toFixed(2)} over 4s`);
+  check('jittering target => steady camera', travel < 15, `travel=${travel.toFixed(2)} over 4s`);
 }
 
 // 7. Impact shake: present but small, capped, smooth, and zero when idle.

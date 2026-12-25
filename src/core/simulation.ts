@@ -45,6 +45,7 @@ import {
   nextRandom,
 } from './rules';
 import { collectSkillPresses, resolveReadySkill, tickSkillCooldowns } from './skillManager';
+import { recommendedNext } from '../characters/comboRoutes';
 import { IndependentSkillDef, SkillSequenceId } from './skillTypes';
 import {
   EMPTY_INPUT,
@@ -919,16 +920,22 @@ export function stepSimulation(
           }
         }
 
-        // Hit-confirm cancel (Aooni Part 1): authored cancelWindow lets a
-        // connected move flow into the next combo piece instead of waiting
-        // out totalFrames. Projectile starters cancel on spawn (chase).
-        if (skill.cancelWindow && f.skillQueue.length > 0
-          && f.stateFrame >= skill.cancelWindow.start
-          && f.stateFrame <= skill.cancelWindow.end
+        // Hit-confirm cancel: authored cancelWindow, else a derived window
+        // into the recommended combo route, so every fighter can chain.
+        // Presses are buffered in skillQueue during the move, so an early
+        // press fires the moment the window opens (input buffer).
+        const cw = skill.cancelWindow ?? {
+          start: Math.max(10, Math.floor(skill.totalFrames * 0.45)),
+          end: skill.totalFrames,
+          into: recommendedNext(f.characterId, skill.id),
+        };
+        if (cw.into.length > 0 && f.skillQueue.length > 0
+          && f.stateFrame >= cw.start
+          && f.stateFrame <= cw.end
           && (f.moveHasHitIds.length > 0 || f.spawnedProjIndices.length > 0)) {
           const seq = f.skillQueue.join('') as SkillSequenceId;
-          const isPrefix = skill.cancelWindow.into.some((id) => id.startsWith(seq) && id !== seq);
-          if (!isPrefix && skill.cancelWindow.into.includes(seq)) {
+          const isPrefix = cw.into.some((id) => id.startsWith(seq) && id !== seq);
+          if (!isPrefix && cw.into.includes(seq)) {
             const next = def.skills[seq];
             if (next && (f.skillCooldowns[next.id] ?? 0) <= 0) {
               executeSkill(state, f, next);
@@ -936,6 +943,20 @@ export function stepSimulation(
               continue;
             }
           }
+        }
+
+        // Anti-stuck (li: barrier ate the button and froze in place):
+        // recovery can always be cancelled by movement/dash/jump, and no
+        // skill may lock a fighter past its totalFrames.
+        const recoveryStart = Math.max(cw.start, Math.floor(skill.totalFrames * 0.62));
+        if (f.stateFrame >= recoveryStart
+          && (input.moveX !== 0 || input.dash || (input.jump && !f.prevInput.jump))) {
+          f.state = f.grounded ? 'idle' : 'fall';
+          f.stateFrame = 0;
+          f.activeSkillId = null;
+          f.chargeFrames = 0;
+          f.skillQueue = []; // buffer was for the cancel window only
+          f.skillQueueTimer = 0;
         }
 
         if (f.stateFrame >= skill.totalFrames) {
@@ -948,6 +969,8 @@ export function stepSimulation(
           f.state = f.grounded ? 'idle' : 'fall';
           f.stateFrame = 0;
           f.activeSkillId = null;
+          f.skillQueue = []; // buffered press expires with the move
+          f.skillQueueTimer = 0;
         }
       }
     } else if (f.state === 'shield') {

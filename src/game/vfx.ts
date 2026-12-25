@@ -1384,98 +1384,6 @@ export class VFXManager {
   }
 
   /**
-   * Cast layer by skill archetype x character language (batch 33).
-   * Archetype gives the shape (pillar/vortex/nova/rain/cross/slash/
-   * guard/slam); the family palette + motif gives the identity. No
-   * shared white core: the brightest point is a small family-pale tint.
-   */
-  private spawnCastLayer(style: SkillVfxStyle, x: number, y: number, facing: 1 | -1, color: string): void {
-    const family = familyOfStyle(style);
-    const pal = FAMILY_PALETTES[family];
-    const main = color;
-    const secondary = pal.secondary;
-    const cy = y + 0.9;
-    const dir = facing;
-    const has = (...words: string[]) => words.some((w) => style.includes(w));
-    const emberCol = (i: number) => (i % 3 === 2 ? pal.deep : i % 2 ? secondary : main);
-
-    if (has('pillar', 'judgment', 'crown', 'aurora')) {
-      this.spawnShockwave(x, y + 0.08, 0, main, 1.7, 0.4, true);
-      this.spawnBasic('burst', x, cy, 0.42, 0, 0, 0, 0.2, pal.pale, 0.55, 0, 2.2);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
-        this.spawnBasic('ember', x + Math.cos(a) * 1.15, y + 0.25, 0.3, Math.cos(a) * 1.6, 6.5 + Math.random() * 3, 0, 0.5, emberCol(i), 0.85, 0, 0, { delay: 0.05 + i * 0.02, scaleY: 1.7 });
-      }
-      this.spawnMotif(family, x, cy + 0.6, 0, 1, 1.05, 0.06, 3);
-      this.spawnSmoke(x, y + 0.35, -0.12, 0, 1.1, 0.65, pal.smoke, 1.5, 0.1);
-    } else if (has('tornado', 'vortex', 'cyclone', 'whirl', 'swirl')) {
-      for (let i = 0; i < 3; i++) {
-        this.spawnBasic('slash', x, y + 0.45 + i * 0.85, 0.35, 0, 0.7, 0, 0.42, i === 1 ? secondary : main, 1.5 - i * 0.22, dir > 0 ? 0.25 : Math.PI - 0.25, dir * (5.5 - i), { delay: i * 0.06, scaleY: 0.62 });
-      }
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        this.spawnBasic('ember', x + Math.cos(a) * 1.3, y + 0.3 + Math.random() * 1.6, 0.28, -Math.sin(a) * 4.5 * dir, 2.6, 0, 0.45, emberCol(i), 0.7, a, 6, { delay: i * 0.025 });
-      }
-      this.spawnMotif(family, x, cy, dir, 0.4, 0.95, 0.08, 3);
-      this.spawnShockwave(x, y + 0.08, 0, secondary, 1.45, 0.38, true);
-    } else if (has('nova', 'burst', 'emp', 'blackout', 'dome', 'cage')) {
-      this.spawnBasic('core', x, cy, 0.46, 0, 0, 0, 0.18, pal.pale, 0.62, 0, 1.6);
-      this.spawnBasic('burst', x, cy, 0.44, 0, 0, 0, 0.34, main, 2.3, 0.4, -1.4, { delay: 0.03 });
-      this.spawnEnergyShell(x, cy, 0.1, main, secondary, 1.15, 0.5, 0.5);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
-        this.spawnBasic('ember', x, cy, 0.32, Math.cos(a) * (7 + Math.random() * 5), Math.sin(a) * (7 + Math.random() * 5), 0, 0.5, emberCol(i), 0.9, a - Math.PI / 2, 0, { delay: 0.04, gravity: 9, scaleY: 1.8 });
-      }
-      this.spawnMotif(family, x, cy, dir, 0.2, 1.25, 0.07, 4);
-      this.spawnSmoke(x, cy - 0.5, -0.14, 0, 0.8, 0.8, pal.smoke, 2.1, 0.16);
-    } else if (has('rain', 'shower', 'volley', 'shrapnel', 'cannon', 'meteor', 'comet')) {
-      // Falling barrage in family shapes: bolts / stars / web strands / leaves.
-      for (let i = 0; i < 9; i++) {
-        const ox = (Math.random() - 0.5) * 5.4 + dir * 1.2;
-        const px = x + ox, py = y + 4.6 + Math.random() * 1.6;
-        const vx = dir * 2.2, vy = -11 - Math.random() * 4, dl = i * 0.045;
-        if (family === 'pika') this.spawnBasic('bolt', px, py, 0.3, vx, vy, 0, 0.42, emberCol(i), 0.17, Math.PI + dir * 0.18, 0, { delay: dl });
-        else if (family === 'cinna') this.spawnBasic(i % 2 ? 'ring' : 'star', px, py, 0.3, vx, vy * 0.72, 0, 0.55, emberCol(i), 0.7, 0, 6, { delay: dl });
-        else if (family === 'spidey') this.spawnBasic('web_line', px, py, 0.3, vx, vy, 0, 0.42, emberCol(i), 0.45, Math.PI + dir * 0.18, 0, { delay: dl, scaleY: 0.6 });
-        else if (family === 'aooni') this.spawnBasic('dust', px, py, 0.3, vx, vy * 0.82, 0, 0.55, '#f7d038', 0.9, Math.PI, 8, { delay: dl, scaleY: 1.25 });
-        else if (family === 'gate') this.spawnBasic('ring', px, py, 0.3, vx, vy * 0.9, 0, 0.5, emberCol(i), 0.66, 0, 12, { delay: dl, rotSpeedY: 14 });
-        else if (family === 'donggua') this.spawnBasic('star', px, py, 0.3, vx, vy * 0.72, 0, 0.58, emberCol(i), 0.72, 0, 7, { delay: dl });
-        else if (family === 'xiyu') this.spawnBasic('streak', px, py, 0.3, vx * 1.6, vy, 0, 0.42, emberCol(i), 0.8, Math.PI + dir * 0.18, 0, { delay: dl });
-        else this.spawnBasic('leaf_petal', px, py, 0.3, vx, vy * 0.8, 0, 0.55, emberCol(i), 1.05, Math.PI, 10, { delay: dl, rotSpeedX: 8 });
-      }
-      this.spawnShockwave(x + dir * 1.2, y + 0.08, 0, main, 1.9, 0.42, true);
-      this.spawnSmoke(x + dir * 1.2, y + 0.3, -0.12, 0, 0.9, 0.7, pal.smoke, 1.7, 0.3);
-    } else if (has('cross')) {
-      this.spawnBasic('slash', x + dir * 0.9, cy, 0.42, dir * 3.2, 0, 0, 0.3, main, 2.15, dir > 0 ? 0.72 : Math.PI - 0.72, dir * -2.4, { scaleY: 0.85 });
-      this.spawnBasic('slash', x + dir * 0.9, cy, 0.44, dir * 3.2, 0, 0, 0.3, secondary, 2.15, dir > 0 ? -0.72 : Math.PI + 0.72, dir * 2.4, { delay: 0.045, scaleY: 0.85 });
-      this.spawnMotif(family, x + dir * 1.15, cy, dir, 0, 0.95, 0.05, 3);
-    } else if (has('dash', 'glide', 'swing', 'blink', 'whip', 'blades', 'lasso', 'grapple', 'upper', 'lance', 'rail', 'shot', 'stream', 'toss', 'sense')) {
-      this.spawnBasic('slash', x + dir * 1.05, cy, 0.42, dir * 4.6, 0.4, 0, 0.3, main, 2.0, dir > 0 ? 0.12 : Math.PI - 0.12, dir * -3.2, { scaleY: 0.9 });
-      this.spawnBasic('ribbon', x + dir * 0.35, cy - 0.15, 0.36, dir * 5.5, 0, 0, 0.34, secondary, 1.65, dir > 0 ? 0 : Math.PI, 0, { delay: 0.03, scaleY: 1.5 });
-      this.spawnMotif(family, x + dir * 1.9, cy + 0.35, dir, 0.25, 0.9, 0.07, 3);
-      for (let i = 0; i < 4; i++) {
-        this.spawnBasic('ember', x + dir * (0.4 + i * 0.45), cy + (Math.random() - 0.5) * 1.1, 0.3, dir * 3.4, (Math.random() - 0.5) * 2.4, 0, 0.4, emberCol(i), 0.62, dir > 0 ? -Math.PI / 2 : Math.PI / 2, 0, { delay: 0.05 + i * 0.03, scaleY: 1.6 });
-      }
-    } else if (has('shield', 'counter', 'bubble', 'cocoon', 'net', 'orbit', 'sweet', 'cloud')) {
-      this.spawnEnergyShell(x, cy, 0.08, main, secondary, 0.95, 0.55, 0.45);
-      this.spawnShockwave(x, cy, 0.4, secondary, 1.15, 0.4);
-      this.spawnMotif(family, x, cy, 0, 1, 1.0, 0.04, 4);
-    } else {
-      // Slam / stomp / crater / fissure / ring / bounce: ground impact.
-      this.spawnShockwave(x + dir * 0.6, y + 0.08, 0, main, 1.95, 0.42, true);
-      this.spawnShockwave(x + dir * 0.6, y + 0.1, 0.06, secondary, 1.15, 0.3, true);
-      this.spawnBasic('burst', x + dir * 0.6, y + 0.55, 0.42, 0, 0, 0, 0.2, pal.pale, 0.6, 0, 2.4);
-      for (let i = 0; i < 8; i++) {
-        const side = i % 2 === 0 ? -1 : 1;
-        this.spawnBasic('ember', x + dir * 0.6 + side * Math.random() * 0.7, y + 0.2, 0.3, side * (2.6 + Math.random() * 4.2), 5.2 + Math.random() * 3.6, 0, 0.5, emberCol(i), 0.8, side * 0.6, 0, { delay: 0.03 + i * 0.018, gravity: 15, scaleY: 1.7 });
-      }
-      this.spawnMotif(family, x + dir * 0.6, y + 0.7, dir, 0.7, 1.05, 0.06, 3);
-      this.spawnSmoke(x + dir * 0.6 - 0.9, y + 0.32, -0.12, -1.7, 0.8, 0.7, pal.smoke, 1.45, 0.08);
-      this.spawnSmoke(x + dir * 0.6 + 0.9, y + 0.32, -0.12, 1.7, 0.8, 0.7, pal.smoke, 1.45, 0.08);
-    }
-  }
-
-  /**
    * Hit burst (batch 32 redo): layered core flash -> directional slash ->
    * shaped embers -> soft smoke, main/secondary/white palette. Heavy hits
    * add a thin ring; light hits stay a clean pop. No cross boxes, no
@@ -1488,10 +1396,6 @@ export class VFXManager {
     if (blocked) {
       this.spawnShockwave(x, y, 0.44, '#38bdf8', 1.05, 0.26);
       this.spawnBasic('burst', x, y, 0.46, 0, 0, 0, 0.16, '#7dd3fc', 0.55, 0, 3);
-      for (let i = 0; i < 4; i++) {
-        const a = ang + (Math.random() - 0.5) * 1.7;
-        this.spawnBasic('ember', x, y, 0.36, Math.cos(a) * 6.5, Math.sin(a) * 6.5, 0, 0.32, '#7dd3fc', 0.66, a - Math.PI / 2, 0, { gravity: 10, scaleY: 1.7 });
-      }
       return;
     }
     if (family === 'aooni') {
@@ -1521,29 +1425,10 @@ export class VFXManager {
     if (tier >= 1) {
       this.spawnBasic('slash', x + dirX * 0.55, y + dirY * 0.55, 0.43, dirX * 5.2, dirY * 5.2, 0, 0.28, color, 1.35 + tier * 0.4, ang, tier >= 2 ? -2.2 : -3.4, { delay: 0.02, scaleY: 0.8 });
     }
-    // 4) Shaped embers in a launch cone + a few radial.
-    const embers = [7, 10, 13, 17][tier];
-    const speed = [8.5, 11, 14, 17.5][tier];
-    for (let i = 0; i < embers; i++) {
-      const cone = i % 3 !== 2;
-      const a = cone ? ang + (Math.random() - 0.5) * 1.35 : Math.random() * Math.PI * 2;
-      const spd = speed * (0.45 + Math.random() * 0.85);
-      this.spawnBasic('ember', x, y, 0.36, Math.cos(a) * spd + dirX * 2.4, Math.sin(a) * spd + dirY * 2.4, (Math.random() - 0.5) * 3, 0.34 + Math.random() * 0.22, i % 4 === 0 ? pal.deep : i % 4 === 2 ? pal.secondary : color, 0.72 + tier * 0.14, a - Math.PI / 2, 0, { delay: 0.025 + Math.random() * 0.03, gravity: 11, scaleY: 1.9 });
-    }
-    // 5) Ribbon streaks: few, thin, fast.
-    const ribbons = [2, 3, 4, 5][tier];
-    for (let i = 0; i < ribbons; i++) {
-      const a = ang + (Math.random() - 0.5) * 0.75;
-      this.spawnBasic('ribbon', x, y, 0.4, Math.cos(a) * speed * 1.05, Math.sin(a) * speed * 1.05, 0, 0.2, i === 0 ? pal.secondary : color, 1.15 + tier * 0.3, a, 0, { delay: 0.01, scaleY: 0.85 });
-    }
-    // 6) Smoke + ring punctuation on heavy/super; ground ring if low.
+    // 4) No ember/ribbon spray (li): shaped pieces only.
     if (tier >= 2) {
-      this.spawnShockwave(x, y, 0.42, color, tier === 3 ? 2.35 : 1.7, 0.36);
       this.spawnSmoke(x - dirX * 0.4, y - dirY * 0.4, -0.1, -dirX * 1.4, 1.15, 0.62, pal.smoke, 1.35 + tier * 0.3, 0.09);
       this.spawnSmoke(x + dirX * 0.7, y + dirY * 0.7, -0.12, dirX * 1.8, 0.8, 0.55, pal.smoke, 1.1 + tier * 0.25, 0.13);
-    }
-    if (y < 1.35 && tier >= 1) {
-      this.spawnShockwave(x, 0.09, 0, color, 1.35 + tier * 0.35, 0.34, true);
     }
     // 7) Attacker signature shapes: whose hit this was, at a glance.
     if (tier >= 1) this.spawnMotif(family, x + dirX * 0.7, y + dirY * 0.7, dirX, dirY, 0.75 + tier * 0.22, 0.03, tier >= 2 ? 4 : 3);
@@ -1566,8 +1451,8 @@ export class VFXManager {
     for (const ev of events) {
       if (ev.type === 'skill_cast') {
         this.spawnSkillCastVfx(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
-        // 青鬼：專屬特效語言已完整，不再疊通用噴粒子層（li：都是噴一些東西）
-        if (!ev.vfxStyle.startsWith('aooni_')) this.spawnCastLayer(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
+        // No generic cast spray for anyone (li: 都是噴一些東西): each
+        // skill's bespoke module is the whole cast effect.
       } else if (ev.type === 'hit') {
         const attacker = fighters.find((q) => q.slot === ev.victimSlot)?.lastAttackerSlot ?? null;
         this.spawnHitBurst(ev.x, ev.y, ev.dirX, ev.dirY, ev.color, ev.impact, ev.blocked, familyOfSlot(attacker) ?? familyOfColor(ev.color));
@@ -1655,11 +1540,6 @@ export class VFXManager {
         for (let i = 0; i < 9; i++) {
           const back = 0.9 + i * 0.85;
           this.spawnBasic('ribbon', ev.x - ev.dirX * back, ev.y - ev.dirY * back, 0.3, ev.dirX * 5.5, ev.dirY * 5.5, 0, 0.4, i % 3 === 0 ? pal.deep : i % 3 === 1 ? pal.main : pal.secondary, 1.9 - i * 0.13, trailAngle, 0, { delay: i * 0.028, scaleY: 1.25 });
-        }
-        for (let i = 0; i < 16; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const spd = 8 + Math.random() * 14;
-          this.spawnBasic('ember', ev.x, ev.y, 0.34, Math.cos(a) * spd, Math.sin(a) * spd, 0, 0.58, i % 4 === 0 ? pal.deep : i % 4 === 2 ? pal.secondary : pal.main, 1.0, a - Math.PI / 2, 0, { delay: 0.05 + Math.random() * 0.05, gravity: 10, scaleY: 2.0 });
         }
         this.spawnSmoke(ev.x, ev.y, -0.16, 0, 1.2, 1.0, pal.smoke, 3.0, 0.18);
       } else if (ev.type === 'projectile_spawn') {
