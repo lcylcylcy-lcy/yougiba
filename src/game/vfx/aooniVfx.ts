@@ -8,18 +8,18 @@ import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfx
  * 還原 218FS：奶蛋原圖 IMG-9523、奸笑凝視眼、打小腿鬼手、衝撞分身。
  */
 
-const PURPLE = '#7c3aed';
+const PURPLE = '#8b5cf6';
 const DEEP = '#2e1065';
 const HOOD = '#4c1d95';
-const TEAL = '#2dd4bf';
-const GOLD = '#facc15';
+const TEAL = '#22d3ee';
+const GOLD = '#fbbf24';
 const BLOOD = '#dc2626';
 const SKIN = '#f9a8d4';
 const OUTLINE = '#1e0a3c';
 
 function std(color: string, opacity = 1, emissive = 0.1, rough = 0.6): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    color, emissive: color, emissiveIntensity: emissive,
+    color, emissive: color, emissiveIntensity: emissive * 1.9,
     roughness: rough, metalness: 0.04,
     transparent: opacity < 1, opacity,
   });
@@ -406,12 +406,12 @@ function slimeStrand(x1: number, y1: number, x2: number, y2: number, color = '#f
   const dx = x2 - x1, dy = y2 - y1;
   const len = Math.hypot(dx, dy);
   const thread = new THREE.Mesh(cachedGeometry('aooni-slime-thread', () => new THREE.CapsuleGeometry(1, 1, 4, 10)), basic(color, 0.85));
-  thread.scale.set(thick * 1.9, len / 2, thick * 1.9);
+  thread.scale.set(thick * 3.4, len / 2, thick * 3.4);
   thread.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0.12);
   thread.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
   g.add(thread);
   const drop = new THREE.Mesh(cachedGeometry('aooni-slime-drop', () => new THREE.SphereGeometry(0.16, 12, 10)), basic(color, 0.9));
-  drop.scale.set(0.75, 1.5, 0.75);
+  drop.scale.set(1.15, 2.0, 1.15);
   drop.position.set(x2, y2 - 0.08, 0.12);
   g.add(drop);
   g.userData.thread = thread;
@@ -475,6 +475,31 @@ function moonShaft(wTop = 0.9, wBot = 1.7, h = 3.2, color = '#fca5a5'): THREE.Me
   shape.lineTo(wBot / 2, -h / 2); shape.lineTo(-wBot / 2, -h / 2); shape.closePath();
   return new THREE.Mesh(new THREE.ShapeGeometry(shape), basic(color, 0.2, true));
 }
+
+/** 預覽圖式乾淨厚弧：飽和主弧 + 白芯，貼著動作走，一下消失。 */
+function cleanArc(len = 2.6, color = TEAL, width = 1): THREE.Group {
+  const g = new THREE.Group();
+  const outer = clawCrescent(len, color);
+  outer.scale.x = 1.15 * width;
+  g.add(outer);
+  const core = clawCrescent(len * 0.92, '#ffffff');
+  core.scale.x = 0.42 * width;
+  core.position.set(0.1, 0, 0.09);
+  g.add(core);
+  return g;
+}
+/** 命中小星：只在接觸點，小而準。 */
+function hitStar(r = 0.42, color = GOLD): THREE.Mesh {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r : r * 0.34;
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+  }
+  shape.closePath();
+  return new THREE.Mesh(new THREE.ShapeGeometry(shape), basic(color, 0.98, true));
+}
 /**
  * 鬼手伸出：平移伸出（不旋轉）+ 手指張開→抓握→放開。
  * from→to 平移，orientation 固定；curl 峰值在伸到最遠時。
@@ -498,482 +523,636 @@ function animateHandReach(
   });
 }
 
-// ── 15 招逐招（專屬特效語言）──────────────────────────────────────────────────
+// ── 貼圖特效 v2：跟動作咬合，不再是放大淡出的貼紙 ────────────────────────
+// 牧師自審 v1 不行：整張圖貼上去放大淡出、浮在空中、時機對不上判定幀。
+// v2 做法（照大亂鬥）：
+//  1. Shader 擦除顯現（reveal wipe）：爪痕沿揮擊方向「劃」出來，雷柱沿
+//     長度「竄」出來，邊緣有亮 rim，不是整張同時出現。
+//  2. 頂點彎曲（bend）：貼圖平面沿動作弧線彎，揮擊時弧度跟著手走。
+//  3. 軌跡綁錨點：鬼手真的揮（樞軸弧線+手指抓握），爪痕貼圖掛在同一
+//     樞軸上延遲跟隨；黏液絲從手拉到蛋出生點再彈斷；鬼火拖尾沿分身
+//     路徑逐顆留下、逐顆熄滅。
+//  4. 節奏同步判定幀：預備期小而暗（anticipation），active 幀瞬間爆開
+//     （2-4 幀 scale pop + reveal），收招溶解縮小。命中效果另外在
+//     createAooniHitVfx，真的打中才在接觸點爆。
+//  5. 尺寸收 ~30%，不擋角色。
+type SpriteName = 'claw' | 'thunder' | 'ghostfire' | 'slime' | 'eye' | 'bloodmoon' | 'laughwave' | 'barrier' | 'smoke';
+const spriteTexCache = new Map<SpriteName, THREE.Texture>();
+function spriteTexture(name: SpriteName): THREE.Texture {
+  let tex = spriteTexCache.get(name);
+  if (!tex) {
+    const url = `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/vfx/aooni-${name}.png`;
+    tex = new THREE.TextureLoader().load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    spriteTexCache.set(name, tex);
+  }
+  return tex;
+}
+
+interface SpriteUniforms {
+  uMap: { value: THREE.Texture };
+  uOpacity: { value: number };
+  uReveal: { value: number };   // 0 全隱 → 1 全顯，沿 uAxis 擦除顯現
+  uAxis: { value: number };     // 0 = uv.x，1 = uv.y
+  uBend: { value: number };     // 頂點彎曲量
+  uDissolve: { value: number }; // 0 完整 → 1 從外緣溶掉
+  uTint: { value: THREE.Color };
+  uBright: { value: number };
+}
+const SPRITE_VERT = /* glsl */`
+  uniform float uBend;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    float cx = uv.x - 0.5;
+    p.z += sin(uv.x * 3.14159) * uBend;
+    p.y += uBend * 0.55 * (cx * cx * 4.0 - 0.34);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }`;
+const SPRITE_FRAG = /* glsl */`
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  uniform float uReveal;
+  uniform float uAxis;
+  uniform float uDissolve;
+  uniform vec3 uTint;
+  uniform float uBright;
+  varying vec2 vUv;
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    float along = mix(vUv.x, vUv.y, uAxis);
+    float wipe = 1.0 - smoothstep(uReveal - 0.16, uReveal + 0.02, along);
+    float rim = smoothstep(uReveal - 0.2, uReveal - 0.05, along)
+              * (1.0 - smoothstep(uReveal - 0.05, uReveal + 0.03, along));
+    float d = distance(vUv, vec2(0.5)) * 1.42;
+    float erode = 1.0 - smoothstep(1.0 - uDissolve - 0.25, 1.0 - uDissolve + 0.05, d);
+    float a = tex.a * uOpacity * wipe * erode;
+    if (a < 0.004) discard;
+    vec3 col = tex.rgb * uTint * uBright + rim * tex.rgb * 1.6 * step(0.01, uReveal) * step(uReveal, 0.99);
+    gl_FragColor = vec4(col, a);
+  }`;
+
+/** 貼圖平面（shader 版）：分段平面可彎曲，uniform 存 userData.u。 */
+function fxSprite(name: SpriteName, w: number, h = w, tint = '#ffffff', bright = 1.12): THREE.Mesh {
+  const uniforms: SpriteUniforms = {
+    uMap: { value: spriteTexture(name) },
+    uOpacity: { value: 0 },
+    uReveal: { value: 1 },
+    uAxis: { value: 0 },
+    uBend: { value: 0 },
+    uDissolve: { value: 0 },
+    uTint: { value: new THREE.Color(tint) },
+    uBright: { value: bright },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
+    vertexShader: SPRITE_VERT,
+    fragmentShader: SPRITE_FRAG,
+    transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  const m = new THREE.Mesh(
+    cachedGeometry('aooni-fx-plane-seg', () => new THREE.PlaneGeometry(1, 1, 24, 12)),
+    mat,
+  );
+  m.scale.set(w, h, 1);
+  m.userData.u = uniforms;
+  m.userData.baseW = w;
+  m.userData.baseH = h;
+  m.visible = false;
+  return m;
+}
+const U = (m: THREE.Mesh): SpriteUniforms => m.userData.u as SpriteUniforms;
+
+// ── 軌跡系統：keyframe 綁錨點，預備→爆發→收招 ────────────────────────────
+type Ease = 'lin' | 'out' | 'in' | 'io' | 'pop';
+const EASES: Record<Ease, (p: number) => number> = {
+  lin: (p) => p,
+  out: (p) => 1 - Math.pow(1 - p, 3),
+  in: (p) => p * p * p,
+  io: (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2),
+  pop: (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2), // overshoot
+};
+interface Key {
+  t: number; x?: number; y?: number; z?: number; rot?: number;
+  sx?: number; sy?: number; op?: number; reveal?: number; bend?: number;
+  dissolve?: number; ease?: Ease;
+}
+/**
+ * 把貼圖綁在 keyframe 軌跡上。x/y 是相對 fx 原點（角色）的錨點位置，
+ * sx/sy 是相對基準尺寸的倍率。第一個 key 之前隱形。
+ */
+function track(fx: AooniEffect, m: THREE.Mesh, keys: Key[]): THREE.Mesh {
+  fx.add(m, {});
+  const bw = m.userData.baseW as number;
+  const bh = m.userData.baseH as number;
+  const flip = m.userData.flip as number | undefined ?? 1;
+  const filled = keys.map((k, i) => ({
+    t: k.t,
+    x: k.x ?? keys.slice(0, i).reverse().find((q) => q.x !== undefined)?.x ?? 0,
+    y: k.y ?? keys.slice(0, i).reverse().find((q) => q.y !== undefined)?.y ?? 0,
+    z: k.z ?? 0.25,
+    rot: k.rot ?? keys.slice(0, i).reverse().find((q) => q.rot !== undefined)?.rot ?? 0,
+    sx: k.sx ?? 1, sy: k.sy ?? k.sx ?? 1,
+    op: k.op ?? 0.95, reveal: k.reveal ?? 1, bend: k.bend ?? 0,
+    dissolve: k.dissolve ?? 0, ease: k.ease ?? 'out',
+  }));
+  fx.addTick((t) => {
+    if (t < filled[0].t) { m.visible = false; return; }
+    let i = filled.length - 1;
+    while (i > 0 && filled[i].t > t) i--;
+    const a = filled[i];
+    const b = filled[Math.min(i + 1, filled.length - 1)];
+    const span = Math.max(1e-5, b.t - a.t);
+    const p = i >= filled.length - 1 ? 1 : Math.min(1, (t - a.t) / span);
+    const e = EASES[b.ease](p);
+    const L = (u: number, v: number) => u + (v - u) * e;
+    m.visible = true;
+    m.position.set(L(a.x, b.x), L(a.y, b.y), L(a.z, b.z));
+    m.rotation.z = L(a.rot, b.rot);
+    m.scale.set(flip * bw * L(a.sx, b.sx), bh * L(a.sy, b.sy), 1);
+    const u = U(m);
+    u.uOpacity.value = L(a.op, b.op);
+    u.uReveal.value = L(a.reveal, b.reveal);
+    u.uBend.value = L(a.bend, b.bend);
+    u.uDissolve.value = L(a.dissolve, b.dissolve);
+    if (u.uOpacity.value <= 0.01) m.visible = false;
+  });
+  return m;
+}
+/** 命中爆發軌跡：接觸點瞬間 pop（3 幀）→ 溶解縮小，真的打中才出現。 */
+function burstKeys(x: number, y: number, rot: number, at = 0, size = 1): Key[] {
+  return [
+    { t: at, x, y, rot, sx: 0.25 * size, sy: 0.25 * size, op: 0, reveal: 0.25 },
+    { t: at + 0.05, sx: 1.12 * size, sy: 1.12 * size, op: 1, reveal: 1, ease: 'pop' },
+    { t: at + 0.12, sx: 1.0 * size, sy: 1.0 * size, op: 0.95, ease: 'out' },
+    { t: at + 0.3, sx: 0.82 * size, sy: 0.82 * size, op: 0, dissolve: 0.85, ease: 'in' },
+  ];
+}
+
+/** 鬼手樞軸揮擊：手繞肩膀弧線掃過，手指在最遠點抓握。回傳手的位置函數。 */
+function handSwing(
+  fx: AooniEffect, f: number, pivot: [number, number], radius: number,
+  fromAng: number, toAng: number, t0: number, t1: number, scale = 0.8,
+): (t: number) => { x: number; y: number; ang: number } {
+  const hand = ghostHand(scale);
+  hand.rotation.z = f * -0.5;
+  fx.add(hand, {});
+  const joints = (hand.userData.joints as THREE.Group[] | undefined) ?? [];
+  const posAt = (t: number) => {
+    const p = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    // 預備後拉（前 35% 慢）→ 爆發掃過（ease-out）→ 收招停住
+    const e = p < 0.35 ? -0.12 * Math.sin((p / 0.35) * Math.PI * 0.5)
+      : -0.12 + 1.12 * (1 - Math.pow(1 - (p - 0.35) / 0.65, 3));
+    const ang = fromAng + (toAng - fromAng) * e;
+    return { x: pivot[0] + Math.cos(ang) * radius * f, y: pivot[1] + Math.sin(ang) * radius, ang };
+  };
+  fx.addTick((t) => {
+    const { x, y, ang } = posAt(t);
+    hand.visible = t >= t0 - 0.12 && t <= t1 + 0.18;
+    hand.position.set(x, y, 0.35);
+    hand.rotation.z = f * (-0.5) + (ang - Math.PI / 2) * 0.7 * f;
+    const p = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    const grip = Math.sin(Math.min(1, Math.max(0, (p - 0.3) / 0.7)) * Math.PI) * 0.9;
+    for (const j of joints) j.rotation.x = (j.userData.baseCurl as number) + grip;
+  });
+  return posAt;
+}
+/** 沿手弧線延遲跟隨的爪痕 keyframe：位置=手位置（延遲 lag 秒），reveal 劃出。 */
+function clawTrailKeys(
+  posAt: (t: number) => { x: number; y: number; ang: number },
+  f: number, t0: number, t1: number, lag: number, size = 1,
+): Key[] {
+  const keys: Key[] = [];
+  const steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    const t = t0 + ((t1 - t0) * i) / steps;
+    const p = posAt(Math.max(t0, t - lag));
+    const prog = i / steps;
+    keys.push({
+      t, x: p.x + f * 0.85, y: p.y + 0.1, z: 0.55, rot: f * (p.ang - 1.9),
+      sx: size * (0.8 + prog * 0.45), sy: size * (0.85 + prog * 0.35),
+      op: prog < 0.18 ? prog / 0.18 * 0.95 : 0.97,
+      reveal: Math.min(1, 0.2 + prog * 1.8), bend: 0.5 * (1 - prog * 0.5),
+      ease: 'lin',
+    });
+  }
+  const end = posAt(t1);
+  keys.push({ t: t1 + 0.16, x: end.x + f * 0.8, y: end.y, sx: size * 1.05, sy: size * 1.05, op: 0, dissolve: 0.8, ease: 'in' });
+  return keys;
+}
+
+// ── 15 招逐招（軌跡綁判定幀；幀數/60 = 秒）───────────────────────────────
 export function createAooniVfx(style: string, x: number, y: number, facing: number): BespokeVfxEffect | null {
   const f = facing >= 0 ? 1 : -1;
   let fx: AooniEffect;
+  const spr = (name: SpriteName, w: number, h = w, tint = '#ffffff', bright = 1.12, axis = 0) => {
+    const m = fxSprite(name, w, h, tint, bright);
+    m.userData.flip = f;
+    U(m).uAxis.value = axis;
+    return m;
+  };
   switch (style) {
-    case 'aooni_naidan_bounce': { // 1 虛線預判→小蛋甩出（實體蛋投射物渲染）
-      fx = new AooniEffect(0.7);
-      // 黏液語言：蛋跡是拉絲垂滴，不是虛線點
-      for (let i = 0; i < 5; i++) {
-        const tt = 0.12 + i * 0.14;
-        const px = f * (1.0 + 15 * tt), py = 0.95 + 4.6 * tt - 4.2 * tt * tt;
-        const strand = slimeStrand(px - f * 0.55, py + 0.22, px, py, '#f7d038', 0.05 - i * 0.006);
-        fx.add(strand, { delay: 0.05 + i * 0.07, vy: -0.35 });
-      }
-      const hand = ghostHand(1.05);
-      hand.position.set(f * 0.1, 0.55, 0.2); hand.rotation.z = f * -0.55;
+    case 'aooni_naidan_bounce': { // 1 鬼手擠蛋（spawn 10f=0.17）黏液絲拉伸彈斷
+      fx = new AooniEffect(0.62);
+      const hand = ghostHand(0.72);
       fx.add(hand, {});
-      animateHandReach(fx, hand, [f * 0.1, 0.55], [f * 1.05, 0.85], 0, 0.42, 1.0);
+      const joints = (hand.userData.joints as THREE.Group[] | undefined) ?? [];
+      fx.addTick((t) => {
+        const squeeze = t < 0.17 ? Math.sin((t / 0.17) * Math.PI * 0.5) : Math.max(0, 1 - (t - 0.17) / 0.15);
+        hand.position.set(f * (0.55 + squeeze * 0.45), 0.95 + squeeze * 0.1, 0.35);
+        hand.rotation.z = f * -0.9;
+        hand.visible = t < 0.45;
+        for (const j of joints) j.rotation.x = (j.userData.baseCurl as number) + squeeze * 1.1;
+      });
+      // 黏液絲：手→蛋出生點拉長，蛋射出瞬間彈斷溶解
+      track(fx, spr('slime', 1.5, 1.35, '#fff3b0', 2.3), [
+        { t: 0.05, x: f * 0.8, y: 0.95, rot: f * 0.15, sx: 0.3, sy: 1.0, op: 0, reveal: 0.3 },
+        { t: 0.17, x: f * 1.05, y: 1.0, sx: 1.15, sy: 1.25, op: 0.97, reveal: 1, bend: 0.25, ease: 'out' },
+        { t: 0.3, x: f * 1.7, y: 1.25, rot: f * 0.45, sx: 1.5, sy: 0.85, op: 0.7, bend: 0.5, ease: 'out' },
+        { t: 0.45, x: f * 2.2, y: 1.45, sx: 1.2, sy: 0.25, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
       break;
     }
-    case 'aooni_oni_dash': { // 2 本體奸笑小字 + 分身殘影（分身投射物渲染）
-      fx = new AooniEffect(0.75);
-      const txt = laughText('ヒヒ…', '#c084fc', 0.55);
-      txt.position.set(0, 1.55, 0.3);
-      fx.add(txt, { vy: 0.5 });
-      const streak = groundShadow(2.4, 0.42, 0.55);
-      streak.position.set(f * 2.2, -0.92, -0.1);
-      fx.add(streak, { vx: f * 7, delay: 0.12 });
-      for (let j = 0; j < 3; j++) { // 殘影拖抹：橫向拉長、越後越淡
-        const ghost = miniAooni(1.0, true);
-        ghost.position.set(f * (0.7 + j * 0.75), 0.25, -0.15 - j * 0.06);
-        ghost.rotation.z = f * -0.45;
-        ghost.scale.x *= 1.9 - j * 0.4;
-        fx.add(ghost, { vx: f * 8.5, delay: 0.2 + j * 0.045 });
-      }
-      break;
-    }
-    case 'aooni_sly_laugh_guard': { // 3 眼球地面冒出盯人
-      fx = new AooniEffect(1.05);
-      for (let i = 0; i < 6; i++) {
-        const ex = (i - 2.5) * 0.78;
-        const stalk = new THREE.Mesh(cachedGeometry('aooni-eyestalk', () => new THREE.CapsuleGeometry(0.07, 0.85, 4, 10)), std('#86198f', 0.97, 0.25, 0.55));
-        stalk.position.set(ex, -1.25, 0.05 - (i % 2) * 0.2);
-        stalk.rotation.z = (i - 2.5) * -0.1;
-        fx.add(stalk, { vy: 1.7, delay: 0.08 + i * 0.07 });
-        const eye = gazeEye(1.05 + (i % 2) * 0.22, '#e879f9');
-        eye.position.set(ex, -0.8, 0.18 - (i % 2) * 0.25);
-        fx.add(eye, { vy: 1.7, delay: 0.08 + i * 0.07 });
-        const beam = gazeBeam(1.7);
-        beam.position.set(ex + f * 0.55, 0.15, 0.05 - (i % 2) * 0.2);
-        beam.rotation.z = f * 1.15;
-        fx.add(beam, { delay: 0.4 + i * 0.05 });
-        const baseY = eye.scale.y;
-        fx.addTick((t) => { // 眨眼：各眼錯開節奏閉合
-          const ph = (t * 1.6 + i * 0.37) % 1;
-          eye.scale.y = baseY * (ph > 0.86 ? Math.max(0.12, 1 - (ph - 0.86) * 12) : 1);
-        });
-      }
-      const txt = laughText('ヒヒヒ…', '#f0abfc', 0.85);
-      txt.position.set(0, 1.5, 0.3);
-      fx.add(txt, { vy: 0.45, delay: 0.25 });
-      break;
-    }
-    case 'aooni_calf_kick': { // 12 鬼手地面伸出拍小腿
+    case 'aooni_oni_dash': { // 2 分身衝撞（spawn 12f=0.2）：鬼火沿路徑逐顆熄
       fx = new AooniEffect(0.85);
-      const disc = groundDisc(0.85, PURPLE, 0.42);
-      disc.position.set(f * 1.75, -0.92, 0);
-      fx.add(disc, { grow: 0.7 });
-      const hand = ghostHand(1.45);
-      hand.position.set(f * 1.75, -1.5, 0.25);
-      hand.rotation.z = f * 0.2;
-      fx.add(hand, {});
-      animateHandReach(fx, hand, [f * 1.75, -1.5], [f * 2.15, -0.15], 0.12, 0.5, 1.15);
-      const leg = new THREE.Group(); // 被打的小腿：褲管+鞋
-      const shin = new THREE.Mesh(cachedGeometry('aooni-shin', () => new THREE.CapsuleGeometry(0.17, 0.85, 4, 12)), std('#fda4af', 0.98, 0.08, 0.55));
-      shin.position.y = 0.45; leg.add(outlined(shin, 1.08));
-      const pants = new THREE.Mesh(cachedGeometry('aooni-pants', () => new THREE.CylinderGeometry(0.26, 0.23, 0.55, 14)), std('#1e3a8a', 0.98, 0.1, 0.7));
-      pants.position.y = 1.05; leg.add(outlined(pants, 1.05));
-      const shoe = new THREE.Mesh(cachedGeometry('aooni-shoe', () => new THREE.SphereGeometry(0.24, 16, 10)), std('#dc2626', 0.98, 0.2, 0.45));
-      shoe.scale.set(1.5, 0.62, 0.9); shoe.position.set(f * 0.18, -0.05, 0.05); leg.add(outlined(shoe, 1.06));
-      leg.position.set(f * 2.85, -0.9, 0.55); leg.scale.setScalar(1.3); leg.rotation.z = f * 0.18;
-      fx.add(leg, { delay: 0.05, spinZ: f * 1.4 });
-      const cracks = crackLines(0.95, GOLD, 7);
-      cracks.position.set(f * 2.3, -0.9, 0.3);
-      fx.add(cracks, { delay: 0.38 });
-      const txt = laughText('打小腿啦！', '#fde047', 0.7);
-      txt.position.set(f * 1.75, 1.05, 0.4);
-      fx.add(txt, { vy: 0.8, delay: 0.3 });
-      const dust = dustPuff(0.85, '#c4b5fd');
-      dust.position.set(f * 2.2, -0.82, 0.1);
-      fx.add(dust, { delay: 0.38, grow: 0.9 });
+      const ghost = miniAooni(1.0, true);
+      fx.add(ghost, {});
+      const cloneX = (t: number) => f * (0.9 + Math.max(0, t - 0.2) * 16.5 * 0.55);
+      fx.addTick((t) => {
+        ghost.visible = t >= 0.12 && t < 0.62;
+        const stretch = t < 0.2 ? 0.85 : 1.25;
+        ghost.position.set(cloneX(t), 0.3, 0.1);
+        ghost.scale.set(stretch, 2 - stretch, 1);
+        ghost.rotation.z = f * -0.35;
+      });
+      for (let i = 0; i < 4; i++) {
+        const at = 0.2 + i * 0.07;
+        const px = f * (0.9 + i * 0.64);
+        track(fx, spr('ghostfire', 1.5 - i * 0.18, 1.5 - i * 0.18, '#c4b5fd'), [
+          { t: at, x: px, y: 0.35, rot: f * -1.2, sx: 0.5, sy: 0.8, op: 0, reveal: 0.3 },
+          { t: at + 0.06, sx: 1.25, sy: 0.85, op: 0.9, reveal: 1, bend: 0.45, ease: 'pop' },
+          { t: at + 0.34, x: px - f * 0.35, y: 0.55, sx: 0.8, sy: 1.15, op: 0, dissolve: 0.9, ease: 'in' },
+        ]);
+      }
+      const txt = laughText('ヒヒ…', '#c084fc', 0.5);
+      txt.position.set(0, 1.6, 0.3); fx.add(txt, { vy: 0.5 });
       break;
     }
-    case 'aooni_naidan_orbit': { // 21 三奶蛋優雅環繞護衛（擋彈機制不變）
-      fx = new AooniEffect(1.15);
-      // 柔和地面影，錨定環繞範圍，不用圓環/扇形
-      const orbitShadow = groundShadow(1.85, 0.42, 0.34);
-      orbitShadow.position.set(0, -0.92, -0.05);
-      fx.add(orbitShadow, {});
-      const eggs: THREE.Group[] = [];
-      const trailBeads: THREE.Mesh[][] = [];
-      const trailColors = ['#fde047', '#c084fc', '#5eead4'];
+    case 'aooni_sly_laugh_guard': { // 3 眼球從地底彈出（active 14f=0.23）笑波從嘴擴
+      fx = new AooniEffect(1.0);
       for (let i = 0; i < 3; i++) {
-        // 軌道光珠：沿橢圓軌道漸小漸淡，像優雅的星塵尾跡
-        const beads: THREE.Mesh[] = [];
-        for (let b = 0; b < 5; b++) {
-          const bead = new THREE.Mesh(
-            cachedGeometry('aooni-orbit-bead', () => new THREE.SphereGeometry(0.075, 12, 10)),
-            basic(trailColors[i], 0.5 - b * 0.09, true),
-          );
-          bead.scale.set(1.5 - b * 0.18, 0.75, 0.6);
-          fx.add(bead, {});
-          beads.push(bead);
-        }
-        trailBeads.push(beads);
-        const egg = makeAooniEggMesh(0.54); // 原圖臉放大，清楚可辨
-        fx.add(egg, { delay: i * 0.07 });
-        eggs.push(egg);
+        const at = 0.05 + i * 0.07;
+        const ex = (i - 1) * 1.35;
+        track(fx, spr('eye', 1.15 - i * 0.12, 1.15 - i * 0.12, '#f5d0fe'), [
+          { t: at, x: ex, y: -0.55, sx: 0.8, sy: 0.15, op: 0, reveal: 0.4 },
+          { t: at + 0.13, y: 0.3 + (i % 2) * 0.4, sx: 0.92, sy: 1.18, op: 0.97, reveal: 1, ease: 'pop' },
+          { t: at + 0.24, sy: 1.0, op: 0.95, ease: 'out' },
+          { t: 0.85, y: 0.15 + (i % 2) * 0.4, sx: 0.85, sy: 0.3, op: 0, dissolve: 0.7, ease: 'in' },
+        ]);
+      }
+      track(fx, spr('laughwave', 1.9, 1.9, '#f0abfc'), [
+        { t: 0.16, x: f * 0.45, y: 0.85, sx: 0.3, sy: 0.3, op: 0, reveal: 0.2 },
+        { t: 0.23, x: f * 1.15, sx: 1.05, sy: 1.05, op: 0.95, reveal: 1, bend: 0.35, ease: 'pop' },
+        { t: 0.55, x: f * 2.3, sx: 1.45, sy: 1.3, op: 0.35, bend: 0.6, ease: 'out' },
+        { t: 0.8, x: f * 2.9, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      const txt = laughText('ヒヒヒ…', '#f0abfc', 0.8);
+      txt.position.set(0, 1.7, 0.3); fx.add(txt, { vy: 0.45, delay: 0.2 });
+      break;
+    }
+    case 'aooni_calf_kick': { // 12 鬼手低掃（active 15f=0.25）爪痕貼手+接觸金雷爆
+      fx = new AooniEffect(0.8);
+      const posAt = handSwing(fx, f, [f * 0.2, 1.6], 1.7, -2.2, -0.9, 0.02, 0.42, 0.85); // 樞軸在上，手低掃小腿高度
+      track(fx, spr('claw', 2.0, 2.0, '#99f6e4'), clawTrailKeys(posAt, f, 0.08, 0.42, 0.045, 0.9));
+      track(fx, spr('thunder', 0.62, 1.5, '#fef08a', 1.9), burstKeys(f * 1.85, -0.05, f * 0.3, 0.25, 0.9));
+      const txt = laughText('打小腿啦！', '#fde047', 0.65);
+      txt.position.set(f * 1.6, 1.0, 0.4); fx.add(txt, { vy: 0.8, delay: 0.25 });
+      break;
+    }
+    case 'aooni_naidan_orbit': { // 21 三蛋環繞，鬼火尾貼切線、依深度縮放
+      fx = new AooniEffect(1.15);
+      const eggs: THREE.Group[] = [];
+      const tails: THREE.Mesh[] = [];
+      for (let i = 0; i < 3; i++) {
+        const tail = spr('ghostfire', 0.8, 0.8, '#c4b5fd');
+        tail.userData.flip = 1;
+        fx.add(tail, {}); tails.push(tail);
+        const egg = makeAooniEggMesh(0.5);
+        fx.add(egg, { delay: i * 0.06 }); eggs.push(egg);
       }
       fx.addTick((t) => {
-        const speed = 5.4; // 放慢，不糊成一團
-        const intro = Math.min(1, t / 0.28);
+        const intro = Math.min(1, t / 0.25);
         const ease = 1 - Math.pow(1 - intro, 3);
         for (let i = 0; i < 3; i++) {
-          const phase = (i / 3) * Math.PI * 2;
-          const a = phase + t * speed;
-          const rx = 1.58 * ease, ry = 0.62 * ease;
-          const px = Math.cos(a) * rx;
-          const py = 0.32 + Math.sin(a) * ry + Math.sin(t * 3.2 + phase) * 0.05;
-          const depth = Math.sin(a); // 前後深度
-          const egg = eggs[i];
-          egg.position.set(px, py, 0.28 + depth * 0.42);
-          // 臉永遠朝前，只輕微傾斜；前方蛋略大、後方略小但臉仍清楚
-          const s = (0.72 + depth * 0.09) * (0.55 + ease * 0.45);
-          const squash = Math.sin(t * 9 + phase) * 0.035;
-          egg.scale.set(s * (1 + squash), s * (1 - squash), s);
-          egg.rotation.set(0, depth * 0.12, Math.cos(a) * -0.14);
-          // 光珠落在軌道稍早的位置，逐顆漸淡
-          trailBeads[i].forEach((bead, b) => {
-            const pa = a - 0.34 - b * 0.24;
-            bead.position.set(
-              Math.cos(pa) * rx,
-              0.32 + Math.sin(pa) * ry + Math.sin(t * 3.2 + phase) * 0.05,
-              0.16 + Math.sin(pa) * 0.42,
-            );
-            bead.rotation.z = pa + Math.PI / 2;
-            (bead.material as THREE.MeshBasicMaterial).opacity = (0.5 - b * 0.09) * ease;
-          });
+          const a = (i / 3) * Math.PI * 2 + t * 5.2;
+          const px = Math.cos(a) * 1.5 * ease;
+          const py = 0.35 + Math.sin(a) * 0.58 * ease;
+          const depth = Math.sin(a);
+          eggs[i].position.set(px, py, 0.28 + depth * 0.4);
+          eggs[i].scale.setScalar((0.68 + depth * 0.08) * (0.5 + ease * 0.5));
+          const pa = a - 0.5;
+          const tail = tails[i];
+          tail.visible = ease > 0.35;
+          tail.position.set(Math.cos(pa) * 1.5 * ease, 0.35 + Math.sin(pa) * 0.58 * ease, 0.1 + Math.sin(pa) * 0.38);
+          tail.rotation.z = pa + Math.PI / 2 + 0.6;
+          const ts = 0.75 + Math.sin(pa) * 0.2;
+          tail.scale.set(ts, ts * 1.5, 1);
+          U(tail).uOpacity.value = (0.35 + (Math.sin(pa) * 0.5 + 0.5) * 0.55) * ease;
+          U(tail).uBend.value = 0.55;
+          U(tail).uReveal.value = 1;
         }
       });
       break;
     }
-    case 'aooni_oni_claw': { // 13 聲先到、爪痕延遲顯形
-      fx = new AooniEffect(0.8);
-      const hand = ghostHand(1.15);
-      hand.position.set(f * -0.4, 1.5, -0.15); hand.rotation.z = f * -1.1;
-      fx.add(hand, {});
-      animateHandReach(fx, hand, [f * -0.4, 1.5], [f * 1.7, 0.15], 0, 0.45, 1.2);
-      for (let i = 0; i < 3; i++) {
-        const claw = clawCrescent(2.9 - i * 0.25, i === 1 ? '#ccfbf1' : TEAL);
-        claw.position.set(f * (2.15 + i * 0.34), 0.75 + (i - 1) * 0.62, 0.15 - i * 0.08);
-        claw.rotation.z = f > 0 ? -0.62 : Math.PI + 0.62;
-        fx.add(claw, { vx: f * 5.5, delay: 0.27 + i * 0.04 });
-        const tear = tearSlit(2.5 - i * 0.25);
-        tear.position.set(f * (1.95 + i * 0.34), 0.85 + (i - 1) * 0.62, 0.02 - i * 0.08);
-        tear.rotation.z = claw.rotation.z;
-        fx.add(tear, { delay: 0.33 + i * 0.04 }); // 裂口停留撕開，不飛走
-        fx.addTick((t) => { const p = Math.min(1, Math.max(0, (t - 0.33 - i * 0.04) / 0.3)); tear.scale.x = 0.4 + p * 0.9; });
-      }
+    case 'aooni_oni_claw': { // 13 鬼手大揮（active 17f=0.28）雙層爪痕延遲跟隨
+      fx = new AooniEffect(0.85);
+      const posAt = handSwing(fx, f, [f * 0.25, 0.85], 1.7, 2.35, -0.15, 0.05, 0.42, 0.95);
+      track(fx, spr('claw', 2.9, 2.9, '#a5f3fc', 1.3), clawTrailKeys(posAt, f, 0.12, 0.42, 0.04, 1));
+      track(fx, spr('claw', 1.9, 1.9, '#5eead4', 1.0), clawTrailKeys(posAt, f, 0.16, 0.46, 0.09, 0.8));
       break;
     }
-    case 'aooni_eerie_pounce': { // 31 小門縫探頭咬
+    case 'aooni_eerie_pounce': { // 31 煙門開→探頭咬（active 16f=0.27）爪痕劃出
       fx = new AooniEffect(0.95);
-      const { group: door, hinge } = mansionDoor(1.7, 2.6);
-      door.position.set(f * 1.55, -0.95, -0.35);
-      door.rotation.y = f * -0.18;
-      fx.add(door, {});
-      const doorShadow = groundShadow(2.1, 0.55, 0.62);
-      doorShadow.position.set(f * 2.6, -0.92, 0.05);
-      fx.add(doorShadow, { delay: 0.1, grow: 0.5 });
-      const dark = new THREE.Mesh(cachedGeometry('aooni-door-dark', () => new THREE.PlaneGeometry(1.5, 2.5)), basic('#0a0418', 0.88));
-      dark.position.set(f * 1.55, 0.35, -0.28);
-      fx.add(dark, {});
-      for (const sx of [-1, 1]) { // 門縫暗處先亮兩點眼光
-        const glow = new THREE.Mesh(cachedGeometry('aooni-eye-glow', () => new THREE.SphereGeometry(0.07, 10, 8)), basic('#e879f9', 0.95, true));
-        glow.position.set(f * 1.55 + sx * 0.22, 0.75, -0.15);
-        fx.add(glow, { delay: 0.08, vx: f * 1.4 });
-      }
-      const head = miniAooni(1.3);
-      head.position.set(f * 1.35, 0.4, 0.15);
-      head.rotation.z = f * -0.25;
-      fx.add(head, { vx: f * 2.6, delay: 0.22, squashAmp: 0.05, squashFreq: 20 });
-      head.userData.baseScale = 1.65;
-      fx.onTick = (t) => { hinge.rotation.y = f * Math.min(0.85, Math.max(0, (t - 0.12) * 3.2)); };
-      break;
-    }
-    case 'aooni_thunder_thrust': { // 23 蓄力金雷漸粗→貫穿（投射物渲染）
-      fx = new AooniEffect(0.95);
-      const bolt = makeAooniBoltMesh();
-      bolt.position.set(f * 0.85, 0.75, 0.25);
-      bolt.rotation.z = f * 0.4;
-      bolt.scale.setScalar(0.55);
-      fx.add(bolt, {});
-      const arcs: THREE.Mesh[] = []; // 電弧跳動：折線段逐幀換位閃爍
-      for (let i = 0; i < 9; i++) {
-        const seg = arcSeg(i % 3 === 0 ? '#fffbeb' : GOLD);
-        fx.add(seg, {});
-        arcs.push(seg);
-      }
+      track(fx, spr('smoke', 2.3, 2.3, '#a78bfa', 0.95), [
+        { t: 0, x: f * 1.35, y: 0.5, sx: 0.4, sy: 0.7, op: 0, reveal: 0.3 },
+        { t: 0.14, sx: 1.05, sy: 1.1, op: 0.85, reveal: 1, ease: 'pop' },
+        { t: 0.4, sx: 1.3, sy: 1.25, op: 0.4, bend: 0.4, ease: 'out' },
+        { t: 0.75, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      track(fx, spr('eye', 1.0, 1.0, '#f5d0fe'), [
+        { t: 0.06, x: f * 1.35, y: 0.95, sx: 0.3, sy: 0.1, op: 0 },
+        { t: 0.16, sx: 1, sy: 1.1, op: 0.95, ease: 'pop' },
+        { t: 0.3, sx: 0.9, sy: 0.2, op: 0, ease: 'in' },
+      ]);
+      const head = miniAooni(1.2);
+      fx.add(head, {});
       fx.addTick((t) => {
-        const charge = Math.min(1, t / 0.55);
-        arcs.forEach((seg, i) => {
-          const a = (i / arcs.length) * Math.PI * 2 + Math.sin(t * 47 + i * 2.7) * 0.7;
-          const r = 0.55 + charge * 0.75 + Math.sin(t * 61 + i * 4.1) * 0.18;
-          seg.position.set(f * 0.85 + Math.cos(a) * r, 0.75 + Math.sin(a) * r * 0.72, 0.3);
-          seg.scale.x = 0.35 + charge * 0.55;
-          seg.rotation.z = a + Math.PI / 2 + Math.sin(t * 53 + i) * 0.8;
-          seg.visible = t < 0.62 && Math.sin(t * 71 + i * 3.3) > -0.55;
-        });
+        const p = Math.min(1, Math.max(0, (t - 0.16) / 0.22));
+        const e = 1 - Math.pow(1 - p, 3);
+        const back = t > 0.55 ? Math.min(1, (t - 0.55) / 0.25) : 0;
+        head.visible = t >= 0.16 && t < 0.85;
+        head.position.set(f * (1.15 + e * 0.95 - back * 0.7), 0.45 + Math.sin(e * Math.PI) * 0.25, 0.3);
+        head.scale.set(1.2 * (1 + e * 0.18), 1.2 * (1 - e * 0.1), 1.2);
+        head.rotation.z = f * (-0.1 - e * 0.3);
       });
-      fx.onTick = (t) => {
-        const charge = Math.min(1, t / 0.55);
-        bolt.scale.setScalar(0.5 + charge * 0.75);
-        bolt.visible = t < 0.62;
-      };
+      track(fx, spr('claw', 1.7, 1.7, '#c4b5fd'), [
+        { t: 0.2, x: f * 1.9, y: 0.75, rot: f * 0.9, sx: 0.4, sy: 0.7, op: 0, reveal: 0.1, bend: 0.6 },
+        { t: 0.27, x: f * 2.45, y: 0.4, rot: f * 0.25, sx: 1.05, sy: 1.0, op: 0.95, reveal: 1, bend: 0.35, ease: 'out' },
+        { t: 0.5, x: f * 2.75, y: 0.3, op: 0, dissolve: 0.85, ease: 'in' },
+      ]);
       break;
     }
-    case 'aooni_ceiling_drop': { // 32 影子預警→墜落
-      fx = new AooniEffect(1.1);
-      const shadow = groundDisc(0.8, '#0c0618', 0.78);
-      shadow.position.set(f * 1.1, -0.92, 0);
-      shadow.scale.set(1.35, 1, 0.8);
-      fx.add(shadow, { grow: 1.25 });
-      const tile = new THREE.Group(); // 天花板磚：灰磚+裂紋+燈管
-      const slab = new THREE.Mesh(cachedGeometry('aooni-ceil-slab', () => new THREE.BoxGeometry(2.5, 0.22, 1.5)), std('#9ca3af', 0.98, 0.05, 0.85));
-      tile.add(outlined(slab, 1.03));
+    case 'aooni_thunder_thrust': { // 23 蓄力吸入→細亮分叉雷貼身竄出（spawn 14f=0.23）
+      fx = new AooniEffect(0.9);
+      // 蓄力吸入：三顆電火從外圍螺旋縮進身體，越吸越亮
       for (let i = 0; i < 3; i++) {
-        const groove = new THREE.Mesh(cachedGeometry('aooni-ceil-groove', () => new THREE.BoxGeometry(0.06, 0.05, 1.5)), std('#4b5563', 0.95, 0.03, 0.9));
-        groove.position.set((i - 1) * 0.8, -0.12, 0); tile.add(groove);
+        const a0 = i * 2.1;
+        track(fx, spr('thunder', 0.55, 1.05, '#ffe98a', 2.1, 1), [
+          { t: 0, x: Math.cos(a0) * 1.5, y: 0.85 + Math.sin(a0) * 0.9, rot: a0, sx: 1.15, sy: 1.15, op: 0, reveal: 0.5 },
+          { t: 0.1, x: Math.cos(a0 + 2.4) * 0.85, y: 0.9 + Math.sin(a0 + 2.4) * 0.55, rot: a0 + 2.4, sx: 0.8, sy: 0.8, op: 0.95, reveal: 1, bend: 0.6, ease: 'io' },
+          { t: 0.22, x: f * 0.35, y: 0.95, rot: a0 + 4.8, sx: 0.28, sy: 0.28, op: 1, ease: 'in' },
+          { t: 0.26, op: 0, dissolve: 0.5, ease: 'in' },
+        ]);
       }
-      const lamp = new THREE.Mesh(cachedGeometry('aooni-ceil-lamp', () => new THREE.CapsuleGeometry(0.07, 1.1, 4, 10)), basic('#fef9c3', 0.95, true));
-      lamp.rotation.z = Math.PI / 2; lamp.position.set(0, -0.2, 0.35); tile.add(lamp);
-      tile.position.set(f * 1.1, 3.35, -0.25);
-      fx.add(tile, { vy: -0.6, gravity: 20, delay: 0.34, spinZ: f * 0.35 });
-      const clone = miniAooni(1.35);
-      clone.position.set(f * 1.1, 2.75, 0.2);
-      clone.rotation.z = Math.PI;
-      fx.add(clone, { vy: -1.5, gravity: 24, delay: 0.3, spinZ: f * 0.9 });
-      for (let i = 0; i < 4; i++) { // 塵土低團擴散 + 地面裂紋
-        const dust = dustPuff(0.55 + i * 0.16, i % 2 ? '#d6d3d1' : '#a8a29e');
-        dust.position.set(f * 1.1 + (i - 1.5) * 0.55, -0.85, 0.12);
-        fx.add(dust, { delay: 0.66 + i * 0.05, vx: (i - 1.5) * 1.1, grow: 1.1 });
+      // 身體蓄電亮點：吸滿瞬間最亮，雷竄出後熄
+      track(fx, spr('ghostfire', 1.15, 1.15, '#fef9c3', 2.1), [
+        { t: 0.05, x: f * 0.3, y: 0.9, sx: 0.35, sy: 0.35, op: 0 },
+        { t: 0.22, sx: 0.85, sy: 0.85, op: 0.95, reveal: 1, ease: 'in' },
+        { t: 0.27, sx: 1.25, sy: 1.25, op: 1, ease: 'pop' },
+        { t: 0.45, sx: 0.7, sy: 0.7, op: 0, dissolve: 0.8, ease: 'in' },
+      ]);
+      // 主雷：細（寬 0.8）亮（1.95）分叉貼圖，從身體沿突刺方向竄出
+      const bolt = spr('thunder', 1.15, 3.1, '#fff7cc', 2.4, 1);
+      track(fx, bolt, [
+        { t: 0.2, x: f * 0.45, y: 1.0, rot: f * -0.5, sx: 0.7, sy: 0.3, op: 0, reveal: 0.05, bend: 0.15 },
+        { t: 0.27, x: f * 1.05, y: 1.35, sx: 1.0, sy: 1.08, op: 1, reveal: 1, bend: 0.3, ease: 'out' },
+        { t: 0.42, x: f * 2.25, y: 2.05, sx: 0.85, sy: 1.0, op: 0.85, bend: 0.45, ease: 'out' },
+        { t: 0.6, x: f * 3.1, y: 2.6, sx: 0.6, sy: 0.85, op: 0, dissolve: 0.85, ease: 'in' },
+      ]);
+      // 兩道分叉副雷：更細、角度張開、延遲竄
+      for (const [dy, drot, delay] of [[-0.55, -0.95, 0.03], [0.5, -0.08, 0.06]] as const) {
+        const fork = spr('thunder', 0.6, 2.0, '#ffe98a', 2.1, 1);
+        track(fx, fork, [
+          { t: 0.23 + delay, x: f * 0.8, y: 1.2 + dy * 0.4, rot: f * drot, sx: 0.7, sy: 0.3, op: 0, reveal: 0.05 },
+          { t: 0.31 + delay, x: f * 1.7, y: 1.65 + dy, sx: 1.0, sy: 1.05, op: 0.95, reveal: 1, bend: 0.4, ease: 'out' },
+          { t: 0.55 + delay, x: f * 2.7, y: 2.2 + dy * 1.3, op: 0, dissolve: 0.9, ease: 'in' },
+        ]);
       }
-      const cracks = crackLines(1.15, '#6b7280', 7);
-      cracks.position.set(f * 1.1, -0.9, 0.2);
-      fx.add(cracks, { delay: 0.68 });
-      break;
-    }
-    case 'aooni_laugh_corridor': { // 123 兩側小門輪流開、笑聲推人
-      fx = new AooniEffect(1.25);
-      const hinges: THREE.Group[] = [];
-      for (const sx of [-1, 1]) {
-        const { group: door, hinge } = mansionDoor(1.45, 2.35);
-        door.position.set(sx * 2.15, -0.95, -0.45);
-        door.rotation.y = sx * -0.4;
-        fx.add(door, { delay: sx < 0 ? 0 : 0.28 });
-        hinges.push(hinge);
-        const txt = laughText('ヒヒ', '#c084fc', 0.55);
-        txt.position.set(sx * 1.7, 1.05, 0.25);
-        fx.add(txt, { vx: sx * 2.6, delay: sx < 0 ? 0.18 : 0.46 });
-        for (let w = 0; w < 3; w++) { // 笑聲波紋：一道道月牙依序推出
-          const wave = clawCrescent(1.1 + w * 0.45, w === 1 ? '#e879f9' : TEAL);
-          wave.position.set(sx * 1.7, 0.55, 0.1 - w * 0.05);
-          wave.rotation.z = sx > 0 ? 0 : Math.PI;
-          fx.add(wave, { vx: sx * 3.1, grow: 0.55, delay: (sx < 0 ? 0.18 : 0.46) + w * 0.13 });
+      fx.addTick((t) => { // 電光閃爍+位置微抖：active 期高頻，不是平滑淡出
+        if (t > 0.23 && t < 0.52) {
+          U(bolt).uBright.value = 2.4 + Math.sin(t * 170) * 0.6;
+          bolt.position.x += Math.sin(t * 230) * 0.03 * f;
         }
-        const dShadow = groundShadow(1.7, 0.45, 0.5);
-        dShadow.position.set(sx * 2.7, -0.92, 0);
-        fx.add(dShadow, { delay: sx < 0 ? 0.05 : 0.33, grow: 0.4 });
-      }
-      fx.onTick = (t) => {
-        hinges[0].rotation.y = -Math.min(0.9, Math.max(0, (t - 0.08) * 3.5));
-        hinges[1].rotation.y = Math.min(0.9, Math.max(0, (t - 0.36) * 3.5));
-      };
+      });
       break;
     }
-    case 'aooni_naidan_burst': { // 132 蛋膨脹抖動→小爆
+    case 'aooni_ceiling_drop': { // 32 地面影預警→墜落（active 22f=0.37）落地爆
+      fx = new AooniEffect(1.0);
+      track(fx, spr('smoke', 2.1, 0.95, '#6d28d9', 0.85), [
+        { t: 0.02, x: f * 0.85, y: -0.72, sx: 0.35, sy: 0.5, op: 0, reveal: 0.4 },
+        { t: 0.3, sx: 1.0, sy: 0.9, op: 0.75, reveal: 1, ease: 'io' },
+        { t: 0.37, sx: 1.45, sy: 0.65, op: 0.9, ease: 'pop' },
+        { t: 0.8, sx: 1.8, sy: 0.5, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      const clone = miniAooni(1.3);
+      fx.add(clone, {});
+      fx.addTick((t) => {
+        const fall = Math.min(1, Math.max(0, (t - 0.14) / 0.23));
+        const e = fall * fall;
+        clone.visible = t >= 0.14 && t < 0.85;
+        clone.position.set(f * 0.85, 2.9 - e * 2.55, 0.2);
+        const squash = t >= 0.37 ? Math.max(0, 1 - (t - 0.37) / 0.12) : 0;
+        clone.scale.set(1.3 * (1 + squash * 0.35), 1.3 * (1 - squash * 0.4), 1.3);
+        clone.rotation.z = Math.PI + f * fall * 0.5;
+      });
+      track(fx, spr('ghostfire', 1.9, 1.9, '#a78bfa'), burstKeys(f * 0.85, 0.05, 0, 0.37, 1));
+      break;
+    }
+    case 'aooni_laugh_corridor': { // 123 兩段推波（12f/26f）從身體兩側擴出
+      fx = new AooniEffect(1.15);
+      for (const [sx, at, size] of [[-1, 0.2, 0.85], [1, 0.43, 1.1]] as const) {
+        const wave = spr('laughwave', 2.0, 2.0, '#f0abfc');
+        wave.userData.flip = sx;
+        track(fx, wave, [
+          { t: at - 0.07, x: sx * 0.5, y: 0.8, sx: 0.3 * size, sy: 0.3 * size, op: 0, reveal: 0.15 },
+          { t: at, x: sx * 1.35, sx: 1.0 * size, sy: 1.0 * size, op: 0.95, reveal: 1, bend: 0.4, ease: 'pop' },
+          { t: at + 0.32, x: sx * 2.5, sx: 1.4 * size, sy: 1.25 * size, op: 0.3, bend: 0.65, ease: 'out' },
+          { t: at + 0.55, x: sx * 3.1, op: 0, dissolve: 0.9, ease: 'in' },
+        ]);
+        track(fx, spr('eye', 0.95, 0.95, '#f5d0fe'), [
+          { t: at - 0.1, x: sx * 1.9, y: 1.5, sx: 0.7, sy: 0.12, op: 0 },
+          { t: at, sy: 1.1, op: 0.92, ease: 'pop' },
+          { t: at + 0.3, sy: 0.15, op: 0, ease: 'in' },
+        ]);
+      }
+      break;
+    }
+    case 'aooni_naidan_burst': { // 132 蛋膨脹抖動→爆（active 24f=0.4）黏液 pop
       fx = new AooniEffect(0.95);
-      const egg = eggAt(fx, 0.62, f * 0.9, 0.5, {});
-      const shards: THREE.Mesh[] = [];
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const shard = shellShard(0.24, i % 3 === 0 ? PURPLE : '#f7d038');
-        shard.position.set(f * 0.9, 0.45, 0.15);
-        fx.add(shard, { vx: Math.cos(a) * 3.4, vy: Math.sin(a) * 3.0 + 1.6, gravity: 12, spinX: 8, spinZ: 6, delay: 0.42 });
-        shards.push(shard);
-      }
-      const splat = groundShadow(1.15, 0.5, 0.75); // 黏液濺地：黃色黏斑停留
-      (splat.material as THREE.MeshBasicMaterial).color.set('#eab308');
-      splat.position.set(f * 0.9, -0.9, 0.15);
-      fx.add(splat, { delay: 0.44, grow: 0.8 });
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI - 0.2;
-        const strand = slimeStrand(f * 0.9, 0.5, f * 0.9 + Math.cos(a) * 1.25, 0.5 + Math.sin(a) * 0.95, '#f7d038', 0.045);
-        fx.add(strand, { delay: 0.44 + i * 0.02, vy: -0.8 });
-      }
-      const txt = laughText('ボンッ！', '#fde047', 0.55);
-      txt.position.set(f * 0.9, 1.55, 0.4);
-      fx.add(txt, { vy: 0.8, delay: 0.44 });
-      fx.onTick = (t) => {
-        if (t < 0.42) {
-          const swell = 1.3 * (1 + t * 0.8) * (1 + Math.sin(t * 55) * 0.045);
-          egg.scale.set(swell, swell * 0.94, swell);
+      const egg = eggAt(fx, 0.58, f * 0.9, 0.55, {});
+      fx.addTick((t) => {
+        if (t < 0.4) {
+          const swell = 1.22 * (1 + t * 0.85) * (1 + Math.sin(t * 60) * 0.05);
+          egg.scale.set(swell, swell * 0.93, swell);
+          egg.position.x = f * 0.9 + Math.sin(t * 70) * 0.03 * (t / 0.4);
           egg.visible = true;
         } else egg.visible = false;
-      };
+      });
+      track(fx, spr('slime', 2.4, 2.4, '#fff3b0', 2.3), burstKeys(f * 0.9, 0.55, f * 0.3, 0.4, 1.05));
+      track(fx, spr('ghostfire', 1.4, 1.4, '#fde68a', 1.15), burstKeys(f * 0.9, 0.7, 0, 0.44, 0.85));
+      const txt = laughText('ボンッ！', '#fde047', 0.55);
+      txt.position.set(f * 0.9, 1.75, 0.4); fx.add(txt, { vy: 0.8, delay: 0.42 });
       break;
     }
-    case 'aooni_oni_barrier': { // 213 洋館門結界（反射機制不變）
-      fx = new AooniEffect(1.25);
-      const gate = new THREE.Group(); // 洋館雙門立在身後，不擋角色
-      gate.position.set(0, -0.95, -0.78);
-      gate.scale.setScalar(0.84);
-      const stone = std('#312e81', 0.98, 0.08, 0.82);
-      const doorMat = std('#4c1d95', 0.98, 0.14, 0.62);
-      const trimMat = std(GOLD, 0.98, 0.38, 0.3);
-      for (const sx of [-1, 1]) {
-        const pillar = new THREE.Mesh(cachedGeometry('aooni-gate-pillar', () => new THREE.CapsuleGeometry(0.17, 2.9, 5, 14)), stone);
-        pillar.position.set(sx * 1.62, 1.62, 0);
-        gate.add(outlined(pillar, 1.07));
-        const capital = new THREE.Mesh(cachedGeometry('aooni-gate-capital', () => new THREE.SphereGeometry(0.24, 16, 12)), trimMat);
-        capital.scale.set(1.15, 0.72, 0.8);
-        capital.position.set(sx * 1.62, 3.28, 0.02);
-        gate.add(outlined(capital, 1.06));
-        const panel = new THREE.Mesh(cachedGeometry('aooni-gate-panel', () => new THREE.BoxGeometry(1.42, 2.95, 0.1)), doorMat);
-        panel.position.set(sx * 0.73, 1.52, -0.04);
-        gate.add(outlined(panel, 1.03));
-        for (let r = 0; r < 3; r++) { // 門板凹框
-          const inset = new THREE.Mesh(cachedGeometry('aooni-gate-inset', () => new THREE.BoxGeometry(1.02, 0.68, 0.045)), std('#5b21b6', 0.96, 0.18, 0.58));
-          inset.position.set(sx * 0.73, 0.72 + r * 0.82, 0.045);
-          gate.add(inset);
-        }
-        const knob = new THREE.Mesh(cachedGeometry('aooni-gate-knob', () => new THREE.SphereGeometry(0.11, 16, 12)), trimMat);
-        knob.position.set(sx * 0.16, 1.52, 0.12);
-        gate.add(outlined(knob, 1.08));
-      }
-      const arch = new THREE.Mesh(cachedGeometry('aooni-gate-arch', () => new THREE.TorusGeometry(1.62, 0.13, 10, 36, Math.PI)), stone);
-      arch.position.set(0, 3.18, 0);
-      gate.add(outlined(arch, 1.05));
-      const archTrim = new THREE.Mesh(cachedGeometry('aooni-gate-arch-trim', () => new THREE.TorusGeometry(1.42, 0.045, 8, 36, Math.PI)), trimMat);
-      archTrim.position.set(0, 3.18, 0.1);
-      gate.add(archTrim);
-      const plaque = new THREE.Mesh(cachedGeometry('aooni-gate-plaque', () => new THREE.SphereGeometry(0.42, 20, 14)), stone);
-      plaque.scale.set(1.25, 0.78, 0.35);
-      plaque.position.set(0, 3.62, 0.02);
-      gate.add(outlined(plaque, 1.05));
-      const crest = gazeEye(0.72, '#e879f9'); // 門楣凝視眼徽記
-      crest.position.set(0, 3.62, 0.14);
-      gate.add(crest);
-      const threshold = new THREE.Mesh(cachedGeometry('aooni-gate-threshold', () => new THREE.BoxGeometry(3.65, 0.18, 0.72)), stone);
-      threshold.position.set(0, 0.02, 0.18);
-      gate.add(outlined(threshold, 1.03));
-      fx.add(gate, {});
-      // 穹頂：雙層柔光玻璃感，邊緣較亮、中央幾乎透明，不閃爍
-      const domeGeo = cachedGeometry('aooni-barrier-dome', () => new THREE.SphereGeometry(1.85, 36, 24, 0, Math.PI * 2, 0, 1.95));
-      const domeInner = new THREE.Mesh(domeGeo, basic('#7c3aed', 0.1, true));
-      domeInner.position.y = -0.2;
-      domeInner.scale.set(1, 1.15, 1);
-      fx.add(domeInner, {});
-      const domeOuter = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({
-        color: '#5eead4', transparent: true, opacity: 0.07, depthWrite: false,
-        blending: THREE.AdditiveBlending, side: THREE.BackSide,
-      }));
-      domeOuter.position.y = -0.2;
-      domeOuter.scale.set(1.025, 1.18, 1.025);
-      fx.add(domeOuter, {});
-      // 玻璃接縫：細線沿穹頂表面由頂至緣，像洋館玻璃穹頂分格
-      for (let i = 0; i < 7; i++) {
-        const phi = (i / 6 - 0.5) * Math.PI * 1.15; // 只做正面可見範圍
-        const pts: THREE.Vector3[] = [];
-        for (let sIdx = 0; sIdx <= 14; sIdx++) {
-          const theta = 0.12 + (sIdx / 14) * 1.83;
-          pts.push(new THREE.Vector3(
-            Math.sin(theta) * Math.sin(phi) * 1.87,
-            -0.2 + Math.cos(theta) * 2.15,
-            Math.sin(theta) * Math.cos(phi) * 1.87,
-          ));
-        }
-        const seam = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 6, false),
-          basic('#99f6e4', 0.24, true),
-        );
-        fx.add(seam, { delay: 0.05 + Math.abs(i - 3) * 0.04 });
-      }
-      const gateShadow = groundShadow(1.9, 0.42, 0.28);
-      gateShadow.position.set(0, -0.92, -0.1);
-      fx.add(gateShadow, {});
-      fx.addTick((t) => { // 緩慢呼吸，不亂閃
-        const breathe = 0.5 + Math.sin(t * 2.4) * 0.5;
-        (domeInner.material as THREE.MeshBasicMaterial).opacity = 0.085 + breathe * 0.035;
-        (domeOuter.material as THREE.MeshBasicMaterial).opacity = 0.055 + breathe * 0.03;
-        crest.scale.setScalar(0.72 * (1 + Math.sin(t * 2.4) * 0.025));
+    case 'aooni_oni_barrier': { // 213 結界由下往上長出（reflect 2f）呼吸+28f 脈衝
+      fx = new AooniEffect(1.3);
+      const dome = spr('barrier', 3.3, 2.85, '#99f6e4', 1.05, 1);
+      track(fx, dome, [
+        { t: 0.03, x: 0, y: 0.45, sx: 0.82, sy: 0.55, op: 0, reveal: 0.05 },
+        { t: 0.16, sx: 1.0, sy: 1.04, op: 0.92, reveal: 1, ease: 'pop' },
+        { t: 0.3, sx: 0.985, sy: 0.99, op: 0.85, ease: 'io' },
+        { t: 0.47, sx: 1.06, sy: 1.05, op: 1, bend: 0.18, ease: 'pop' },
+        { t: 0.85, sx: 1.0, sy: 1.0, op: 0.8, bend: 0, ease: 'io' },
+        { t: 1.2, sx: 0.94, sy: 0.9, op: 0, dissolve: 0.8, ease: 'in' },
+      ]);
+      track(fx, spr('eye', 0.95, 0.95, '#ccfbf1'), [
+        { t: 0.1, x: 0, y: 1.95, sx: 0.6, sy: 0.12, op: 0 },
+        { t: 0.2, sy: 1.1, op: 0.92, ease: 'pop' },
+        { t: 0.47, sx: 1.12, sy: 1.12, op: 1, ease: 'pop' },
+        { t: 1.05, sy: 0.2, op: 0, ease: 'in' },
+      ]);
+      break;
+    }
+    case 'aooni_triple_naidan': { // 231 鬼手三連彈指（spawn 8/15/22f）黏液絲逐條彈斷
+      fx = new AooniEffect(0.95);
+      const hand = ghostHand(0.72);
+      fx.add(hand, {});
+      const joints = (hand.userData.joints as THREE.Group[] | undefined) ?? [];
+      fx.addTick((t) => {
+        const flicks = [0.13, 0.25, 0.37].reduce((acc, at) => acc + Math.max(0, 1 - Math.abs(t - at) / 0.07), 0);
+        hand.position.set(f * (0.6 + flicks * 0.4), 1.0 + flicks * 0.15, 0.35);
+        hand.rotation.z = f * (-0.9 + flicks * 0.35);
+        hand.visible = t < 0.65;
+        for (const j of joints) j.rotation.x = (j.userData.baseCurl as number) + flicks * 0.9;
+      });
+      [1.35, 0.95, 0.6].forEach((hy, i) => {
+        const at = [0.13, 0.25, 0.37][i];
+        track(fx, spr('slime', 1.35 - i * 0.12, 1.2, '#fff3b0', 2.3), [
+          { t: at - 0.04, x: f * 0.95, y: hy, rot: f * (0.5 - i * 0.3), sx: 0.35, sy: 0.6, op: 0, reveal: 0.3 },
+          { t: at + 0.05, x: f * 1.55, y: hy + 0.18, sx: 1.25, sy: 1.15, op: 0.97, reveal: 1, bend: 0.4, ease: 'out' },
+          { t: at + 0.24, x: f * 2.5, y: hy + 0.35, sx: 1.5, sy: 0.35, op: 0.4, bend: 0.6, ease: 'out' },
+          { t: at + 0.4, x: f * 3.1, op: 0, dissolve: 0.9, ease: 'in' },
+        ]);
       });
       break;
     }
-    case 'aooni_triple_naidan': { // 231 三蛋不同高度（投射物渲染）+ 小蛋盒
-      fx = new AooniEffect(0.9);
-      const carton = new THREE.Group();
-      const base = new THREE.Mesh(cachedGeometry('aooni-carton', () => new THREE.BoxGeometry(1.15, 0.34, 0.62)), std('#a16207', 0.97, 0.08, 0.8));
-      carton.add(outlined(base, 1.05));
-      for (let i = 0; i < 3; i++) {
-        const cup = new THREE.Mesh(cachedGeometry('aooni-carton-cup', () => new THREE.CylinderGeometry(0.2, 0.13, 0.24, 10)), std('#ca8a04', 0.97, 0.08, 0.8));
-        cup.position.set((i - 1) * 0.38, 0.26, 0);
-        carton.add(cup);
-      }
-      carton.position.set(f * -0.55, -0.6, 0.1);
-      carton.rotation.z = f * -0.15;
-      fx.add(carton, { vx: f * -0.9 });
-      for (let i = 0; i < 3; i++) { // 三蛋各一條黏絲軌跡，高度分開
-        const hy = [1.35, 0.75, 0.2][i];
-        const strand = slimeStrand(f * 0.2, 0.1, f * (2.1 + i * 0.7), hy, i === 1 ? '#c084fc' : '#f7d038', 0.04);
-        fx.add(strand, { delay: 0.08 + i * 0.12, vy: -0.3 });
-      }
-      break;
-    }
-    case 'aooni_ghost_cross': { // 312 殘影留原地、本體瞬移交叉
-      fx = new AooniEffect(0.9);
-      const ghost = miniAooni(1.0, true);
-      ghost.position.set(0, 0.3, -0.1);
-      fx.add(ghost, {});
-      for (const s of [-1, 1]) {
-        const claw = clawCrescent(2.9, s > 0 ? TEAL : '#e879f9');
-        claw.position.set(f * 4.6, 0.65, 0.15);
-        claw.rotation.z = s * 0.72 + (f > 0 ? -0.35 : Math.PI + 0.35);
-        fx.add(claw, { delay: 0.2 + (s > 0 ? 0 : 0.1) });
-      }
-      for (const sd of [-1, 1]) { // X 撕裂口停留
-        const tear = tearSlit(2.6, sd > 0 ? TEAL : '#e879f9');
-        tear.position.set(f * 4.6, 0.65, 0.05);
-        tear.rotation.z = sd * 0.72 + (f > 0 ? -0.35 : Math.PI + 0.35);
-        fx.add(tear, { delay: 0.3 + (sd > 0 ? 0 : 0.1) });
-      }
+    case 'aooni_ghost_cross': { // 312 瞬移煙→雙爪 X 依序劃（13f/22f）
+      fx = new AooniEffect(0.95);
+      track(fx, spr('smoke', 1.8, 1.8, '#5eead4', 0.9), [
+        { t: 0, x: 0, y: 0.5, sx: 0.5, sy: 0.8, op: 0, reveal: 0.4 },
+        { t: 0.1, sx: 1.05, sy: 1.1, op: 0.8, reveal: 1, ease: 'pop' },
+        { t: 0.42, sx: 1.35, sy: 1.3, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      const dx = f * 3.4;
+      track(fx, spr('claw', 2.3, 2.3, '#5eead4'), [
+        { t: 0.14, x: dx - f * 0.7, y: 1.35, rot: f * 1.1, sx: 0.45, sy: 0.7, op: 0, reveal: 0.08, bend: 0.6 },
+        { t: 0.22, x: dx + f * 0.25, y: 0.55, rot: f * 0.55, sx: 1.05, sy: 1.0, op: 0.97, reveal: 1, bend: 0.35, ease: 'out' },
+        { t: 0.55, op: 0.55, dissolve: 0.4, ease: 'io' },
+        { t: 0.8, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      const cross = spr('claw', 2.3, 2.3, '#f0abfc');
+      cross.userData.flip = -f;
+      track(fx, cross, [
+        { t: 0.3, x: dx + f * 0.7, y: 1.35, rot: f * -1.1, sx: 0.45, sy: 0.7, op: 0, reveal: 0.08, bend: 0.6 },
+        { t: 0.37, x: dx - f * 0.25, y: 0.55, rot: f * -0.55, sx: 1.1, sy: 1.05, op: 0.97, reveal: 1, bend: 0.35, ease: 'out' },
+        { t: 0.68, op: 0.5, dissolve: 0.45, ease: 'io' },
+        { t: 0.9, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
       const txt = laughText('ヒヒッ', '#5eead4', 0.5);
-      txt.position.set(f * 4.6, 1.75, 0.4);
-      fx.add(txt, { vy: 0.7, delay: 0.32 });
+      txt.position.set(dx, 2.0, 0.4); fx.add(txt, { vy: 0.7, delay: 0.37 });
       break;
     }
-    case 'aooni_descent_ult': { // 321 小血月背景 + 露頭咬一口
-      fx = new AooniEffect(1.35);
-      const moon = new THREE.Mesh(cachedGeometry('aooni-blood-moon-sm', () => new THREE.CircleGeometry(1.0, 40)), basic(BLOOD, 0.55));
-      moon.position.set(f * 1.4, 2.5, -1.9);
-      fx.add(moon, {});
-      const moonRim = clawCrescent(2.1, '#fca5a5');
-      moonRim.position.set(f * 1.95, 2.5, -1.85);
-      moonRim.rotation.z = f * 0.3;
-      fx.add(moonRim, {});
-      const shaft = moonShaft(1.0, 2.0, 3.6);
-      shaft.position.set(f * 1.25, 0.85, -0.9);
-      shaft.rotation.z = f * 0.14;
-      fx.add(shaft, { delay: 0.15 });
-      const moonShadow = groundShadow(2.6, 0.5, 0.6);
-      moonShadow.position.set(f * 1.7, -0.92, -0.2);
-      fx.add(moonShadow, { delay: 0.2, grow: 0.45 });
-      const head = miniAooni(1.65);
-      head.position.set(f * 0.85, 1.75, 0.1);
-      head.rotation.z = f * -0.3;
-      head.userData.baseScale = 1.3;
-      fx.add(head, { vx: f * 2.4, vy: -2.6, delay: 0.28, squashAmp: 0.06, squashFreq: 18 });
-      const txt = laughText('ヒヒヒ！！', '#fda4af', 0.65);
-      txt.position.set(f * 1.2, 2.6, 0.4);
-      fx.add(txt, { vy: 0.5, delay: 0.4 });
+    case 'aooni_descent_ult': { // 321 血月升起→巨頭俯衝咬（active 22f=0.37）
+      fx = new AooniEffect(1.3);
+      track(fx, spr('bloodmoon', 3.3, 3.0, '#fda4af', 1.05), [
+        { t: 0, x: f * 1.5, y: 1.7, sx: 0.72, sy: 0.72, op: 0, reveal: 0.35 },
+        { t: 0.3, y: 2.45, sx: 1.0, sy: 1.0, op: 0.94, reveal: 1, ease: 'io' },
+        { t: 0.85, y: 2.6, sx: 1.04, sy: 1.04, op: 0.9, ease: 'io' },
+        { t: 1.2, op: 0, dissolve: 0.85, ease: 'in' },
+      ]);
+      const head = miniAooni(1.75);
+      fx.add(head, {});
+      fx.addTick((t) => {
+        const p = Math.min(1, Math.max(0, (t - 0.18) / 0.2));
+        const e = p * p;
+        const back = t > 0.62 ? Math.min(1, (t - 0.62) / 0.3) : 0;
+        head.visible = t >= 0.18 && t < 1.05;
+        head.position.set(f * (0.7 + e * 0.95 - back * 0.5), 2.15 - e * 1.25 + back * 0.7, 0.35);
+        head.scale.set(1.75 * (1 + e * 0.15), 1.75 * (1 - e * 0.08), 1.75);
+        head.rotation.z = f * (-0.15 - e * 0.35 + back * 0.3);
+      });
+      track(fx, spr('laughwave', 2.0, 2.0, '#fda4af'), [
+        { t: 0.3, x: f * 1.3, y: 0.95, sx: 0.3, sy: 0.3, op: 0, reveal: 0.15 },
+        { t: 0.37, x: f * 1.95, y: 0.8, sx: 1.05, sy: 1.05, op: 0.95, reveal: 1, bend: 0.4, ease: 'pop' },
+        { t: 0.75, x: f * 2.9, sx: 1.45, sy: 1.3, op: 0.3, bend: 0.65, ease: 'out' },
+        { t: 1.0, x: f * 3.4, op: 0, dissolve: 0.9, ease: 'in' },
+      ]);
+      const txt = laughText('ヒヒヒ！！', '#fda4af', 0.62);
+      txt.position.set(f * 1.1, 3.15, 0.4); fx.add(txt, { vy: 0.5, delay: 0.37 });
       break;
     }
     default:
       return null;
   }
-  fx.group.position.set(x, y, 0);
+  // skill_cast 原點在胸口（f.y+1.0），本檔軌跡以腳底為基準，整體下移對齊
+  fx.group.position.set(x, y - 0.65, 0);
+  return fx;
+}
+
+/**
+ * 命中爆發（真的打中才爆）：接觸點貼圖 pop，方向沿擊飛方向，
+ * 每招專屬貼圖/顏色，0.32 秒溶解消失，不擋角色。
+ */
+export function createAooniHitVfx(
+  skillId: string | null, x: number, y: number, dirX: number, dirY: number, tier: number,
+): BespokeVfxEffect {
+  const fx = new AooniEffect(0.38);
+  const ang = Math.atan2(dirY, dirX);
+  const size = 0.85 + tier * 0.18;
+  const conf: Record<string, [SpriteName, string, number]> = {
+    '1': ['slime', '#ffe066', 1.15], '2': ['ghostfire', '#5eead4', 1.25],
+    '3': ['eye', '#f0abfc', 1.0], '12': ['thunder', '#fde68a', 1.1],
+    '21': ['slime', '#ffe066', 1.0], '13': ['claw', '#a5f3fc', 1.45],
+    '31': ['claw', '#c4b5fd', 1.25], '23': ['thunder', '#fef08a', 1.35],
+    '32': ['ghostfire', '#a78bfa', 1.4], '123': ['laughwave', '#f0abfc', 1.2],
+    '132': ['slime', '#ffe066', 1.55], '213': ['barrier', '#99f6e4', 1.2],
+    '231': ['slime', '#ffe066', 1.1], '312': ['claw', '#5eead4', 1.45],
+    '321': ['bloodmoon', '#fda4af', 1.6],
+  };
+  const [name, tint, w] = conf[skillId ?? ''] ?? ['ghostfire', '#c4b5fd', 1.15];
+  const m = fxSprite(name, w * size, w * size, tint, 1.3);
+  m.userData.flip = dirX >= 0 ? 1 : -1;
+  track(fx, m, [
+    { t: 0, x: 0, y: 0, rot: ang * 0.55, sx: 0.28, sy: 0.28, op: 0, reveal: 0.2, bend: 0.5 },
+    { t: 0.045, x: dirX * 0.22, y: dirY * 0.22, sx: 1.14, sy: 1.14, op: 1, reveal: 1, bend: 0.3, ease: 'pop' },
+    { t: 0.11, x: dirX * 0.34, y: dirY * 0.34, sx: 1.0, sy: 1.0, op: 0.92, ease: 'out' },
+    { t: 0.3, x: dirX * 0.55, y: dirY * 0.55 - 0.12, sx: 0.8, sy: 0.8, op: 0, dissolve: 0.88, ease: 'in' },
+  ]);
+  if (skillId === '23' || skillId === '12') { // 電招命中爆電花：三道細分叉雷放射
+    for (let i = 0; i < 3; i++) {
+      const spark = fxSprite('thunder', 0.34 * size, 1.5 * size, '#fef08a', 2.0);
+      spark.userData.flip = dirX >= 0 ? 1 : -1;
+      const sa = ang + (i - 1) * 0.85;
+      track(fx, spark, [
+        { t: 0.01, x: 0, y: 0, rot: sa - Math.PI / 2, sx: 0.6, sy: 0.25, op: 0, reveal: 0.1 },
+        { t: 0.06, x: Math.cos(sa) * 0.4, y: Math.sin(sa) * 0.4, sx: 1.0, sy: 1.1, op: 1, reveal: 1, ease: 'pop' },
+        { t: 0.22, x: Math.cos(sa) * 0.65, y: Math.sin(sa) * 0.65 - 0.1, op: 0, dissolve: 0.85, ease: 'in' },
+      ]);
+    }
+  }
+  fx.group.position.set(x, y, 0.45);
   return fx;
 }
