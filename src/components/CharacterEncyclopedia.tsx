@@ -148,9 +148,9 @@ export function CharacterEncyclopedia({
   // ── 1. HOME GRID VIEW ─────────────────────────────────────────────────────
   if (view === 'grid') {
     return (
-      <div className="screen-in pointer-events-auto absolute inset-0 z-30 flex flex-col bg-[#081426]/92 text-white overflow-y-auto">
+      <div className="enc-root screen-in pointer-events-auto absolute inset-0 z-30 flex flex-col bg-[#081426]/92 text-white overflow-hidden">
         {/* Header Bar */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 bg-[#0c1428] border-b border-white/10 shrink-0">
+        <div className="enc-header flex items-center justify-between gap-3 px-4 py-2 bg-[#0c1428] border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
@@ -178,8 +178,8 @@ export function CharacterEncyclopedia({
         </div>
 
         {/* 4 Fighter Showcase Cards */}
-        <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 max-w-6xl w-full">
+        <div className="flex-1 min-h-0 flex items-stretch justify-center p-2.5">
+          <div className="enc-grid grid grid-cols-4 grid-rows-2 gap-2.5 w-full h-full">
             {chars.map((c) => {
               const readyCount = ALL_SKILL_IDS.filter(
                 (id) => c.skills[id]?.qualityStatus === 'benchmark'
@@ -188,16 +188,16 @@ export function CharacterEncyclopedia({
                 <div
                   key={c.id}
                   onClick={() => openDetail(c.id)}
-                  className="group relative flex flex-col rounded-2xl overflow-hidden bg-[#10192e] border-2 border-white/15 hover:border-yellow-300 shadow-[0_12px_30px_rgba(0,0,0,0.45)] cursor-pointer transition-all hover:-translate-y-1 active:scale-[0.98]"
+                  className="enc-card group relative flex flex-col min-h-0 rounded-xl overflow-hidden bg-[#10192e] border-2 border-white/15 hover:border-yellow-300 shadow-[0_8px_20px_rgba(0,0,0,0.45)] cursor-pointer transition-all active:scale-[0.98]"
                 >
                   {/* Top Series Color Accent Bar */}
                   <div className="h-1.5 w-full" style={{ backgroundColor: c.seriesColor }} />
 
                   {/* Baked 3D Portrait Hero */}
-                  <div className="relative aspect-[4/3] bg-gradient-to-b from-[#1e2d4c] to-[#0d1527] overflow-hidden">
+                  <div className="enc-portrait relative flex-1 min-h-0 bg-gradient-to-b from-[#1e2d4c] to-[#0d1527] overflow-hidden">
                     <FighterPortrait
                       characterId={c.id}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="absolute inset-0 w-full h-full"
                     />
                     <span className="absolute bottom-2 left-2.5 px-2 py-0.5 rounded bg-black/75 text-[10px] font-bold text-yellow-200">
                       {c.archetypeLabel}
@@ -205,22 +205,22 @@ export function CharacterEncyclopedia({
                   </div>
 
                   {/* Card Info */}
-                  <div className="p-4 flex flex-col flex-1 gap-2">
+                  <div className="enc-card-info px-2.5 py-1.5 flex flex-col gap-0.5 shrink-0">
                     <div>
                       <div className="text-[10px] font-mono font-bold tracking-widest text-slate-400">
                         {c.englishName}
                       </div>
-                      <div className="text-xl font-black tracking-wide text-white flex items-baseline gap-2">
+                      <div className="text-base font-black tracking-wide text-white flex items-baseline gap-1.5 truncate">
                         {c.name}
                         <span className="text-xs font-bold text-yellow-300">{c.title}</span>
                       </div>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed flex-1 line-clamp-2">
+                    <p className="enc-tagline hidden text-xs text-slate-300 leading-relaxed line-clamp-2">
                       {c.tagline}
                     </p>
 
                     {/* Preview 3 starter PNG icons */}
-                    <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                    <div className="enc-card-foot hidden items-center justify-between pt-2 border-t border-white/10">
                       <div className="flex items-center gap-1.5">
                         {(['1', '2', '3'] as SkillSequenceId[]).map((sid) => {
                           const sk = c.skills[sid];
@@ -280,21 +280,21 @@ export function CharacterEncyclopedia({
           </button>
 
           {/* Compact Character Switcher */}
-          <div className="hidden md:flex items-center gap-1.5 ml-2">
+          <div className="enc-switcher flex items-center gap-1 ml-1 overflow-x-auto">
             {chars.map((c) => (
               <button
                 key={c.id}
                 onClick={() => (view === 'skills' ? openSkills(c.id) : openDetail(c.id))}
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-black transition-all ${
+                className={`enc-chip flex items-center gap-1 px-1.5 py-1 rounded-lg border text-xs font-black transition-all shrink-0 ${
                   c.id === charId
                     ? 'bg-yellow-300 text-slate-950 border-white'
                     : 'bg-white/5 text-slate-200 border-white/15 hover:bg-white/15'
                 }`}
               >
-                <div className="w-5 h-5 rounded overflow-hidden bg-[#0a1730]">
-                  <FighterPortrait characterId={c.id} className="w-full h-full object-cover" />
+                <div className="w-6 h-6 rounded overflow-hidden bg-[#0a1730] shrink-0">
+                  <FighterPortrait characterId={c.id} className="w-full h-full" />
                 </div>
-                {c.name}
+                <span className="enc-chip-name">{c.name}</span>
               </button>
             ))}
           </div>
@@ -316,16 +316,16 @@ export function CharacterEncyclopedia({
       </div>
 
       {/* Middle Row: Open Interactive Drag-to-Rotate 3D Viewport + Side Panels */}
-      <div className="flex-1 flex flex-col lg:flex-row items-stretch justify-between min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-row items-stretch justify-between min-h-0 overflow-hidden">
         {/* LEFT PANEL: Detail Info OR 15-Skill Icon Grid */}
         {view === 'detail' ? (
-          <div className="pointer-events-auto w-full lg:w-[340px] max-h-[44vh] lg:max-h-none overflow-y-auto p-4 sm:p-5 bg-[#081426]/90 border-b lg:border-b-0 lg:border-r border-white/15 flex flex-col gap-4 order-2 lg:order-1">
+          <div className="enc-side pointer-events-auto w-[270px] shrink-0 overflow-y-auto p-3 bg-[#081426]/90 border-r border-white/15 flex flex-col gap-3 order-1">
             <div className="flex items-center gap-3">
               <div
-                className="w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 bg-[#0a1730]"
+                className="w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-[#0a1730]"
                 style={{ borderColor: def.seriesColor }}
               >
-                <FighterPortrait characterId={def.id} className="w-full h-full object-cover" />
+                <FighterPortrait characterId={def.id} className="w-full h-full" />
               </div>
               <div className="min-w-0">
                 <div className="text-[10px] font-mono text-slate-400 tracking-widest">
@@ -388,7 +388,7 @@ export function CharacterEncyclopedia({
           </div>
         ) : (
           /* SKILL ENCYCLOPEDIA LIST PANEL */
-          <div className="pointer-events-auto w-full lg:w-[360px] max-h-[46vh] lg:max-h-none flex flex-col bg-[#081426]/92 border-b lg:border-b-0 lg:border-r border-white/15 order-2 lg:order-1">
+          <div className="enc-side pointer-events-auto w-[290px] shrink-0 flex flex-col bg-[#081426]/92 border-r border-white/15 order-1 min-h-0">
             {/* Category Tabs: Single (3) / Double (6) / Triple (6) */}
             <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-[#0e182e] border-b border-white/15 shrink-0">
               {CATEGORY_TABS.map((tab) => {
@@ -420,7 +420,7 @@ export function CharacterEncyclopedia({
             </div>
 
             {/* Skill Icon Cards */}
-            <div className="flex-1 overflow-y-auto p-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 content-start">
+            <div className="flex-1 overflow-y-auto p-2 grid grid-cols-3 gap-1.5 content-start min-h-0">
               {groupSkills.map((sk) => {
                 const active = sk.id === selectedSkill.id;
                 const isBench = sk.qualityStatus === 'benchmark';
@@ -436,7 +436,7 @@ export function CharacterEncyclopedia({
                           : 'bg-white/5 border-white/10 hover:bg-white/10 opacity-80'
                     }`}
                   >
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/25 bg-[#050d1f] shrink-0">
+                    <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-white/25 bg-[#050d1f] shrink-0">
                       {sk.iconUrl && (
                         <img
                           src={sk.iconUrl}
@@ -464,7 +464,7 @@ export function CharacterEncyclopedia({
 
         {/* CENTER: OPEN INTERACTIVE 3D DRAG-TO-ROTATE STAGE */}
         <div
-          className="pointer-events-auto relative flex-1 min-h-[200px] cursor-grab active:cursor-grabbing touch-none order-1 lg:order-2"
+          className="pointer-events-auto relative flex-1 min-w-0 cursor-grab active:cursor-grabbing touch-none order-2"
           onPointerDown={(e) => {
             draggingRef.current = true;
             lastXRef.current = e.clientX;
@@ -515,7 +515,7 @@ export function CharacterEncyclopedia({
 
         {/* RIGHT PANEL (Only in Skills view): Selected Skill Real Spec Inspector + Replay */}
         {view === 'skills' && (
-          <div className="pointer-events-auto w-full lg:w-[300px] p-4 bg-[#081426]/92 border-t lg:border-t-0 lg:border-l border-white/15 flex flex-col gap-3 order-3 overflow-y-auto shrink-0">
+          <div className="enc-inspector pointer-events-auto w-[250px] p-3 bg-[#081426]/92 border-l border-white/15 flex flex-col gap-2.5 order-3 overflow-y-auto shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 rounded-xl overflow-hidden border-2 border-yellow-300 bg-[#050d1f] shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.3)]">
                 {selectedSkill.iconUrl && (
