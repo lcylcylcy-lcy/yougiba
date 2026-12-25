@@ -164,6 +164,7 @@ export function computeStateHash(state: GameStateSnapshot): number {
     mixInt(f.speedBuffFrames);
     mixInt(f.slowFrames ?? 0);
     mixInt(f.chargeFrames ?? 0);
+    mixInt(f.freezeFrames ?? 0);
     mixInt(f.kos);
     mixInt(f.falls);
     mixNum(f.damageDealt);

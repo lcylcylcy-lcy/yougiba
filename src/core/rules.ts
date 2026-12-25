@@ -7,7 +7,7 @@ export const AIR_DRAG = 7;
 export const HITSTUN_DRAG = 4.6; // launch air-friction: arcs decelerate, no instant blast-zone trips
 /** Smash-feel movement (batch 31): snappy ground accel/turnaround, strong
  *  air control that preserves run momentum, variable jump height. */
-export const GROUND_ACCEL = 72; // Smash: ~0.2s ease-in to run speed, not 6-frame teleport
+export const GROUND_ACCEL = 50; // Smash: ~0.2s ease-in to run speed, not 6-frame teleport
 export const DASH_BURST = 5.2; // initial dash burst on fresh direction press
 export const GROUND_TURN_ACCEL = 96; // turnaround skid: momentum bleeds before reversing
 export const AIR_ACCEL = 46;
@@ -45,9 +45,15 @@ export const SUPER_CUTSCENE_FRAMES = 28; // brief dramatic zoom cue
  * super (≥10) 2 frames. Only a KO keeps a small deliberate pause.
  */
 export function effectiveHitstopFrames(authoredHitstop: number): number {
-  if (authoredHitstop >= 10) return 2;
-  if (authoredHitstop >= 6) return 1;
-  return 0;
+  // Smash hitstop freezes only attacker+victim (per-fighter freezeFrames),
+  // never the whole match, so it can be felt properly: light 2f, medium
+  // 3-4f, heavy 5-6f, super 7f. Others keep playing (no 4P stutter).
+  if (authoredHitstop >= 10) return 7;
+  if (authoredHitstop >= 8) return 6;
+  if (authoredHitstop >= 6) return 5;
+  if (authoredHitstop >= 4) return 4;
+  if (authoredHitstop >= 2) return 3;
+  return 2;
 }
 export const KO_HITSTOP_FRAMES = 4; // small KO punctuation (~67ms), kept on purpose
 export const SUPER_CAST_HITSTOP_FRAMES = 2; // triple-skill cast cue (was 8)

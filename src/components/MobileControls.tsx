@@ -41,7 +41,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       }
       // Never leave inputs stuck on when controls unmount mid-touch
       patchRef.current({
-        moveX: 0, moveY: 0, dash: false, jump: false,
+        moveX: 0, moveY: 0, dash: false, run: false, jump: false,
         skill1: false, skill2: false, skill3: false, shield: false,
       });
     };
@@ -125,7 +125,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
     const moveX: -1 | 0 | 1 = normX < -0.18 ? -1 : normX > 0.18 ? 1 : 0; // smaller deadzone, drift-safe with floating origin
     const moveY: -1 | 0 | 1 = normY > 0.42 ? -1 : 0;
-    onPatchInput({ moveX, moveY, dash: Math.abs(normX) > 0.82 });
+    onPatchInput({ moveX, moveY, run: Math.abs(normX) > 0.82 }); // full tilt = run, light tilt = walk (dash=dodge is separate)
   };
 
   const resetStick = () => {
@@ -135,7 +135,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
     setKnob({ x: 0, y: 0 });
     originRef.current = { x: 0, y: 0 };
     setOrigin(originRef.current);
-    onPatchInput({ moveX: 0, moveY: 0, dash: false });
+    onPatchInput({ moveX: 0, moveY: 0, run: false });
   };
 
   const bindBtn = (key: keyof FrameInput, labelId: string) => ({

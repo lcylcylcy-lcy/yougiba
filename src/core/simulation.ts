@@ -229,6 +229,7 @@ function makeFighter(
     powerBuffFrames: 0,
     speedBuffFrames: 0,
     slowFrames: 0,
+    freezeFrames: 0,
     chargeFrames: 0,
     kos: 0,
     falls: 0,
@@ -291,6 +292,7 @@ export function resetPositions(state: GameStateSnapshot): void {
     f.shieldHp = 100;
     f.hitstunFrames = 0;
     f.slowFrames = 0;
+    f.freezeFrames = 0;
     f.chargeFrames = 0;
     f.invulnFrames = 45;
     f.jumpsRemaining = def.stats.maxJumps;
@@ -438,6 +440,7 @@ function applyHit(
     fxColor: string;
     impact: 'light' | 'medium' | 'heavy' | 'super';
     effect?: { kind: 'slow' | 'trip' | 'push'; frames: number };
+    skillId?: SkillSequenceId | null;
   },
   attackDirX: 1 | -1,
   cx: number,
@@ -476,6 +479,9 @@ function applyHit(
       impact: 'light',
       blocked: true,
       victimSlot: victim.slot,
+      attackerSlot: attacker.slot,
+      attackerCharacterId: attacker.characterId,
+      skillId: hitbox.skillId ?? attacker.activeSkillId,
     });
     if (victim.shieldHp <= 0) {
       victim.state = 'guard_break';
@@ -553,7 +559,10 @@ function applyHit(
     }
   }
 
-  state.hitstopFrames = Math.max(state.hitstopFrames, effectiveHitstopFrames(hitbox.hitstop));
+  // Smash hitstop: freeze only attacker+victim, match keeps flowing.
+  const freeze = effectiveHitstopFrames(hitbox.hitstop);
+  attacker.freezeFrames = Math.max(attacker.freezeFrames, freeze);
+  if (!hasArmor) victim.freezeFrames = Math.max(victim.freezeFrames, freeze);
   const shakeMap = { light: 0.05, medium: 0.12, heavy: 0.26, super: 0.5 }; // batch 32: shake only punctuates heavies
   state.screenShake = Math.max(state.screenShake, shakeMap[hitbox.impact]);
 
@@ -568,6 +577,9 @@ function applyHit(
     impact: hitbox.impact,
     blocked: false,
     victimSlot: victim.slot,
+    attackerSlot: attacker.slot,
+    attackerCharacterId: attacker.characterId,
+    skillId: hitbox.skillId ?? attacker.activeSkillId,
   });
 }
 
@@ -756,6 +768,14 @@ export function stepSimulation(
     if (!f.active || f.state === 'ko') continue;
     const def = getCharacter(f.characterId);
     const input = inputs[f.slot];
+    if (f.freezeFrames > 0) {
+      // Hitstop: this fighter hangs in place (victim shakes, then launches);
+      // inputs still buffer so cancels feel responsive after the pause.
+      f.freezeFrames--;
+      collectSkillPresses(f, input);
+      f.prevInput = { ...input };
+      continue;
+    }
     const spdBuff = (f.speedBuffFrames > 0 ? 1.24 : 1.0) * (f.slowFrames > 0 ? 0.55 : 1.0);
 
     f.stateFrame++;
@@ -904,6 +924,7 @@ export function stepSimulation(
               visualVariant: pd.visualVariant,
               effect: pd.effect,
               pierce: pd.pierce,
+              sourceSkillId: skill.id,
             });
             if (skill.charge && f.chargeFrames > 0) {
               const spawned = state.projectiles[state.projectiles.length - 1];
@@ -1020,11 +1041,11 @@ export function stepSimulation(
             // Smash two-stage ground speed: light tilt walks, full tilt
             // (dash flag) runs. Fresh full-tilt press gets the initial
             // dash burst, then eases into run speed.
-            if (f.grounded && input.dash && f.prevInput.moveX !== input.moveX && Math.abs(f.vx) < def.stats.walkSpeed) {
+            if (f.grounded && input.run && f.prevInput.moveX !== input.moveX && Math.abs(f.vx) < def.stats.walkSpeed) {
               f.vx = input.moveX * Math.max(Math.abs(f.vx), DASH_BURST);
               state.events.push({ type: 'skid', x: f.x, y: f.y + 0.12, dir: input.moveX });
             }
-            const groundSpd = input.dash ? def.stats.runSpeed : Math.max(def.stats.walkSpeed, def.stats.runSpeed * 0.62);
+            const groundSpd = input.run ? def.stats.runSpeed : Math.max(def.stats.walkSpeed, def.stats.runSpeed * 0.62);
             const targetSpd = (f.grounded ? groundSpd : def.stats.airSpeed) * spdBuff;
             const baseAccel = f.grounded
               ? reversing ? GROUND_TURN_ACCEL : GROUND_ACCEL
@@ -1315,6 +1336,7 @@ export function stepSimulation(
                 fxColor: p.color,
                 impact: 'medium',
                 effect: p.effect,
+                skillId: p.sourceSkillId ?? null,
               },
               p.vx >= 0 ? 1 : -1,
               p.x,

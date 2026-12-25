@@ -524,6 +524,7 @@ export class GameSceneManager {
       powerBuffFrames: 0,
       speedBuffFrames: 0,
       slowFrames: 0,
+      freezeFrames: 0,
       chargeFrames: 0,
       kos: 0,
       falls: 0,
@@ -1009,7 +1010,8 @@ export class GameSceneManager {
             target.z = 15.5;
           }
         }
-        const next = stepCamera(this.camPos, target, dt);
+        const koPush = this.lastKo && this.state.frame - this.lastKo.frame < 50 && this.lastKo.killerSlot !== null;
+        const next = stepCamera(this.camPos, target, dt, koPush ? 3.2 : 1); // KO close-up actually arrives
         this.camPos.set(next.x, next.y, next.z);
       }
       this.applyCameraShake();
@@ -1260,6 +1262,9 @@ export class GameSceneManager {
                       impact: hb.impact,
                       blocked: false,
                       victimSlot: 1,
+                      attackerSlot: 0,
+                      attackerCharacterId: this.previewCharId ?? 'aooni',
+                      skillId: sk.id,
                     },
                   ]);
                 }

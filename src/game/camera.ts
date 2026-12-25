@@ -106,16 +106,16 @@ export function battleCameraTarget(
  * damping, slower for zoom, with deadbands so micro-movement of fighters
  * does not make the camera tremble.
  */
-export function stepCamera(pos: CameraTarget, target: CameraTarget, dt: number): CameraTarget {
-  const pan = 1 - Math.exp(-PAN_RATE * dt);
-  const zoom = 1 - Math.exp(-ZOOM_RATE * dt);
+export function stepCamera(pos: CameraTarget, target: CameraTarget, dt: number, rateMult = 1): CameraTarget {
+  const pan = 1 - Math.exp(-PAN_RATE * rateMult * dt);
+  const zoom = 1 - Math.exp(-ZOOM_RATE * rateMult * dt);
   const dx = target.x - pos.x;
   const dy = target.y - pos.y;
   const dz = target.z - pos.z;
   return {
-    x: Math.abs(dx) < PAN_DEADBAND ? pos.x : pos.x + dx * pan,
-    y: Math.abs(dy) < PAN_DEADBAND ? pos.y : pos.y + dy * pan,
-    z: Math.abs(dz) < ZOOM_DEADBAND ? pos.z : pos.z + dz * zoom,
+    x: rateMult === 1 && Math.abs(dx) < PAN_DEADBAND ? pos.x : pos.x + dx * pan,
+    y: rateMult === 1 && Math.abs(dy) < PAN_DEADBAND ? pos.y : pos.y + dy * pan,
+    z: rateMult === 1 && Math.abs(dz) < ZOOM_DEADBAND ? pos.z : pos.z + dz * zoom,
   };
 }
 
