@@ -4,6 +4,10 @@ import { AVOCADO_SKILLS } from './avocadoSkills';
 import { CINNAMOROLL_SKILLS } from './cinnamorollSkills';
 import { PIKACHU_SKILLS } from './pikachuSkills';
 import { SPIDERMAN_SKILLS } from './spidermanSkills';
+import { AOONI_SKILLS } from './aooniSkills';
+import { STEELGATE_SKILLS } from './steelgateSkills';
+import { DONGGUA_SKILLS } from './dongguaSkills';
+import { XIYUXU_SKILLS } from './xiyuxuSkills';
 
 const characterMap = new Map<string, CharacterDef>();
 
@@ -215,7 +219,115 @@ const AVOCADO: CharacterDef = {
   skills: AVOCADO_SKILLS,
 };
 
+// ============================================================================
+// 5. 青鬼 (Aooni, 218FS) — 15/15 專屬 VFX 模組+專屬 sfx，待視覺驗收
+// ============================================================================
+const AOONI: CharacterDef = {
+  id: 'aooni',
+  name: '青鬼',
+  englishName: 'AOONI',
+  title: '陰森跳彈',
+  archetypeLabel: '突進・壓制',
+  tagline: '218FS 陰森跳彈・雷鳴突刺。奶蛋彈射、奸笑震懾、打小腿、青鬼衝撞，15 招專屬 VFX 與音效。',
+  seriesColor: '#0d9488',
+  skillsReady: true,
+  portraitUrl: '',
+  stats: {
+    weight: 88, walkSpeed: 9.0, runSpeed: 15.6, airSpeed: 11.0,
+    jumpForce: 17.2, doubleJumpForce: 15.8, maxJumps: 2, gravityScale: 0.97,
+    fastFallSpeed: 22.4, hurtboxWidth: 1.1, hurtboxHeight: 2.1,
+  },
+  palette: {
+    primary: '#4c1d95', secondary: '#2dd4bf', accent: '#f7d038', skin: '#7c3aed',
+    eye: '#134e4a', emissive: '#2dd4bf', metalness: 0.05, roughness: 0.6,
+  },
+  rig: { modelArchetype: 'aooni', bodyScale: 1.03 },
+  skills: AOONI_SKILLS,
+};
+
+// ============================================================================
+// 6. 大鋼門 (Steel Gate, 218FS) — 15/15 專屬 VFX 模組+專屬 sfx，待視覺驗收
+// ============================================================================
+const STEELGATE: CharacterDef = {
+  id: 'steelgate',
+  name: '大鋼門',
+  englishName: 'STEEL GATE',
+  title: '鈔能力重裝',
+  archetypeLabel: '重裝・坦克',
+  tagline: '218FS 鈔能力重裝。大撒幣、夾緊鋼門、屁股噴火、川普核彈，全場最重的鋼門要塞，15 招專屬 VFX 與音效。',
+  seriesColor: '#b45309',
+  skillsReady: true,
+  portraitUrl: '',
+  stats: {
+    weight: 142, walkSpeed: 6.0, runSpeed: 10.0, airSpeed: 7.0,
+    jumpForce: 14.2, doubleJumpForce: 12.8, maxJumps: 2, gravityScale: 1.18,
+    fastFallSpeed: 25.5, hurtboxWidth: 1.55, hurtboxHeight: 2.0,
+  },
+  palette: {
+    primary: '#b91c1c', secondary: '#64748b', accent: '#f59e0b', skin: '#fbbf24',
+    eye: '#1c1917', emissive: '#f59e0b', metalness: 0.35, roughness: 0.4,
+  },
+  rig: { modelArchetype: 'steelgate', bodyScale: 1.05 },
+  skills: STEELGATE_SKILLS,
+};
+
+// ============================================================================
+// 7. 冬瓜哥哥 (Donggua, 218FS) — 15/15 專屬 VFX 模組+專屬 sfx，待視覺驗收
+// ============================================================================
+const DONGGUA: CharacterDef = {
+  id: 'donggua',
+  name: '冬瓜哥哥',
+  englishName: 'DONGGUA',
+  title: '兒童台霸主',
+  archetypeLabel: '歡樂・碾壓',
+  tagline: '218FS 兒童台霸主・歡樂暴走。MOMO家族大出動、67革命、垃圾車碾壓、尿床洪水，15 招專屬 VFX 與音效。',
+  seriesColor: '#db2777',
+  skillsReady: true,
+  portraitUrl: '',
+  stats: {
+    weight: 104, walkSpeed: 7.6, runSpeed: 12.4, airSpeed: 9.6,
+    jumpForce: 16.0, doubleJumpForce: 15.0, maxJumps: 2, gravityScale: 0.9,
+    fastFallSpeed: 20.5, hurtboxWidth: 1.35, hurtboxHeight: 2.15,
+  },
+  palette: {
+    primary: '#ec4899', secondary: '#facc15', accent: '#ef4444', skin: '#fbcfe8',
+    eye: '#1c1917', emissive: '#f472b6', metalness: 0.04, roughness: 0.55,
+  },
+  rig: { modelArchetype: 'donggua', bodyScale: 1.02 },
+  skills: DONGGUA_SKILLS,
+};
+
+// ============================================================================
+// 8. 溪魚許 (Xi Yu Xu, 218FS) — 15/15 專屬 VFX 模組+專屬 sfx，待視覺驗收
+// ============================================================================
+const XIYUXU: CharacterDef = {
+  id: 'xiyuxu',
+  name: '溪魚許',
+  englishName: 'XI YU XU',
+  title: '塗鴉搖滾',
+  archetypeLabel: '遠程・重火',
+  tagline: '218FS 塗鴉搖滾・狂躁重火。砰砰加特林、重低音貝斯、咬咬手雷、超究極死神飛彈，15 招專屬 VFX 與音效。',
+  seriesColor: '#0891b2',
+  skillsReady: true,
+  portraitUrl: '',
+  stats: {
+    weight: 80, walkSpeed: 8.8, runSpeed: 15.0, airSpeed: 11.4,
+    jumpForce: 17.4, doubleJumpForce: 16.0, maxJumps: 2, gravityScale: 0.94,
+    fastFallSpeed: 22.0, hurtboxWidth: 1.0, hurtboxHeight: 2.3,
+  },
+  palette: {
+    primary: '#164e63', secondary: '#a855f7', accent: '#ec4899', skin: '#f8c8a0',
+    eye: '#155e75', emissive: '#22d3ee', metalness: 0.08, roughness: 0.5,
+  },
+  rig: { modelArchetype: 'xiyuxu', bodyScale: 1.02 },
+  skills: XIYUXU_SKILLS,
+};
+
 registerCharacter(PIKACHU);
 registerCharacter(CINNAMOROLL);
 registerCharacter(SPIDERMAN);
 registerCharacter(AVOCADO);
+registerCharacter(AOONI);
+registerCharacter(STEELGATE);
+registerCharacter(DONGGUA);
+registerCharacter(XIYUXU);
