@@ -141,11 +141,11 @@ export function CharacterSelect({
       {/* Middle Layer: Left Roster Wall + Open Center 3D Turntable + Right Fighter Bio */}
       <div className="char-select-middle flex-1 flex items-center justify-between gap-4 my-3 min-h-0">
         {/* Left: Compact Smash Portrait Wall */}
-        <div className="char-roster pointer-events-auto w-[236px] sm:w-[276px] flex flex-col gap-2">
+        <div className="char-roster pointer-events-auto w-[300px] sm:w-[344px] flex flex-col gap-2">
           <div className="char-roster-label text-[11px] font-black tracking-widest text-white bg-black/75 px-3 py-1 border border-white/15 rounded-full inline-block self-start">
             ROSTER・目前編輯 {PLAYER_COLORS[activeSlot].label}
           </div>
-          <div className="char-roster-grid grid grid-cols-2 gap-2.5 p-2.5 bg-[#121622]/90 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
+          <div className="char-roster-grid grid grid-cols-4 gap-1.5 p-2 bg-[#121622]/90 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
             {roster.map((c) => {
               const pucks = config.slots.filter(
                 (s) => s.controller !== 'off' && s.characterId === c.id
@@ -165,7 +165,7 @@ export function CharacterSelect({
                 >
                   <FighterPortrait characterId={c.id} className="w-full h-full" />
                   <div className="char-roster-name absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 pb-1 pt-4 flex items-baseline justify-between">
-                    <span className="text-sm font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
+                    <span className="text-xs font-black text-white drop-shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
                       {c.name}
                     </span>
                     <span className="text-[9px] font-black text-yellow-300">
