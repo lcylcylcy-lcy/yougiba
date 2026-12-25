@@ -347,7 +347,16 @@ export interface SkillProjectileDef {
   /** Optional reflection at main stage edge bounds. */
   wallBounce?: boolean;
   /** Optional bespoke 3D projectile visual renderer key. */
-  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
+  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg' | 'aooni_clone' | 'aooni_bolt';
+  /** On-hit status (Kirby-style distinct mechanics): sticky slow / trip / shove. */
+  effect?: SkillEffectDef;
+  /** Projectile keeps flying after a hit (piercing bolt). */
+  pierce?: boolean;
+}
+
+export interface SkillEffectDef {
+  kind: 'slow' | 'trip' | 'push';
+  frames: number;
 }
 
 export interface SkillHitboxDef {
@@ -366,6 +375,7 @@ export interface SkillHitboxDef {
   shieldDamage: number;
   fxColor: string;
   impact: 'light' | 'medium' | 'heavy' | 'super';
+  effect?: SkillEffectDef;
 }
 
 export type SkillQualityStatus = 'benchmark' | 'needs_rework';
@@ -398,6 +408,10 @@ export interface IndependentSkillDef {
   /** Hit-confirm cancel window (frames): on hit, may cancel into listed
    *  skills during [start,end] instead of waiting out totalFrames. */
   cancelWindow?: { start: number; end: number; into: SkillSequenceId[] };
+  /** Hold any skill button at holdFrame to charge (max +maxFrames); projectile damage/radius scale. */
+  charge?: { holdFrame: number; maxFrames: number };
+  /** During frames, incoming projectiles are reflected back or blocked. */
+  projectileGuard?: { frames: [number, number]; mode: 'reflect' | 'block'; radius: number };
   lunges: SkillLungeDef[];
   hitboxes: SkillHitboxDef[];
   projectiles: SkillProjectileDef[];

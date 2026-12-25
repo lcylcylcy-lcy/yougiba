@@ -162,6 +162,8 @@ export function computeStateHash(state: GameStateSnapshot): number {
     mixStr(f.heldItem ?? '');
     mixInt(f.powerBuffFrames);
     mixInt(f.speedBuffFrames);
+    mixInt(f.slowFrames ?? 0);
+    mixInt(f.chargeFrames ?? 0);
     mixInt(f.kos);
     mixInt(f.falls);
     mixNum(f.damageDealt);
@@ -196,6 +198,10 @@ export function computeStateHash(state: GameStateSnapshot): number {
     mixNum(p.restitution ?? 0);
     mixBool(p.wallBounce ?? false);
     mixStr(p.visualVariant ?? '');
+    mixStr(p.effect?.kind ?? '');
+    mixInt(p.effect?.frames ?? 0);
+    mixBool(p.pierce ?? false);
+    mixInt(p.lastHitSlot ?? -1);
   }
 
   mixInt(state.items.length);
