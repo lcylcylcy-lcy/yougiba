@@ -1,6 +1,13 @@
 # PROJECT_STATUS — 優級吧！(yougiba)
 
-更新：2026-12-24 第二十八批（li 手機實測第二輪，本地未 push）
+更新：2026-12-25 第二十九批（li 回報四項，本地未 push）
+
+## 第二十九批（li 回報四項；必殺技未做，等 yae 決定）
+- 結算/排名：找到真因——match_over 時先切 podium view，tick 末 HUD emit 只在 battle view 執行，App 永遠收不到 match_over，結算畫面從未出現。改為 phase_change 當下立即 emitHud，GAME 橫幅（ko_slow 84 幀）後進結算；結算畫面短橫屏一屏化（4 欄排名卡、壓縮 banner/按鈕、不捲動）。
+- 技能特效加濃：中央 boostVfxObject 於 spawn 時對所有特效材質提升飽和（HSL s×1.5+0.18）、additive 顏色 ×1.45 抗 ACES 沖淡、emissive 增強、base opacity 提高；涵蓋 bespoke 60 招、基本粒子、投射物、道具、皮卡丘 1/13 模組（動態材質每 15 幀補 boost，flag 防重複；近白/灰不變霓虹）。大耳狗/蜘蛛人/酪梨 mat() 改 pooledBasicMaterial（opacity 建立時即加濃，baseOpacity 捕捉到的就是加濃值）。
+- 選關卡一屏：短橫屏左右並排（預覽 flex 撐滿+縮圖列 52px、規則欄壓縮、開戰鈕入畫面），overflow hidden 不滑動；桌面版不變。
+- 偶發卡頓：bespoke 材質池（dispose 歸還不銷毀，存活期間仍各自獨立保淡出）；本機模擬每幀最多 3 步、丟棄積壓（卡頓後不再 6 步追趕螺旋，短暫慢動作代替凍結；線上維持全追趕保同步）。
+- 測試：tsc/build/audit/rollback/visual/combat/balance/online/ai/perf/camera 全過。未驗證：li 手機實機結算/選關卡版面、特效濃度、卡頓改善需上傳後再測。
 
 ## 第二十八批（li 手機實測第二輪）
 - 選角：全域膠囊圓角把名冊卡變圓圈被切→改 16px 圓角+名字列壓縮；短橫屏隱藏模式 pills（擋選擇地圖）與 READY 橫幅（與選擇地圖同功能）、右上說明卡壓縮（tagline 2 行、能力條/技能列縮小）、名冊卡 aspect 1.28、底部四卡強制 4 欄 56px 高（原 2 欄兩列溢出）。
