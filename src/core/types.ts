@@ -218,7 +218,9 @@ export interface ProjectileSnapshot {
   bounceCount?: number;
   restitution?: number;
   wallBounce?: boolean;
-  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave';
+  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
+  /** Aooni egg: last fighter slot bounced off (no immediate re-hit). */
+  lastHitSlot?: number;
 }
 
 export interface ItemSnapshot {
@@ -270,7 +272,7 @@ export type SimEvent =
       y: number;
       color: string;
       bounceIndex: number;
-      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave';
+      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
     }
   | {
       type: 'projectile_expire';
@@ -278,7 +280,7 @@ export type SimEvent =
       x: number;
       y: number;
       color: string;
-      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave';
+      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
       hitTarget?: boolean;
       targetX?: number;
       targetY?: number;

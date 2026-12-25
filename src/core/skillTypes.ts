@@ -347,7 +347,7 @@ export interface SkillProjectileDef {
   /** Optional reflection at main stage edge bounds. */
   wallBounce?: boolean;
   /** Optional bespoke 3D projectile visual renderer key. */
-  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave';
+  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
 }
 
 export interface SkillHitboxDef {
@@ -395,6 +395,9 @@ export interface IndependentSkillDef {
   vfxStyle: SkillVfxStyle;
   sfxKey: SkillSfxKey;
   fxColor: string;
+  /** Hit-confirm cancel window (frames): on hit, may cancel into listed
+   *  skills during [start,end] instead of waiting out totalFrames. */
+  cancelWindow?: { start: number; end: number; into: SkillSequenceId[] };
   lunges: SkillLungeDef[];
   hitboxes: SkillHitboxDef[];
   projectiles: SkillProjectileDef[];

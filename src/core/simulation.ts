@@ -45,7 +45,7 @@ import {
   nextRandom,
 } from './rules';
 import { collectSkillPresses, resolveReadySkill, tickSkillCooldowns } from './skillManager';
-import { IndependentSkillDef } from './skillTypes';
+import { IndependentSkillDef, SkillSequenceId } from './skillTypes';
 import {
   EMPTY_INPUT,
   FighterSnapshot,
@@ -884,6 +884,25 @@ export function stepSimulation(
           }
         }
 
+        // Hit-confirm cancel (Aooni Part 1): authored cancelWindow lets a
+        // connected move flow into the next combo piece instead of waiting
+        // out totalFrames. Projectile starters cancel on spawn (chase).
+        if (skill.cancelWindow && f.skillQueue.length > 0
+          && f.stateFrame >= skill.cancelWindow.start
+          && f.stateFrame <= skill.cancelWindow.end
+          && (f.moveHasHitIds.length > 0 || f.spawnedProjIndices.length > 0)) {
+          const seq = f.skillQueue.join('') as SkillSequenceId;
+          const isPrefix = skill.cancelWindow.into.some((id) => id.startsWith(seq) && id !== seq);
+          if (!isPrefix && skill.cancelWindow.into.includes(seq)) {
+            const next = def.skills[seq];
+            if (next && (f.skillCooldowns[next.id] ?? 0) <= 0) {
+              executeSkill(state, f, next);
+              f.prevInput = { ...input };
+              continue;
+            }
+          }
+        }
+
         if (f.stateFrame >= skill.totalFrames) {
           // Batch 33: an air dash/lunge hands back one jump + a soft float
           // so using it offstage is a recovery tool, not a death sentence.
@@ -1179,6 +1198,7 @@ export function stepSimulation(
     if (!exploded) {
       for (const vic of state.fighters) {
         if (!vic.active || vic.slot === p.ownerSlot || vic.state === 'ko') continue;
+        if (p.visualVariant === 'aooni_egg' && vic.slot === p.lastHitSlot) continue;
         if (areTeammates(state, state.fighters[p.ownerSlot], vic)) continue;
         const vDef = getCharacter(vic.characterId);
         const vicMidY = vic.y + vDef.stats.hurtboxHeight * 0.5;
@@ -1208,8 +1228,23 @@ export function stepSimulation(
               p.y,
               config
             );
-            hitTarget = true;
-            if (p.visualVariant) {
+            // Aooni egg (218FS eggBounce): bounces off the victim and keeps
+            // hunting (3 bounces, sticky slow via hitstun) instead of dying.
+            if (p.visualVariant === 'aooni_egg' && (p.bouncesRemaining ?? 0) > 0) {
+              p.bouncesRemaining = (p.bouncesRemaining ?? 0) - 1;
+              p.bounceCount = (p.bounceCount ?? 0) + 1;
+              p.lastHitSlot = vic.slot;
+              p.vx = -p.vx * 0.68;
+              p.vy = 7.8;
+              p.y = vicMidY + 0.6;
+              state.events.push({
+                type: 'projectile_bounce', projId: p.id, x: p.x, y: p.y,
+                color: p.color, bounceIndex: p.bounceCount, visualVariant: p.visualVariant,
+              });
+            } else {
+              hitTarget = true;
+            }
+            if (p.visualVariant && hitTarget) {
               state.events.push({
                 type: 'projectile_expire',
                 projId: p.id,
