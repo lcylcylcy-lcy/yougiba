@@ -45,6 +45,7 @@ export function computeAIInput(
   aiLevel: number
 ): FrameInput {
   const me = state.fighters[slot];
+  if (aiLevel <= 0) return { ...EMPTY_INPUT }; // LV0 = practice dummy, never moves
   if (!me.active || me.state === 'ko') return { ...EMPTY_INPUT };
   if (state.phase !== 'fighting' && state.phase !== 'attract') return { ...EMPTY_INPUT };
 
