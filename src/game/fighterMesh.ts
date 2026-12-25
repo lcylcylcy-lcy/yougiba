@@ -139,7 +139,7 @@ export function buildFighterRig(
   disposables.push(paperGeo, paperMat, edgeMat);
 
   // Soft aura ring behind sprite for skill charge glow
-  const auraGeo = new THREE.RingGeometry(0.78, 1.02, 32);
+  const auraGeo = new THREE.BufferGeometry(); // no generic aura ring
   const auraMat = new THREE.MeshBasicMaterial({
     color: def.palette.emissive,
     transparent: true,
@@ -154,7 +154,7 @@ export function buildFighterRig(
   disposables.push(auraGeo, auraMat);
 
   // Dynamic attack slash arc ribbon
-  const slashGeo = new THREE.RingGeometry(0.65, 1.38, 20, 1, -0.95, 1.9);
+  const slashGeo = new THREE.BufferGeometry(); // no generic sector slash
   const slashMat = new THREE.MeshBasicMaterial({
     color: def.palette.emissive,
     side: THREE.DoubleSide,
@@ -181,7 +181,7 @@ export function buildFighterRig(
   disposables.push(shadowGeo, shadowMat);
 
   const slotColor = PLAYER_COLORS[slot].hex;
-  const ringGeo = new THREE.RingGeometry(0.68, 0.86, 26);
+  const ringGeo = new THREE.BufferGeometry(); // no generic slot ring
   const ringMat = new THREE.MeshBasicMaterial({
     color: slotColor,
     transparent: true,
@@ -210,7 +210,7 @@ export function buildFighterRig(
   disposables.push(shieldGeo, shieldMat);
 
   // Item buff ring
-  const buffGeo = new THREE.TorusGeometry(0.95, 0.055, 8, 24);
+  const buffGeo = new THREE.BufferGeometry(); // no generic buff ring
   const buffMat = new THREE.MeshBasicMaterial({
     color: '#fb923c',
     transparent: true,
@@ -537,11 +537,11 @@ export function updateFighterRig(
   rig.paper.position.set(lungeX * f.facing, bobY, 0);
 
   const slashMat = rig.slashArc.material as THREE.MeshBasicMaterial;
-  slashMat.opacity = slash * 0.85;
+  slashMat.opacity = 0; void slash;
   rig.slashArc.rotation.z = -0.6 + slash * 1.5;
   rig.slashArc.scale.set(f.facing, 1, 1);
   if (rig.auraShell) {
-    (rig.auraShell.material as THREE.MeshBasicMaterial).opacity = aura * 0.55;
+    (rig.auraShell.material as THREE.MeshBasicMaterial).opacity = 0; void aura;
     const as = 1 + Math.sin(t * 7) * 0.05;
     rig.auraShell.scale.set(as, as * 1.15, 1);
   }

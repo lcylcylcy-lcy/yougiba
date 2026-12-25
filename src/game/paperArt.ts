@@ -749,8 +749,8 @@ function redrawEdge(arch: CharacterModelArchetype) {
   ctx.clearRect(0, 0, c.width, c.height);
   ctx.globalCompositeOperation = 'source-over';
   const R = 7;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
     ctx.drawImage(src, Math.cos(a) * R, Math.sin(a) * R);
   }
   ctx.drawImage(src, 0, 0);
@@ -765,6 +765,8 @@ function loadImageArt(arch: CharacterModelArchetype) {
   if (!IMAGE_ART[arch] || imageStarted.has(arch)) return;
   imageStarted.add(arch);
   const img = new Image();
+  img.decoding = 'async';
+  (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
   img.onload = () => {
     const c = getPaperCanvas(arch);
     const ctx = c.getContext('2d')!;
@@ -781,15 +783,22 @@ function loadImageArt(arch: CharacterModelArchetype) {
   img.src = artUrl(arch);
 }
 
+/** Warm the supplied-art PNGs during idle time so encyclopedia/select
+ *  portraits are already decoded when opened (not on first paint). */
+export function preloadPaperArt(archs: CharacterModelArchetype[]): void {
+  for (const arch of archs) if (IMAGE_ART[arch]) loadImageArt(arch);
+}
+
 export function getPaperCanvas(arch: CharacterModelArchetype): HTMLCanvasElement {
   let c = canvasCache.get(arch);
   if (c) return c;
   c = makeCanvas(CANVAS_W[arch], PAPER_CANVAS_SIZE);
   canvasCache.set(arch, c);
-  // Procedural illustration as instant fallback; supplied art replaces it
-  // as soon as the PNG loads (same canvas, textures flag needsUpdate).
-  drawProcedural(arch, c);
-  loadImageArt(arch);
+  // Supplied/original art only: never flash the crude procedural face while
+  // the PNG is in flight (li: 青鬼模型要用原圖). Avocado has no PNG and
+  // keeps its procedural illustration.
+  if (IMAGE_ART[arch]) loadImageArt(arch);
+  else drawProcedural(arch, c);
   return c;
 }
 
