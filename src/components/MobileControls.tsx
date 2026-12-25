@@ -221,7 +221,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       >
         {/* Visual base (148px) floats to the thumb inside the 196px hit zone */}
         <div
-          className={`mobile-joystick-base absolute w-[148px] h-[148px] rounded-full bg-[#090f1d]/55 border-2 shadow-[0_8px_24px_rgba(0,0,0,0.48)] flex items-center justify-center transition-colors ${
+          className={`mobile-joystick-base absolute w-[148px] h-[148px] rounded-full bg-white/10 backdrop-blur-md border shadow-[0_8px_24px_rgba(0,0,0,0.48)] flex items-center justify-center transition-colors ${
             jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
           }`}
           style={{ transform: `translate(${origin.x}px, ${origin.y}px)` }}
@@ -253,7 +253,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       {/* RIGHT: Live Combo Sequence Strip + Shield + 3 Bespoke PNG Icon Skill Buttons */}
       <div className="mobile-right pointer-events-auto flex flex-col items-end gap-2 touch-none">
         {/* Active 1/2/3 Combo Queue (shows tiny real PNG icons!) */}
-        <div className="mobile-combo flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#090f1d]/80 border border-white/20">
+        <div className="mobile-combo flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/25">
           <Zap className="w-3 h-3 text-yellow-300 shrink-0" />
           {[0, 1, 2].map((idx) => {
             const k = queue[idx];
@@ -271,7 +271,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                   <img
                     src={queuedSk.iconUrl}
                     alt={queuedSk.label}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover [filter:grayscale(1)_contrast(1.35)] opacity-70"
                     draggable={false}
                   />
                 ) : (
@@ -280,8 +280,12 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
               </span>
             );
           })}
-          {player.activeSkillLabel && (
-            <span className="ml-1 text-[10px] font-black text-yellow-200 max-w-[96px] truncate">
+          {player.cancelReady && player.recommendedLabel ? (
+            <span className="ml-1 text-[10px] font-black text-yellow-200 max-w-[150px] truncate animate-pulse">
+              接 {player.recommendedLabel}
+            </span>
+          ) : player.activeSkillLabel && (
+            <span className="ml-1 text-[10px] font-black text-white/85 max-w-[96px] truncate">
               {player.activeSkillLabel}
             </span>
           )}
@@ -293,10 +297,10 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           <button
             type="button"
             {...bindBtn('shield', 'shield')}
-            className={`mobile-shield absolute left-2 bottom-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center border-2 text-white shadow-lg transition-transform touch-none ${
+            className={`mobile-shield absolute left-2 bottom-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center border text-white shadow-lg transition-transform touch-none ${
               activeBtn.shield
                 ? 'scale-90 bg-cyan-500 border-white'
-                : 'bg-[#0b1325]/80 border-cyan-300/75'
+                : 'bg-white/10 backdrop-blur-md border-white/35'
             }`}
           >
             <Shield className="w-4 h-4 text-cyan-200" />
@@ -317,16 +321,19 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                   : 'right-0 bottom-5 sm:right-0 sm:bottom-6';
             const isPressed = activeBtn[sm.key];
             const isReady = cdFrames === 0;
+            const isRecommended = player.cancelReady && player.recommendedKeys.includes(sm.key);
             return (
               <button
                 key={`${player.characterId}-${sm.key}`}
                 type="button"
                 aria-label={sk?.label ?? `技能 ${sm.key}`}
                 {...bindBtn(sm.field, sm.key)}
-                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-15 h-15 sm:w-17 sm:h-17 rounded-full border-2 ${
-                  isReady ? `${sm.ring} ${sm.glow}` : 'border-slate-500/70'
-                } bg-[#090f1d] overflow-hidden touch-none transition-transform ${
-                  isPressed ? 'scale-90 brightness-125' : ''
+                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-15 h-15 sm:w-17 sm:h-17 rounded-full border ${
+                  isRecommended
+                    ? 'border-yellow-200 shadow-[0_0_22px_rgba(250,204,21,0.85)] animate-pulse scale-110'
+                    : isReady ? 'border-white/40' : 'border-white/15'
+                } bg-white/10 backdrop-blur-md overflow-hidden touch-none transition-transform ${
+                  isPressed ? 'scale-90 brightness-150' : ''
                 }`}
               >
                 {/* Full-bleed Generated Skill Icon PNG */}
@@ -335,8 +342,8 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                     src={sk.iconUrl}
                     alt={sk.label}
                     draggable={false}
-                    className={`w-full h-full object-cover pointer-events-none transition-opacity ${
-                      isReady ? 'opacity-100' : 'opacity-45 grayscale-[35%]'
+                    className={`w-full h-full object-cover pointer-events-none transition-opacity [filter:grayscale(1)_contrast(1.35)_brightness(1.15)] mix-blend-screen ${
+                      isReady ? 'opacity-60' : 'opacity-25'
                     }`}
                   />
                 ) : (
@@ -360,9 +367,9 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
                 <span className="mobile-skill-key absolute top-0.5 left-1 text-[10px] font-black text-white drop-shadow-[0_1px_2px_#000] pointer-events-none">{sm.key}</span>
                 {/* Subtle Bottom Skill Label Strip */}
-                <span className="mobile-skill-label absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent pt-2 pb-0.5 text-[8px] font-black text-white/95 truncate px-1 pointer-events-none">
-                  {sk?.label ?? ''}
-                </span>
+{isRecommended && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-yellow-300 text-slate-950 text-[10px] font-black flex items-center justify-center pointer-events-none">接</span>
+                )}
               </button>
             );
           })}
