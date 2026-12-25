@@ -857,6 +857,274 @@ export class AudioEngine {
         chirp(87.31, 174.61, 1.0, 0.22, 'sine');
         chirp(205, 38, 0.64, 0.3, 'sine', 0.38);
         break;
+      // ── aooni 15 招專屬音效（218FS 搬運）──
+      case 'aooni_naidan_bounce': // 奶蛋彈射
+        chirp(220, 462, 0.22, 0.12, 'sawtooth');
+        noiseBurst(0.22, 1400, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'aooni_oni_dash': // 青鬼衝撞
+        chirp(467, 156, 0.22, 0.13, 'sawtooth');
+        chirp(154, 70, 0.34, 0.2, 'sine', 0.08);
+        break;
+      case 'aooni_sly_laugh_guard': // 奸笑震懾
+        [220, 330].forEach((fr, j) => chirp(fr, fr * 1.04, 0.22, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.32, 700, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'aooni_calf_kick': // 打小腿
+        chirp(339, 711, 0.36, 0.12, 'sawtooth');
+        noiseBurst(0.36, 1400, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'aooni_naidan_orbit': // 奶蛋環繞
+        chirp(681, 227, 0.36, 0.13, 'sawtooth');
+        chirp(154, 70, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'aooni_oni_claw': // 鬼爪撕裂
+        [220, 330].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.46, 700, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'aooni_eerie_pounce': // 陰森撲擊
+        chirp(260, 545, 0.36, 0.12, 'sawtooth');
+        noiseBurst(0.36, 1400, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'aooni_thunder_thrust': // 雷鳴突刺
+        chirp(539, 180, 0.36, 0.13, 'sawtooth');
+        chirp(154, 70, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'aooni_ceiling_drop': // 天花板墜落
+        [220, 330].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.46, 700, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'aooni_laugh_corridor': // 奸笑迴廊
+        chirp(378, 795, 0.50, 0.12, 'sawtooth');
+        noiseBurst(0.50, 1400, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'aooni_naidan_burst': // 奶蛋爆裂
+        chirp(396, 132, 0.50, 0.13, 'sawtooth');
+        chirp(154, 70, 0.62, 0.2, 'sine', 0.08);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'aooni_oni_barrier': // 青鬼結界
+        [220, 275, 330, 440].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.60, 700, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'aooni_triple_naidan': // 三連奶蛋
+        chirp(299, 628, 0.50, 0.12, 'sawtooth');
+        noiseBurst(0.50, 1400, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'aooni_ghost_cross': // 鬼影交叉
+        chirp(610, 203, 0.50, 0.13, 'sawtooth');
+        chirp(154, 70, 0.62, 0.2, 'sine', 0.08);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'aooni_descent_ult': // 青鬼降臨・終
+        [220, 275, 330, 440].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.60, 700, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(121, 48, 0.55, 0.26, 'sine', 0.22);
+        break;
+      // ── steelgate 15 招專屬音效（218FS 搬運）──
+      case 'gate_coin_scatter': // 大撒幣
+        chirp(160, 336, 0.22, 0.12, 'square');
+        noiseBurst(0.22, 700, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'gate_gate_clamp': // 夾緊鋼門
+        chirp(340, 113, 0.22, 0.13, 'square');
+        chirp(112, 51, 0.34, 0.2, 'sine', 0.08);
+        break;
+      case 'gate_money_shield': // 鈔能力護盾
+        [160, 240].forEach((fr, j) => chirp(fr, fr * 1.04, 0.22, 0.1, 'square', j * 0.07));
+        noiseBurst(0.32, 350, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'gate_gate_stomp': // 鋼門重踏
+        chirp(246, 517, 0.36, 0.12, 'square');
+        noiseBurst(0.36, 700, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'gate_coin_orbit': // 金幣環繞
+        chirp(495, 165, 0.36, 0.13, 'square');
+        chirp(112, 51, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'gate_bill_whip': // 鈔票鞭
+        [160, 240].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'square', j * 0.07));
+        noiseBurst(0.46, 350, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'gate_butt_flame': // 屁股噴火
+        chirp(189, 396, 0.36, 0.12, 'square');
+        noiseBurst(0.36, 700, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'gate_jet_liftoff': // 噴射升空
+        chirp(392, 131, 0.36, 0.13, 'square');
+        chirp(112, 51, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'gate_gate_meteor': // 鋼門隕墜
+        [160, 240].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'square', j * 0.07));
+        noiseBurst(0.46, 350, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'gate_coin_tornado': // 撒幣龍捲
+        chirp(275, 578, 0.50, 0.12, 'square');
+        noiseBurst(0.50, 700, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'gate_vault_burst': // 金庫爆裂
+        chirp(288, 96, 0.50, 0.13, 'square');
+        chirp(112, 51, 0.62, 0.2, 'sine', 0.08);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'gate_gate_fortress': // 鋼門要塞
+        [160, 200, 240, 320].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'square', j * 0.07));
+        noiseBurst(0.60, 350, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'gate_coin_cannon': // 三連金幣砲
+        chirp(218, 457, 0.50, 0.12, 'square');
+        noiseBurst(0.50, 700, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'gate_double_gate_cross': // 雙門交叉
+        chirp(444, 148, 0.50, 0.13, 'square');
+        chirp(112, 51, 0.62, 0.2, 'sine', 0.08);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'gate_trump_nuke': // 川普核彈・終
+        [160, 200, 240, 320].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'square', j * 0.07));
+        noiseBurst(0.60, 350, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(88, 35, 0.55, 0.26, 'sine', 0.22);
+        break;
+      // ── donggua 15 招專屬音效（218FS 搬運）──
+      case 'donggua_momo_family': // MOMO家族大出動
+        chirp(520, 1092, 0.22, 0.12, 'triangle');
+        noiseBurst(0.22, 1800, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'donggua_revolution67': // 「67革命」
+        chirp(1104, 368, 0.22, 0.13, 'triangle');
+        chirp(364, 166, 0.34, 0.2, 'sine', 0.08);
+        break;
+      case 'donggua_joy_shield': // 歡樂護罩
+        [520, 780].forEach((fr, j) => chirp(fr, fr * 1.04, 0.22, 0.1, 'triangle', j * 0.07));
+        noiseBurst(0.32, 900, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'donggua_garbage_truck': // 垃圾車碾壓
+        chirp(801, 1682, 0.36, 0.12, 'triangle');
+        noiseBurst(0.36, 1800, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'donggua_rainbow_orbit': // 彩虹環繞
+        chirp(1610, 537, 0.36, 0.13, 'triangle');
+        chirp(364, 166, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'donggua_mic_whip': // 麥克風迴旋
+        [520, 780].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'triangle', j * 0.07));
+        noiseBurst(0.46, 900, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'donggua_bedwetting_flood': // 尿床洪水
+        chirp(614, 1289, 0.36, 0.12, 'triangle');
+        noiseBurst(0.36, 1800, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'donggua_joy_bounce': // 歡樂彈跳
+        chirp(1273, 424, 0.36, 0.13, 'triangle');
+        chirp(364, 166, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'donggua_donggua_drop': // 冬瓜重墜
+        [520, 780].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'triangle', j * 0.07));
+        noiseBurst(0.46, 900, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'donggua_kids_tornado': // 兒童台龍捲
+        chirp(894, 1878, 0.50, 0.12, 'triangle');
+        noiseBurst(0.50, 1800, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'donggua_fireworks67': // 「67煙火」
+        chirp(936, 312, 0.50, 0.13, 'triangle');
+        chirp(364, 166, 0.62, 0.2, 'sine', 0.08);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'donggua_momo_dome': // MOMO結界
+        [520, 650, 780, 1040].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'triangle', j * 0.07));
+        noiseBurst(0.60, 900, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'donggua_joy_cannon': // 三連歡樂砲
+        chirp(707, 1485, 0.50, 0.12, 'triangle');
+        noiseBurst(0.50, 1800, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'donggua_rainbow_cross': // 彩虹交叉
+        chirp(1441, 480, 0.50, 0.13, 'triangle');
+        chirp(364, 166, 0.62, 0.2, 'sine', 0.08);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'donggua_donggua_ult': // 冬瓜哥哥全場大出動・終
+        [520, 650, 780, 1040].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'triangle', j * 0.07));
+        noiseBurst(0.60, 900, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(286, 114, 0.55, 0.26, 'sine', 0.22);
+        break;
+      // ── xiyuxu 15 招專屬音效（218FS 搬運）──
+      case 'xiyu_gatling': // 砰砰加特林
+        chirp(330, 693, 0.22, 0.12, 'sawtooth');
+        noiseBurst(0.22, 2600, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'xiyu_skate_dash': // 滑板突進
+        chirp(701, 234, 0.22, 0.13, 'sawtooth');
+        chirp(231, 106, 0.34, 0.2, 'sine', 0.08);
+        break;
+      case 'xiyu_sonic_guard': // 音波護盾
+        [330, 495].forEach((fr, j) => chirp(fr, fr * 1.04, 0.22, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.32, 1300, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'xiyu_bass_slam': // 重低音貝斯重擊
+        chirp(508, 1067, 0.36, 0.12, 'sawtooth');
+        noiseBurst(0.36, 2600, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'xiyu_graffiti_orbit': // 塗鴉環繞
+        chirp(1022, 341, 0.36, 0.13, 'sawtooth');
+        chirp(231, 106, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'xiyu_bite_grenade': // 咬咬手雷
+        [330, 495].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.46, 1300, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'xiyu_bass_stomp': // 貝斯震地
+        chirp(389, 818, 0.36, 0.12, 'sawtooth');
+        noiseBurst(0.36, 2600, 1.6, 0.14, 'bandpass', 0.05);
+        break;
+      case 'xiyu_spray_upper': // 噴漆升空
+        chirp(808, 269, 0.36, 0.13, 'sawtooth');
+        chirp(231, 106, 0.48, 0.2, 'sine', 0.08);
+        break;
+      case 'xiyu_reaper_meteor': // 死神飛彈俯衝
+        [330, 495].forEach((fr, j) => chirp(fr, fr * 1.04, 0.36, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.46, 1300, 1.0, 0.16, 'lowpass', 0.1);
+        break;
+      case 'xiyu_bass_vortex': // 低音龍捲
+        chirp(568, 1192, 0.50, 0.12, 'sawtooth');
+        noiseBurst(0.50, 2600, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'xiyu_graffiti_burst': // 塗鴉爆裂
+        chirp(594, 198, 0.50, 0.13, 'sawtooth');
+        chirp(231, 106, 0.62, 0.2, 'sine', 0.08);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'xiyu_rock_dome': // 搖滾結界
+        [330, 412, 495, 660].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.60, 1300, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'xiyu_triple_missile': // 三連飛彈
+        chirp(449, 942, 0.50, 0.12, 'sawtooth');
+        noiseBurst(0.50, 2600, 1.6, 0.14, 'bandpass', 0.05);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'xiyu_sonic_cross': // 音波交叉
+        chirp(915, 305, 0.50, 0.13, 'sawtooth');
+        chirp(231, 106, 0.62, 0.2, 'sine', 0.08);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
+      case 'xiyu_reaper_bass_ult': // 超究極死神飛彈低音砲・終
+        [330, 412, 495, 660].forEach((fr, j) => chirp(fr, fr * 1.04, 0.50, 0.1, 'sawtooth', j * 0.07));
+        noiseBurst(0.60, 1300, 1.0, 0.16, 'lowpass', 0.1);
+        chirp(182, 73, 0.55, 0.26, 'sine', 0.22);
+        break;
       case 'pit_toss':
         chirp(240, 110, 0.18, 0.16, 'sine');
         noiseBurst(0.14, 620, 1.2, 0.14, 'lowpass');

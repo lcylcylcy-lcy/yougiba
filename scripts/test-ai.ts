@@ -119,7 +119,7 @@ console.log('AI item awareness');
 
 console.log('Settings persistence');
 {
-  const chars = ['pikachu', 'cinnamoroll', 'spiderman', 'avocado'];
+  const chars = ['pikachu', 'cinnamoroll', 'spiderman', 'avocado', 'aooni', 'steelgate', 'donggua', 'xiyuxu'];
   const stages = ['sky_sanctum'];
   const good = parseSettings(serializeSettings({ muted: true, musicEnabled: false, config: CFG }), chars, stages);
   check('round-trip muted/music/config', good.muted && !good.musicEnabled && good.config?.stageId === 'sky_sanctum' && good.config.slots[0].aiLevel === 9);

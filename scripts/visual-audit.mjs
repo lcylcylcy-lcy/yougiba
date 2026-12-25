@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 const base = 'public/assets/skills';
-const chars = ['pikachu','cinnamoroll','spiderman','avocado'];
+const chars = ['pikachu','cinnamoroll','spiderman','avocado','aooni','steelgate','donggua','xiyuxu'];
 const combos = ['1','2','3','12','21','13','31','23','32','123','132','213','231','312','321'];
 let fail = 0; const hashes = new Map(); const sizes = {};
 for (const c of chars) for (const k of combos) {
@@ -19,6 +19,6 @@ for (const c of chars) for (const k of combos) {
   hashes.set(hash, p);
   if (buf.length < 10000) { console.error('SUSPICIOUSLY SMALL', p, buf.length); fail++; }
 }
-console.log('icon sizes:', sizes, 'unique:', hashes.size, '/60');
+console.log('icon sizes:', sizes, 'unique:', hashes.size, '/120');
 if (fail) { console.error(`VISUAL AUDIT FAIL (${fail})`); process.exit(1); }
 console.log('VISUAL AUDIT OK');

@@ -1,5 +1,5 @@
 /**
- * Balance audit (Batch 12): guards 60 skills against extreme values.
+ * Balance audit (Batch 12): guards 120 skills against extreme values.
  * Total damage = sum of all hitboxes + projectiles (upper bound; multi-hit
  * rarely all connect). Bounds per category derived from Batch-12 distribution.
  * Pikachu '1'/'13' are user-accepted benchmarks: asserted unchanged by value.
@@ -8,10 +8,15 @@ import { PIKACHU_SKILLS } from '../src/characters/pikachuSkills';
 import { CINNAMOROLL_SKILLS } from '../src/characters/cinnamorollSkills';
 import { SPIDERMAN_SKILLS } from '../src/characters/spidermanSkills';
 import { AVOCADO_SKILLS } from '../src/characters/avocadoSkills';
+import { AOONI_SKILLS } from '../src/characters/aooniSkills';
+import { STEELGATE_SKILLS } from '../src/characters/steelgateSkills';
+import { DONGGUA_SKILLS } from '../src/characters/dongguaSkills';
+import { XIYUXU_SKILLS } from '../src/characters/xiyuxuSkills';
 
 const chars: Record<string, any> = {
   pikachu: PIKACHU_SKILLS, cinnamoroll: CINNAMOROLL_SKILLS,
   spiderman: SPIDERMAN_SKILLS, avocado: AVOCADO_SKILLS,
+  aooni: AOONI_SKILLS, steelgate: STEELGATE_SKILLS, donggua: DONGGUA_SKILLS, xiyuxu: XIYUXU_SKILLS,
 };
 // [minDmg, maxDmg, maxKbAt100pct, minCd, maxCd]
 const BOUNDS: Record<string, [number, number, number, number, number]> = {
@@ -48,4 +53,4 @@ const p13 = [...PIKACHU_SKILLS['13'].hitboxes, ...PIKACHU_SKILLS['13'].projectil
 if (p1 !== 13 || p13 !== 35) { fails++; console.error(`FAIL benchmark drift p1=${p1} p13=${p13}`); }
 if (process.env.BALANCE_VERBOSE) console.log(rows.join('\n'));
 if (fails) { console.error(`BALANCE AUDIT FAILED: ${fails}`); process.exit(1); }
-console.log('BALANCE AUDIT OK: 60 skills within bounds, benchmarks locked');
+console.log('BALANCE AUDIT OK: 120 skills within bounds, benchmarks locked');

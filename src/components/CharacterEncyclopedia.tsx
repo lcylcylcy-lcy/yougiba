@@ -170,7 +170,7 @@ export function CharacterEncyclopedia({
                   角色圖鑑
                 </h2>
                 <p className="text-[10px] sm:text-xs text-slate-300 font-semibold">
-                  四位角色・每位 15 招
+                  八位角色・每位 15 招（共 120 招）
                 </p>
               </div>
             </div>

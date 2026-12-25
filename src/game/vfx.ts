@@ -5,6 +5,10 @@ import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
 import { createAvocadoVfx } from './vfx/avocadoVfx';
+import { createAooniVfx } from './vfx/aooniVfx';
+import { createSteelgateVfx } from './vfx/steelgateVfx';
+import { createDongguaVfx } from './vfx/dongguaVfx';
+import { createXiyuxuVfx } from './vfx/xiyuxuVfx';
 import { PikachuStaticHopVfxManager } from './vfx/pikachuStaticHop';
 import { BespokeVfxEffect } from './vfx/pikaVfxHelpers';
 import {
@@ -516,19 +520,37 @@ function makeCloudClusterGroup(mat: THREE.Material): THREE.Group {
  *  (pika jagged lightning, cinna cloud/star/bubble, spidey web strands,
  *  avo leaf/vine/seed) and the shared layer speaks that language.
  *  Additive stacking is roughly halved; gorgeous = shape + palette. */
-export type VfxFamily = 'pika' | 'cinna' | 'spidey' | 'avo';
+export type VfxFamily = 'pika' | 'cinna' | 'spidey' | 'avo' | 'aooni' | 'gate' | 'donggua' | 'xiyu';
 export interface FamilyPalette { main: string; secondary: string; deep: string; pale: string; smoke: string }
 export const FAMILY_PALETTES: Record<VfxFamily, FamilyPalette> = {
   pika:   { main: '#facc15', secondary: '#f97316', deep: '#b45309', pale: '#fde68a', smoke: '#d8c9a3' },
   cinna:  { main: '#f472b6', secondary: '#38bdf8', deep: '#0284c7', pale: '#fbcfe8', smoke: '#d9c7d4' },
   spidey: { main: '#dc2626', secondary: '#2563eb', deep: '#1e3a8a', pale: '#fca5a5', smoke: '#b6c2d4' },
   avo:    { main: '#84cc16', secondary: '#16a34a', deep: '#92400e', pale: '#bef264', smoke: '#c2cdb0' },
+  aooni:  { main: '#2dd4bf', secondary: '#7c3aed', deep: '#134e4a', pale: '#99f6e4', smoke: '#9db8b2' },
+  gate:   { main: '#f59e0b', secondary: '#94a3b8', deep: '#b45309', pale: '#fde68a', smoke: '#c9bda6' },
+  donggua:{ main: '#ec4899', secondary: '#facc15', deep: '#be185d', pale: '#fbcfe8', smoke: '#d8c2cc' },
+  xiyu:   { main: '#06b6d4', secondary: '#a855f7', deep: '#155e75', pale: '#a5f3fc', smoke: '#aebfd0' },
 };
 export function familyOfCharacter(characterId: string): VfxFamily {
-  return characterId === 'cinnamoroll' ? 'cinna' : characterId === 'spiderman' ? 'spidey' : characterId === 'avocado' ? 'avo' : 'pika';
+  return characterId === 'cinnamoroll' ? 'cinna'
+    : characterId === 'spiderman' ? 'spidey'
+    : characterId === 'avocado' ? 'avo'
+    : characterId === 'aooni' ? 'aooni'
+    : characterId === 'steelgate' ? 'gate'
+    : characterId === 'donggua' ? 'donggua'
+    : characterId === 'xiyuxu' ? 'xiyu'
+    : 'pika';
 }
 export function familyOfStyle(style: SkillVfxStyle): VfxFamily {
-  return style.startsWith('cinna') ? 'cinna' : style.startsWith('spidey') ? 'spidey' : style.startsWith('avo') ? 'avo' : 'pika';
+  return style.startsWith('cinna') ? 'cinna'
+    : style.startsWith('spidey') ? 'spidey'
+    : style.startsWith('avo') ? 'avo'
+    : style.startsWith('aooni') ? 'aooni'
+    : style.startsWith('gate') ? 'gate'
+    : style.startsWith('donggua') ? 'donggua'
+    : style.startsWith('xiyu') ? 'xiyu'
+    : 'pika';
 }
 /** Fallback when only an fx colour is known (preview hits): hue -> family. */
 function familyOfColor(hex: string): VfxFamily {
@@ -595,7 +617,7 @@ export function boostVfxObject(root: THREE.Object3D): void {
   });
 }
 
-const PREWARM_STYLES: SkillVfxStyle[] = ['pika_orb', 'pika_dash', 'pika_ring', 'pika_spark_blink', 'pika_rebound_arc', 'pika_thunder_pillar', 'pika_tail_whip', 'pika_volt_upper', 'pika_comet_slam', 'pika_sky_judgment', 'pika_plasma_lance', 'pika_volt_tornado', 'pika_thunder_rain', 'pika_plasma_cross', 'pika_super_volt_ball', 'cinna_cloud', 'cinna_whirl', 'cinna_sweet', 'cinna_wing_glide', 'cinna_rainbow_bounce', 'cinna_cumulus_pillar', 'cinna_moon_swirl', 'cinna_feather_updraft', 'cinna_sugar_meteor', 'cinna_aurora_pillar', 'cinna_ribbon_cyclone', 'cinna_bubble_shield', 'cinna_heart_shower', 'cinna_gust_cross', 'cinna_cloud_crown', 'spidey_web_shot', 'spidey_web_swing', 'spidey_web_net', 'spidey_twin_stream', 'spidey_web_lasso', 'spidey_anchor_drop', 'spidey_web_shock', 'spidey_web_tornado', 'spidey_spider_sense', 'spidey_web_blades', 'spidey_grapple_upper', 'spidey_cocoon_dome', 'spidey_dart_volley', 'spidey_web_crater', 'spidey_spider_nova', 'avo_pit_toss', 'avo_spin_crash', 'avo_shell_counter', 'avo_earth_stomp', 'avo_orbit_pits', 'avo_vine_whip', 'avo_emerald_slam', 'avo_root_upper', 'avo_meteor_drop', 'avo_guac_vortex', 'avo_seed_shrapnel', 'avo_botanical_dome', 'avo_triple_cannon', 'avo_fissure_cross', 'avo_titan_burst'];
+const PREWARM_STYLES: SkillVfxStyle[] = ['pika_orb', 'pika_dash', 'pika_ring', 'pika_spark_blink', 'pika_rebound_arc', 'pika_thunder_pillar', 'pika_tail_whip', 'pika_volt_upper', 'pika_comet_slam', 'pika_sky_judgment', 'pika_plasma_lance', 'pika_volt_tornado', 'pika_thunder_rain', 'pika_plasma_cross', 'pika_super_volt_ball', 'cinna_cloud', 'cinna_whirl', 'cinna_sweet', 'cinna_wing_glide', 'cinna_rainbow_bounce', 'cinna_cumulus_pillar', 'cinna_moon_swirl', 'cinna_feather_updraft', 'cinna_sugar_meteor', 'cinna_aurora_pillar', 'cinna_ribbon_cyclone', 'cinna_bubble_shield', 'cinna_heart_shower', 'cinna_gust_cross', 'cinna_cloud_crown', 'spidey_web_shot', 'spidey_web_swing', 'spidey_web_net', 'spidey_twin_stream', 'spidey_web_lasso', 'spidey_anchor_drop', 'spidey_web_shock', 'spidey_web_tornado', 'spidey_spider_sense', 'spidey_web_blades', 'spidey_grapple_upper', 'spidey_cocoon_dome', 'spidey_dart_volley', 'spidey_web_crater', 'spidey_spider_nova', 'avo_pit_toss', 'avo_spin_crash', 'avo_shell_counter', 'avo_earth_stomp', 'avo_orbit_pits', 'avo_vine_whip', 'avo_emerald_slam', 'avo_root_upper', 'avo_meteor_drop', 'avo_guac_vortex', 'avo_seed_shrapnel', 'avo_botanical_dome', 'avo_triple_cannon', 'avo_fissure_cross', 'avo_titan_burst', 'aooni_naidan_bounce', 'aooni_oni_dash', 'aooni_sly_laugh_guard', 'aooni_calf_kick', 'aooni_naidan_orbit', 'aooni_oni_claw', 'aooni_eerie_pounce', 'aooni_thunder_thrust', 'aooni_ceiling_drop', 'aooni_laugh_corridor', 'aooni_naidan_burst', 'aooni_oni_barrier', 'aooni_triple_naidan', 'aooni_ghost_cross', 'aooni_descent_ult', 'gate_coin_scatter', 'gate_gate_clamp', 'gate_money_shield', 'gate_gate_stomp', 'gate_coin_orbit', 'gate_bill_whip', 'gate_butt_flame', 'gate_jet_liftoff', 'gate_gate_meteor', 'gate_coin_tornado', 'gate_vault_burst', 'gate_gate_fortress', 'gate_coin_cannon', 'gate_double_gate_cross', 'gate_trump_nuke', 'donggua_momo_family', 'donggua_revolution67', 'donggua_joy_shield', 'donggua_garbage_truck', 'donggua_rainbow_orbit', 'donggua_mic_whip', 'donggua_bedwetting_flood', 'donggua_joy_bounce', 'donggua_donggua_drop', 'donggua_kids_tornado', 'donggua_fireworks67', 'donggua_momo_dome', 'donggua_joy_cannon', 'donggua_rainbow_cross', 'donggua_donggua_ult', 'xiyu_gatling', 'xiyu_skate_dash', 'xiyu_sonic_guard', 'xiyu_bass_slam', 'xiyu_graffiti_orbit', 'xiyu_bite_grenade', 'xiyu_bass_stomp', 'xiyu_spray_upper', 'xiyu_reaper_meteor', 'xiyu_bass_vortex', 'xiyu_graffiti_burst', 'xiyu_rock_dome', 'xiyu_triple_missile', 'xiyu_sonic_cross', 'xiyu_reaper_bass_ult'];
 
 export class VFXManager {
   readonly group = new THREE.Group();
@@ -1074,7 +1096,7 @@ export class VFXManager {
 
   /**
    * Public trigger used by both real matches and the isolated Encyclopedia 3D Skill Preview.
-   * All 60 SkillVfxStyles have bespoke volumetric 3D & custom shader compositions!
+   * All 120 SkillVfxStyles have bespoke volumetric 3D & custom shader compositions!
    */
   spawnSkillCastVfx(
     style: SkillVfxStyle,
@@ -1202,6 +1224,90 @@ export class VFXManager {
       case 'avo_titan_burst':
         { const fx = createAvocadoVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
         break;
+
+      // ════════════════════════════════════════════════════════════════════
+      // 青鬼 AOONI (15) — 218FS 專屬模組 aooniVfx.ts（戰鬥/圖鑑共用）
+      // ════════════════════════════════════════════════════════════════════
+      case 'aooni_naidan_bounce':
+      case 'aooni_oni_dash':
+      case 'aooni_sly_laugh_guard':
+      case 'aooni_calf_kick':
+      case 'aooni_naidan_orbit':
+      case 'aooni_oni_claw':
+      case 'aooni_eerie_pounce':
+      case 'aooni_thunder_thrust':
+      case 'aooni_ceiling_drop':
+      case 'aooni_laugh_corridor':
+      case 'aooni_naidan_burst':
+      case 'aooni_oni_barrier':
+      case 'aooni_triple_naidan':
+      case 'aooni_ghost_cross':
+      case 'aooni_descent_ult':
+        { const fx = createAooniVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
+        break;
+
+      // ════════════════════════════════════════════════════════════════════
+      // 大鋼門 STEEL GATE (15) — 218FS 專屬模組 steelgateVfx.ts（戰鬥/圖鑑共用）
+      // ════════════════════════════════════════════════════════════════════
+      case 'gate_coin_scatter':
+      case 'gate_gate_clamp':
+      case 'gate_money_shield':
+      case 'gate_gate_stomp':
+      case 'gate_coin_orbit':
+      case 'gate_bill_whip':
+      case 'gate_butt_flame':
+      case 'gate_jet_liftoff':
+      case 'gate_gate_meteor':
+      case 'gate_coin_tornado':
+      case 'gate_vault_burst':
+      case 'gate_gate_fortress':
+      case 'gate_coin_cannon':
+      case 'gate_double_gate_cross':
+      case 'gate_trump_nuke':
+        { const fx = createSteelgateVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
+        break;
+
+      // ════════════════════════════════════════════════════════════════════
+      // 冬瓜哥哥 DONGGUA (15) — 218FS 專屬模組 dongguaVfx.ts（戰鬥/圖鑑共用）
+      // ════════════════════════════════════════════════════════════════════
+      case 'donggua_momo_family':
+      case 'donggua_revolution67':
+      case 'donggua_joy_shield':
+      case 'donggua_garbage_truck':
+      case 'donggua_rainbow_orbit':
+      case 'donggua_mic_whip':
+      case 'donggua_bedwetting_flood':
+      case 'donggua_joy_bounce':
+      case 'donggua_donggua_drop':
+      case 'donggua_kids_tornado':
+      case 'donggua_fireworks67':
+      case 'donggua_momo_dome':
+      case 'donggua_joy_cannon':
+      case 'donggua_rainbow_cross':
+      case 'donggua_donggua_ult':
+        { const fx = createDongguaVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
+        break;
+
+      // ════════════════════════════════════════════════════════════════════
+      // 溪魚許 XI YU XU (15) — 218FS 專屬模組 xiyuxuVfx.ts（戰鬥/圖鑑共用）
+      // ════════════════════════════════════════════════════════════════════
+      case 'xiyu_gatling':
+      case 'xiyu_skate_dash':
+      case 'xiyu_sonic_guard':
+      case 'xiyu_bass_slam':
+      case 'xiyu_graffiti_orbit':
+      case 'xiyu_bite_grenade':
+      case 'xiyu_bass_stomp':
+      case 'xiyu_spray_upper':
+      case 'xiyu_reaper_meteor':
+      case 'xiyu_bass_vortex':
+      case 'xiyu_graffiti_burst':
+      case 'xiyu_rock_dome':
+      case 'xiyu_triple_missile':
+      case 'xiyu_sonic_cross':
+      case 'xiyu_reaper_bass_ult':
+        { const fx = createXiyuxuVfx(style, x, y, facing); if (fx) this.spawnBespoke(fx); }
+        break;
       default:
         this.spawnShockwave(x, y + 1.0, 0.38, color, 1.3, 0.3);
         break;
@@ -1243,6 +1349,45 @@ export class VFXManager {
         this.spawnBasic('web_line', x + Math.cos(a) * 1.1 * scale, y + Math.sin(a) * 1.1 * scale, 0.36,
           Math.cos(a) * 6.5, Math.sin(a) * 6.5, 0, 0.3, i % 2 ? pal.main : pal.secondary,
           0.42 * scale, a - Math.PI / 2, 0, { delay: delay + i * 0.022, scaleY: 0.55 });
+      }
+    } else if (family === 'aooni') {
+      // 奶蛋：黃蛋球 + 青綠鬼火環
+      for (let i = 0; i < count; i++) {
+        const a = ang + (i - (count - 1) / 2) * 0.7;
+        this.spawnBasic('dust', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.38,
+          Math.cos(a) * 5.4, Math.sin(a) * 5.4 + 1.4, 0, 0.5, '#f7d038', 0.85 * scale, a, 8,
+          { delay: delay + i * 0.04, gravity: 9, scaleY: 1.25 });
+        this.spawnBasic('ring', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.36,
+          Math.cos(a) * 4.2, Math.sin(a) * 4.2 + 1, 0, 0.42, i % 2 ? pal.secondary : pal.main, 0.55 * scale, 0, 6,
+          { delay: delay + i * 0.04 });
+      }
+    } else if (family === 'gate') {
+      // 金幣：金圓環翻滾 + 鋼灰火花
+      for (let i = 0; i < count + 1; i++) {
+        const a = ang + (i - count / 2) * 0.6;
+        this.spawnBasic('ring', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.38,
+          Math.cos(a) * 6, Math.sin(a) * 6 + 2.4, 0, 0.52, i % 3 === 2 ? pal.secondary : pal.main, 0.62 * scale, 0, 12,
+          { delay: delay + i * 0.035, gravity: 11, rotSpeedY: 14 });
+      }
+    } else if (family === 'donggua') {
+      // 兒童台：彩虹星星 + 粉黃泡泡
+      const rainbow = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#ec4899'];
+      for (let i = 0; i < count + 2; i++) {
+        const a = ang + (i - (count + 1) / 2) * 0.62;
+        this.spawnBasic(i % 2 ? 'star' : 'ring', x + Math.cos(a) * 0.65 * scale, y + Math.sin(a) * 0.65 * scale, 0.38,
+          Math.cos(a) * 4.6, Math.sin(a) * 4.6 + 2, 0, 0.55, rainbow[i % rainbow.length], 0.6 * scale, 0, 7,
+          { delay: delay + i * 0.04, gravity: 5 });
+      }
+    } else if (family === 'xiyu') {
+      // 塗鴉音波：霓虹音符星 + 噴漆線
+      for (let i = 0; i < count + 1; i++) {
+        const a = ang + (i - count / 2) * 0.58;
+        this.spawnBasic('star', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.38,
+          Math.cos(a) * 6.4, Math.sin(a) * 6.4 + 1.2, 0, 0.45, i % 2 ? pal.secondary : pal.main, 0.58 * scale, a, 9,
+          { delay: delay + i * 0.03 });
+        this.spawnBasic('streak', x + Math.cos(a) * 0.9 * scale, y + Math.sin(a) * 0.9 * scale, 0.34,
+          Math.cos(a) * 8, Math.sin(a) * 8, 0, 0.3, i % 2 ? '#ec4899' : pal.pale, 0.7 * scale, a, 0,
+          { delay: delay + i * 0.03 });
       }
     } else {
       for (let i = 0; i < count + 1; i++) {
@@ -1309,6 +1454,10 @@ export class VFXManager {
         if (family === 'pika') this.spawnBasic('bolt', px, py, 0.3, vx, vy, 0, 0.42, emberCol(i), 0.17, Math.PI + dir * 0.18, 0, { delay: dl });
         else if (family === 'cinna') this.spawnBasic(i % 2 ? 'ring' : 'star', px, py, 0.3, vx, vy * 0.72, 0, 0.55, emberCol(i), 0.7, 0, 6, { delay: dl });
         else if (family === 'spidey') this.spawnBasic('web_line', px, py, 0.3, vx, vy, 0, 0.42, emberCol(i), 0.45, Math.PI + dir * 0.18, 0, { delay: dl, scaleY: 0.6 });
+        else if (family === 'aooni') this.spawnBasic('dust', px, py, 0.3, vx, vy * 0.82, 0, 0.55, '#f7d038', 0.9, Math.PI, 8, { delay: dl, scaleY: 1.25 });
+        else if (family === 'gate') this.spawnBasic('ring', px, py, 0.3, vx, vy * 0.9, 0, 0.5, emberCol(i), 0.66, 0, 12, { delay: dl, rotSpeedY: 14 });
+        else if (family === 'donggua') this.spawnBasic('star', px, py, 0.3, vx, vy * 0.72, 0, 0.58, emberCol(i), 0.72, 0, 7, { delay: dl });
+        else if (family === 'xiyu') this.spawnBasic('streak', px, py, 0.3, vx * 1.6, vy, 0, 0.42, emberCol(i), 0.8, Math.PI + dir * 0.18, 0, { delay: dl });
         else this.spawnBasic('leaf_petal', px, py, 0.3, vx, vy * 0.8, 0, 0.55, emberCol(i), 1.05, Math.PI, 10, { delay: dl, rotSpeedX: 8 });
       }
       this.spawnShockwave(x + dir * 1.2, y + 0.08, 0, main, 1.9, 0.42, true);
