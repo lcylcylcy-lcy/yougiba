@@ -12,14 +12,14 @@ import { IndependentSkillDef, SkillSequenceId } from '../core/skillTypes';
 export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   '1': {
     id: '1', code: 'AOONI_1', label: '奶蛋彈射',
-    summary: '把小奶蛋甩出去沿地面彈跳封路，虛線先畫出彈道，黏臉讓人慢下來。',
+    summary: '把奶蛋甩出去沿地面彈跳封路，虛線先畫出彈道，黏臉讓人慢下來。',
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/1.png`, attackType: '彈跳投射', rangeLabel: '遠距離・地面',
     category: 'single', totalFrames: 26, cooldownFrames: 20, energyGain: 7,
     cancelWindow: { start: 14, end: 26, into: ['2', '12', '13'] }, // 奶蛋起手→衝撞/打小腿/鬼爪追擊
     animId: 'aooni_naidan_bounce', vfxStyle: 'aooni_naidan_bounce', sfxKey: 'aooni_naidan_bounce', qualityStatus: 'needs_rework', designNote: '小蛋原圖+虛線預判+黏臉減速1秒，彈跳封路', fxColor: '#2dd4bf',
     lunges: [{ frame: 6, vx: 5 }],
     hitboxes: [],
-    projectiles: [{ spawnFrame: 10, offsetX: 1.0, offsetY: 0.95, speedX: 15, speedY: 4.6, radius: 0.3, lifeFrames: 95, damage: 7, knockbackBase: 5.6, knockbackScaling: 0.38, angleDeg: 24, hitstun: 17, hitstop: 4, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.85, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 60 } }],
+    projectiles: [{ spawnFrame: 10, offsetX: 1.0, offsetY: 0.95, speedX: 15, speedY: 4.6, radius: 0.52, lifeFrames: 95, damage: 8, knockbackBase: 5.6, knockbackScaling: 0.38, angleDeg: 24, hitstun: 17, hitstop: 4, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.85, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 60 } }],
   },
   '2': {
     id: '2', code: 'AOONI_2', label: '青鬼衝撞',
@@ -59,7 +59,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
   },
   '21': {
     id: '21', code: 'AOONI_21', label: '奶蛋環繞',
-    summary: '三顆小奶蛋繞著青鬼護駕，還能把飛來的投射物擋掉。',
+    summary: '三顆奶蛋繞著青鬼護駕，還能把飛來的投射物擋掉。',
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/aooni/21.png`, attackType: '環繞攻防', rangeLabel: '周身中距',
     category: 'double', totalFrames: 32, cooldownFrames: 60, energyGain: 13,
     cancelWindow: { start: 20, end: 32, into: ['2', '31'] }, // 環繞壓制→衝撞/撲擊
@@ -105,7 +105,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     charge: { holdFrame: 10, maxFrames: 26 },
     lunges: [{ frame: 12, vx: 4, vy: 8, overrideY: true }],
     hitboxes: [],
-    projectiles: [{ spawnFrame: 14, offsetX: 1.0, offsetY: 1.25, speedX: 23, speedY: 9.5, radius: 0.34, lifeFrames: 42, damage: 13, knockbackBase: 12.4, knockbackScaling: 1.02, angleDeg: 72, hitstun: 24, hitstop: 7, color: '#facc15', shape: 'bolt', visualVariant: 'aooni_bolt', pierce: true }],
+    projectiles: [{ spawnFrame: 14, offsetX: 1.0, offsetY: 1.25, speedX: 23, speedY: 9.5, radius: 0.62, lifeFrames: 42, damage: 16, knockbackBase: 14.5, knockbackScaling: 1.15, angleDeg: 72, hitstun: 24, hitstop: 7, color: '#facc15', shape: 'bolt', visualVariant: 'aooni_bolt', pierce: true }],
   },
   '32': {
     id: '32', code: 'AOONI_32', label: '天花板墜落',
@@ -167,9 +167,9 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     lunges: [{ frame: 7, vx: -3 }, { frame: 30, vx: 9 }],
     hitboxes: [],
     projectiles: [
-      { spawnFrame: 8, offsetX: 1.2, offsetY: 1.35, speedX: 14.5, speedY: 9.5, radius: 0.32, lifeFrames: 85, damage: 8, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 44, hitstun: 17, hitstop: 5, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 32 } },
-      { spawnFrame: 15, offsetX: 1.3, offsetY: 1.25, speedX: 16.5, speedY: 5.2, radius: 0.35, lifeFrames: 85, damage: 9, knockbackBase: 9.8, knockbackScaling: 0.84, angleDeg: 47, hitstun: 19, hitstop: 5, color: '#fde047', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 3, restitution: 0.82 },
-      { spawnFrame: 22, offsetX: 1.4, offsetY: 1.15, speedX: 19, speedY: 1.4, radius: 0.38, lifeFrames: 85, damage: 11, knockbackBase: 11.4, knockbackScaling: 0.98, angleDeg: 50, hitstun: 22, hitstop: 6, color: '#eab308', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 2, restitution: 0.8 },
+      { spawnFrame: 8, offsetX: 1.2, offsetY: 1.35, speedX: 14.5, speedY: 9.5, radius: 0.5, lifeFrames: 85, damage: 9, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 44, hitstun: 17, hitstop: 5, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 32 } },
+      { spawnFrame: 15, offsetX: 1.3, offsetY: 1.25, speedX: 16.5, speedY: 5.2, radius: 0.55, lifeFrames: 85, damage: 10, knockbackBase: 9.8, knockbackScaling: 0.84, angleDeg: 47, hitstun: 19, hitstop: 5, color: '#fde047', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 3, restitution: 0.82 },
+      { spawnFrame: 22, offsetX: 1.4, offsetY: 1.15, speedX: 19, speedY: 1.4, radius: 0.6, lifeFrames: 85, damage: 12, knockbackBase: 11.4, knockbackScaling: 0.98, angleDeg: 50, hitstun: 22, hitstop: 6, color: '#eab308', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 2, restitution: 0.8 },
     ],
   },
   '312': {
