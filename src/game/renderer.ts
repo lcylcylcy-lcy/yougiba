@@ -232,8 +232,10 @@ export class GameSceneManager {
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    // Neutral tone mapping keeps saturated Smash colors vivid; ACES washed
+    // them out (li: effects/colors too pale). Exposure lifted to match.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : cappedPixelRatio(w, h, window.devicePixelRatio || 1));
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
@@ -386,10 +388,10 @@ export class GameSceneManager {
     // (previously every stage used noon daylight, washing out dusk/blossom themes).
     const rig =
       stage.theme === 'solar_foundry'
-        ? { hemiSky: '#7a86b8', hemiGround: '#4a2d24', hemi: 0.72, key: '#ffb37a', keyI: 2.35, keyPos: [-18, 16, 22], rim: '#ff8a5c', rimI: 1.05, fill: '#5c7bb8', fillI: 0.4, exposure: 1.0 }
+        ? { hemiSky: '#7a86b8', hemiGround: '#4a2d24', hemi: 0.72, key: '#ffb37a', keyI: 2.35, keyPos: [-18, 16, 22], rim: '#ff8a5c', rimI: 1.05, fill: '#5c7bb8', fillI: 0.4, exposure: 1.14 }
         : stage.theme === 'blossom_spire'
-          ? { hemiSky: '#f3d7e4', hemiGround: '#5e4a52', hemi: 0.88, key: '#ffe3d0', keyI: 2.1, keyPos: [16, 20, 22], rim: '#ffb7d5', rimI: 0.95, fill: '#c9d8ff', fillI: 0.45, exposure: 1.03 }
-          : { hemiSky: '#cfe7ff', hemiGround: '#6e5e4e', hemi: 0.95, key: '#fff2da', keyI: 2.25, keyPos: [18, 30, 22], rim: '#8ecaff', rimI: 0.9, fill: '#fde8c8', fillI: 0.55, exposure: 1.02 };
+          ? { hemiSky: '#f3d7e4', hemiGround: '#5e4a52', hemi: 0.88, key: '#ffe3d0', keyI: 2.1, keyPos: [16, 20, 22], rim: '#ffb7d5', rimI: 0.95, fill: '#c9d8ff', fillI: 0.45, exposure: 1.17 }
+          : { hemiSky: '#cfe7ff', hemiGround: '#6e5e4e', hemi: 0.95, key: '#fff2da', keyI: 2.25, keyPos: [18, 30, 22], rim: '#8ecaff', rimI: 0.9, fill: '#fde8c8', fillI: 0.55, exposure: 1.18 };
     this.hemiLight.color.set(rig.hemiSky);
     this.hemiLight.groundColor.set(rig.hemiGround);
     this.hemiLight.intensity = rig.hemi;
@@ -1286,7 +1288,7 @@ export class GameSceneManager {
           }
         }
       }
-      this.vfx.update(scaledDt, this.state.projectiles, this.state.items, this.totalTimeSec, (x, y) => this.getGroundBelow(x, y));
+      this.vfx.update(scaledDt, this.state.projectiles, this.state.items, this.totalTimeSec, (x, y) => this.getGroundBelow(x, y), this.state.fighters);
       this.hitboxDebug.update(this.state, this.showHitboxes);
     }
 
