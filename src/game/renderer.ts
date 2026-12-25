@@ -100,9 +100,9 @@ function makeHudFighter(f: FighterSnapshot): HudFighterSnapshot {
   const def = getCharacter(f.characterId);
   const activeSkillLabel = f.activeSkillId ? def.skills[f.activeSkillId]?.label ?? f.activeSkillId : null;
   const activeSkill = f.activeSkillId ? def.skills[f.activeSkillId] : null;
-  const nextIds = activeSkill
+  const nextIds = (activeSkill
     ? (activeSkill.cancelWindow?.into ?? recommendedNext(f.characterId, activeSkill.id))
-    : [];
+    : []).slice(0, 1); // only ONE recommendation (li)
   const cwStart = activeSkill
     ? (activeSkill.cancelWindow?.start ?? Math.max(10, Math.floor(activeSkill.totalFrames * 0.45)))
     : 0;
