@@ -84,8 +84,26 @@ function mat(color: string, opacity = 0.62, additive = true): THREE.MeshBasicMat
 function mesh(geo: THREE.BufferGeometry, color: string, opacity = 0.62, additive = true): THREE.Mesh {
   return new THREE.Mesh(geo, mat(color, opacity, additive));
 }
+
+// No generic rings/sectors (li): splash = jagged starburst, arc = tapered crescent.
+function splashGeo(r: number, arc: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  if (arc < Math.PI * 1.9) {
+    shape.absarc(0, 0, r, -arc / 2, arc / 2, false);
+    shape.absarc(r * 0.38, 0, r * 0.82, arc / 2, -arc / 2, true);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rad = i % 2 === 0 ? r : r * 0.68;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.closePath();
+  }
+  return new THREE.ShapeGeometry(shape, 24);
+}
 function ring(r: number, tube: number, color: string, opacity = 0.6, arc = Math.PI * 2): THREE.Mesh {
-  return mesh(cachedGeometry(`fs-ring:${r}:${tube}:${arc.toFixed(2)}`, () => new THREE.TorusGeometry(r, tube, 8, 44, arc)), color, opacity);
+  return mesh(cachedGeometry(`fs-splash:${r}:${tube}:${arc.toFixed(2)}`, () => splashGeo(r, arc)), color, opacity);
 }
 function groundRing(r: number, color: string, opacity = 0.55): THREE.Mesh {
   const m = ring(r, 0.07, color, opacity);

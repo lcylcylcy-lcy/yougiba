@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { splashGeo } from './pikaVfxHelpers';
 
 /**
  * ★ Gold-Standard Benchmark VFX: 皮卡丘 '13' — 避雷尾針・雙極落雷 (Dipole Lightning Rod)
@@ -268,7 +269,7 @@ export class PikachuDipoleArcVfx {
     this.group.add(this.pylonGroup);
 
     // ── Ground Telegraph Target Ring around Pylon ─────────────────────────
-    const tRingGeo = new THREE.RingGeometry(1.15, 1.48, 36);
+    const tRingGeo = splashGeo(1.48);
     const tRingMat = new THREE.MeshBasicMaterial({
       color: '#38bdf8',
       side: THREE.DoubleSide,

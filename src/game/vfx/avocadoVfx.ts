@@ -97,8 +97,26 @@ class AvoEffect implements BespokeVfxEffect {
 }
 
 // ── 幾何構成件 ──────────────────────────────────────────────────────────────
+
+// No generic rings/sectors (li): splash = jagged starburst, arc = tapered crescent.
+function splashGeo(r: number, arc: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  if (arc < Math.PI * 1.9) {
+    shape.absarc(0, 0, r, -arc / 2, arc / 2, false);
+    shape.absarc(r * 0.38, 0, r * 0.82, arc / 2, -arc / 2, true);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rad = i % 2 === 0 ? r : r * 0.68;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.closePath();
+  }
+  return new THREE.ShapeGeometry(shape, 24);
+}
 function ring(r: number, tube: number, color: string, opacity = 0.85, arc = Math.PI * 2): THREE.Mesh {
-  return new THREE.Mesh(cachedGeometry(`avo-ring:${r}:${tube}:${arc}`, () => new THREE.TorusGeometry(r, tube, 8, 48, arc)), mat(color, opacity, true));
+  return new THREE.Mesh(cachedGeometry(`avo-splash:${r}:${tube}:${arc}`, () => splashGeo(r, arc)), mat(color, opacity, true));
 }
 
 function groundRing(r: number, color: string, opacity = 0.8): THREE.Mesh {

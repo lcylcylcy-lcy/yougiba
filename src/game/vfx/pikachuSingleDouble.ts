@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ProjectileSnapshot } from '../../core/types';
-import { BespokeVfxEffect, buildJaggedRibbon, clearDynamicMeshes } from './pikaVfxHelpers';
+import { BespokeVfxEffect, buildJaggedRibbon, clearDynamicMeshes, splashGeo } from './pikaVfxHelpers';
 
 /**
  * 7 Bespoke Standalone 3D VFX Modules for Pikachu Single & Double Skills:
@@ -43,7 +43,7 @@ export class PikachuZigzagBlinkVfx implements BespokeVfxEffect {
 
     const bodyGeo = new THREE.CapsuleGeometry(0.28, 0.5, 6, 10);
     const earGeo = new THREE.ConeGeometry(0.09, 0.42, 5);
-    const riftGeo = new THREE.RingGeometry(0.22, 0.56, 6);
+    const riftGeo = splashGeo(0.56);
     this.disposables.push(bodyGeo, earGeo, riftGeo);
 
     // 3 Translucent golden-white refraction afterimage silhouettes at the Z-turn vertices
@@ -262,7 +262,7 @@ export class PikachuRepelBurstVfx implements BespokeVfxEffect {
     }
 
     // Twin tilted magnetic repulsion pressure plates
-    const ringGeo = new THREE.RingGeometry(1.1, 1.32, 24);
+    const ringGeo = splashGeo(1.32);
     const rMatA = new THREE.MeshBasicMaterial({
       color: '#67e8f9',
       transparent: true,
@@ -413,7 +413,7 @@ export class PikachuChargeMergeVfx implements BespokeVfxEffect {
     this.disposables.push(barGeo, haloGeo, plusMat);
 
     // Impact merge rings created lazily at snap moment
-    const bGeo = new THREE.RingGeometry(0.4, 0.85, 24);
+    const bGeo = splashGeo(0.85);
     for (let i = 0; i < 2; i++) {
       const bMat = new THREE.MeshBasicMaterial({
         color: i === 0 ? '#22d3ee' : '#facc15',
@@ -646,7 +646,7 @@ export class PikachuIronWhipVfx implements BespokeVfxEffect {
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
     });
-    const slashGeo = new THREE.RingGeometry(1.1, 2.35, 36, 1, -Math.PI * 0.15, Math.PI * 1.65);
+    const slashGeo = splashGeo(2.35, Math.PI * 1.65);
     this.slashRing = new THREE.Mesh(slashGeo, this.slashMat);
     this.slashRing.rotation.x = -Math.PI * 0.44;
     this.slashRing.scale.x = facing;
