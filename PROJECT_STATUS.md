@@ -1,6 +1,12 @@
 # PROJECT_STATUS — 優級吧！(yougiba)
 
-更新：2026-12-25 第二十九批（li 回報四項，本地未 push）
+更新：2026-12-25 第三十批（li 重測擊飛停頓，本地未 push）
+
+## 第三十批（li 重測：每次有人被擊飛就停一下、手感卡）
+- 真因：hitstop 是全場凍結——applyHit 每次命中把 authored hitstop（技能資料 2–13 幀）直接設為 state.hitstopFrames，stepSimulation 在凍結期間整幀 return（所有角色+投射物全停）。60Hz 下重擊=100–217ms 全停，4 人混戰一秒多次，讀起來像卡頓。盾擋更誇張（hitstop-1，最高 12 幀）、三連招施放固定凍 8 幀。
+- 修復（中央映射，不動 60 招資料、皮卡丘 1/13 資料不變）：rules 新增 effectiveHitstopFrames——authored ≤5（輕/中擊飛）→0 幀不凍結、6–9（重）→1 幀、≥10（super）→上限 2 幀；盾擋完全不凍結；三連招施放 8→2 幀；KO 保留小停頓 5→4 幀（約 67ms，KO_HITSTOP_FRAMES）。最終 KO 的 ko_slow GAME 橫幅 84 幀維持（結算轉場，非擊飛停頓）。確定性不變（純函數映射，rollback hash 仍一致）。
+- test:combat 新增 hitstop 6 項（映射三段、重擊飛 sim 內 ≤1 幀、盾擋 0 幀、KO 小停頓）；forcedHit 改量測期間最大擊飛速度（少了凍結後 120% 受害者會在量測窗內飛出邊界重生、速度歸零，舊量法失效）。
+- 測試：tsc/build/audit/rollback/visual/combat/balance/online/ai/perf/camera 全過。未驗證：li 手機實機手感需上傳後再測；若仍覺得頓，下一步嫌疑是受擊 hitstun/擊飛初速曲線而非凍結。
 
 ## 第二十九批（li 回報四項；必殺技未做，等 yae 決定）
 - 結算/排名：找到真因——match_over 時先切 podium view，tick 末 HUD emit 只在 battle view 執行，App 永遠收不到 match_over，結算畫面從未出現。改為 phase_change 當下立即 emitHud，GAME 橫幅（ko_slow 84 幀）後進結算；結算畫面短橫屏一屏化（4 欄排名卡、壓縮 banner/按鈕、不捲動）。
