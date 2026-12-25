@@ -439,12 +439,13 @@ export function updateFighterRig(
     }
     case 'walk':
     case 'run': {
-      const freq = f.state === 'run' ? 15 : 10.5;
+      const spd = Math.min(1, Math.abs(f.vx) / 15);
+      const freq = 7 + spd * 9; // step cycle follows actual speed
       const cyc = Math.sin(t * freq);
-      bobY = Math.abs(cyc) * (f.state === 'run' ? 0.13 : 0.07);
+      bobY = Math.abs(cyc) * (0.04 + spd * 0.1);
       sy = 1 + cyc * 0.045;
       sx = 1 - cyc * 0.03;
-      lean = -(f.state === 'run' ? 0.16 : 0.09) - cyc * 0.03;
+      lean = -(0.05 + spd * 0.13) - cyc * 0.03;
       break;
     }
     case 'jump':
