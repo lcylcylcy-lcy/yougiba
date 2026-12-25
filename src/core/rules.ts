@@ -4,7 +4,7 @@ export const FIXED_DT = 1 / 60;
 export const GRAVITY = -36;
 export const GROUND_FRICTION = 68;
 export const AIR_DRAG = 7;
-export const HITSTUN_DRAG = 3.4;
+export const HITSTUN_DRAG = 4.6; // launch air-friction: arcs decelerate, no instant blast-zone trips
 /** Smash-feel movement (batch 31): snappy ground accel/turnaround, strong
  *  air control that preserves run momentum, variable jump height. */
 export const GROUND_ACCEL = 150;
@@ -68,9 +68,27 @@ export function getItemSpawnInterval(freq: ItemFrequency): number {
 }
 
 /**
- * Super Smash Bros. inspired knockback curve.
- * Damage % ramps launch distance nonlinearly so 100%+ feels explosive!
+ * Knockback curve (batch 32, li phone retest: "you one-shot me, I one-shot
+ * you"). The old formula multiplied the % term by 16.5, so a medium hit at
+ * 0% already launched at ~41 u/s and KO'd from centre stage, and at 50%
+ * launch speeds were in the hundreds. Smash pacing instead:
+ *   0-50%   chip phase — hits pop you a few units, combos, no KO
+ *   60-85%  edge pressure — launches reach offstage, recovery still works
+ *   90-130% kill window — heavy/triple finishers KO, esp. near the edge
+ *   150%+   almost anything sends you out
+ * Authored base/scaling per skill are unchanged (incl. Pikachu 1/13);
+ * only the central mapping changed. Weight effect is softened to a 0.7
+ * power so light fighters are not deleted and heavies are not immortal.
+ * Quantified (Pikachu weight 82, centre stage, no DI/recovery):
+ *   single avg  kb 8.6@0% / 13.8@50% / 19.2@90% / 25.7@130% (dx 1.9/5/9.7/17)
+ *   double avg  kb 11.2 / 18.0 / 24.9 / 33.2 (edge KO ~130%)
+ *   triple avg  kb 15.6 / 24.9 / 34.5 / 45.8 (edge KO ~90%, centre ~110%)
  */
+/** Authored skill damage totals run hot (single ~10, double ~19, triple
+ *  ~30 upper bound): ~5 clean hits to 100%. Smash pacing needs roughly
+ *  twice that, so applied damage is scaled centrally; authored data and
+ *  the Pikachu 1/13 benchmarks stay untouched. */
+export const DAMAGE_SCALE = 0.55;
 export function computeKnockbackSpeed(
   knockbackBase: number,
   knockbackScaling: number,
@@ -79,8 +97,9 @@ export function computeKnockbackSpeed(
   powerMultiplier = 1.0
 ): number {
   const safeWeight = Math.max(62, weight);
-  const pctTerm = (damagePercent * 0.13 + damagePercent * 0.003 * damagePercent) * knockbackScaling;
-  return (knockbackBase + pctTerm * 16.5) * (100 / safeWeight) * powerMultiplier;
+  const pct = Math.max(0, damagePercent);
+  const pctTerm = knockbackScaling * (pct * 0.095 + pct * pct * 0.00038);
+  return (knockbackBase * 0.75 + pctTerm) * Math.pow(100 / safeWeight, 0.7) * powerMultiplier;
 }
 
 export function nextRandom(rngState: number): { value: number; nextState: number } {
