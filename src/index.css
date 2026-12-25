@@ -213,12 +213,12 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .char-select-modes { display: none !important; }
   .char-ready { display: none !important; }
   .char-select-middle { margin: 0; gap: 0.6rem; align-items: stretch; }
-  .char-roster { width: min(196px, 27vw); gap: 0.3rem; justify-content: center; }
+  .char-roster { width: min(324px, 41vw); gap: 0.3rem; justify-content: center; }
   .char-roster-label { font-size: 9px; padding: 0.15rem 0.55rem; }
   .char-roster-grid { gap: 0.35rem; padding: 0.4rem; }
-  .char-roster-card { aspect-ratio: 1.28; border-width: 2px; }
+  .char-roster-card { aspect-ratio: 1.12; border-width: 2px; }
   .char-roster-name { padding: 0.55rem 0.35rem 0.2rem; }
-  .char-roster-name span:first-child { font-size: 0.72rem; line-height: 1.1; }
+  .char-roster-name span:first-child { font-size: 0.62rem; line-height: 1.1; }
   .char-roster-name span:last-child { display: none; }
   .char-bio { width: min(248px, 31vw); align-self: center; max-height: 100%; }
   .char-bio-head { padding: 0.4rem 0.65rem; }
