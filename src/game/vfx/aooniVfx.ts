@@ -468,12 +468,6 @@ function dustPuff(r = 0.6, color = '#a8a29e'): THREE.Mesh {
 function arcSeg(color = GOLD): THREE.Mesh {
   return new THREE.Mesh(cachedGeometry('aooni-arc-seg', () => new THREE.BoxGeometry(1, 0.045, 0.045)), basic(color, 0.95, true));
 }
-/** 水晶折射面：三角切面，依序閃爍。 */
-function facet(r = 0.5, color = '#a5f3fc'): THREE.Mesh {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, r); shape.lineTo(r * 0.8, -r * 0.6); shape.lineTo(-r * 0.8, -r * 0.6); shape.closePath();
-  return new THREE.Mesh(new THREE.ShapeGeometry(shape), basic(color, 0.4, true));
-}
 /** 月光束：梯形光幕。 */
 function moonShaft(wTop = 0.9, wBot = 1.7, h = 3.2, color = '#fca5a5'): THREE.Mesh {
   const shape = new THREE.Shape();
@@ -597,20 +591,63 @@ export function createAooniVfx(style: string, x: number, y: number, facing: numb
       fx.add(dust, { delay: 0.38, grow: 0.9 });
       break;
     }
-    case 'aooni_naidan_orbit': { // 21 三小蛋環繞護衛
-      fx = new AooniEffect(1.1);
+    case 'aooni_naidan_orbit': { // 21 三奶蛋優雅環繞護衛（擋彈機制不變）
+      fx = new AooniEffect(1.15);
+      // 柔和地面影，錨定環繞範圍，不用圓環/扇形
+      const orbitShadow = groundShadow(1.85, 0.42, 0.34);
+      orbitShadow.position.set(0, -0.92, -0.05);
+      fx.add(orbitShadow, {});
+      const eggs: THREE.Group[] = [];
+      const trailBeads: THREE.Mesh[][] = [];
+      const trailColors = ['#fde047', '#c084fc', '#5eead4'];
       for (let i = 0; i < 3; i++) {
-        const egg = makeAooniEggMesh(0.46);
-        egg.userData.baseScale = 0.97;
-        fx.add(egg, { orbitR: 1.45, orbitSpeed: 7.5, orbitPhase: (i / 3) * Math.PI * 2, orbitCY: 0.3, squashAmp: 0.06, squashFreq: 20 });
+        // 軌道光珠：沿橢圓軌道漸小漸淡，像優雅的星塵尾跡
+        const beads: THREE.Mesh[] = [];
+        for (let b = 0; b < 5; b++) {
+          const bead = new THREE.Mesh(
+            cachedGeometry('aooni-orbit-bead', () => new THREE.SphereGeometry(0.075, 12, 10)),
+            basic(trailColors[i], 0.5 - b * 0.09, true),
+          );
+          bead.scale.set(1.5 - b * 0.18, 0.75, 0.6);
+          fx.add(bead, {});
+          beads.push(bead);
+        }
+        trailBeads.push(beads);
+        const egg = makeAooniEggMesh(0.54); // 原圖臉放大，清楚可辨
+        fx.add(egg, { delay: i * 0.07 });
+        eggs.push(egg);
       }
-      const threadGroup = new THREE.Group(); // 蛋與蛋之間黏絲相連，整組旋轉
-      for (let i = 0; i < 3; i++) {
-        const a1 = (i / 3) * Math.PI * 2, a2 = ((i + 1) / 3) * Math.PI * 2;
-        threadGroup.add(slimeStrand(Math.cos(a1) * 1.45, 0.3 + Math.sin(a1) * 0.12, Math.cos(a2) * 1.45, 0.3 + Math.sin(a2) * 0.12, '#f7d038', 0.035));
-      }
-      fx.add(threadGroup, {});
-      fx.addTick((t) => { threadGroup.rotation.y = t * 7.5; });
+      fx.addTick((t) => {
+        const speed = 5.4; // 放慢，不糊成一團
+        const intro = Math.min(1, t / 0.28);
+        const ease = 1 - Math.pow(1 - intro, 3);
+        for (let i = 0; i < 3; i++) {
+          const phase = (i / 3) * Math.PI * 2;
+          const a = phase + t * speed;
+          const rx = 1.58 * ease, ry = 0.62 * ease;
+          const px = Math.cos(a) * rx;
+          const py = 0.32 + Math.sin(a) * ry + Math.sin(t * 3.2 + phase) * 0.05;
+          const depth = Math.sin(a); // 前後深度
+          const egg = eggs[i];
+          egg.position.set(px, py, 0.28 + depth * 0.42);
+          // 臉永遠朝前，只輕微傾斜；前方蛋略大、後方略小但臉仍清楚
+          const s = (0.72 + depth * 0.09) * (0.55 + ease * 0.45);
+          const squash = Math.sin(t * 9 + phase) * 0.035;
+          egg.scale.set(s * (1 + squash), s * (1 - squash), s);
+          egg.rotation.set(0, depth * 0.12, Math.cos(a) * -0.14);
+          // 光珠落在軌道稍早的位置，逐顆漸淡
+          trailBeads[i].forEach((bead, b) => {
+            const pa = a - 0.34 - b * 0.24;
+            bead.position.set(
+              Math.cos(pa) * rx,
+              0.32 + Math.sin(pa) * ry + Math.sin(t * 3.2 + phase) * 0.05,
+              0.16 + Math.sin(pa) * 0.42,
+            );
+            bead.rotation.z = pa + Math.PI / 2;
+            (bead.material as THREE.MeshBasicMaterial).opacity = (0.5 - b * 0.09) * ease;
+          });
+        }
+      });
       break;
     }
     case 'aooni_oni_claw': { // 13 聲先到、爪痕延遲顯形
@@ -779,30 +816,91 @@ export function createAooniVfx(style: string, x: number, y: number, facing: numb
       };
       break;
     }
-    case 'aooni_oni_barrier': { // 213 小穹頂罩自己
-      fx = new AooniEffect(1.2);
-      const dome = new THREE.Mesh(
-        cachedGeometry('aooni-dome-sm', () => new THREE.SphereGeometry(1.95, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.58)),
-        basic(PURPLE, 0.22, true),
-      );
-      dome.position.y = -0.95;
-      fx.add(dome, { grow: 0.18 });
-      for (let i = 0; i < 9; i++) { // 水晶折射：切面依序閃過穹頂
-        const a = (i / 9) * Math.PI * 2;
-        const fc = facet(0.42, i % 2 ? '#a5f3fc' : '#5eead4');
-        fc.position.set(Math.cos(a) * 1.55, 0.35 + Math.sin(i * 2.4) * 0.75, 0.55 + Math.sin(a) * 0.4);
-        fc.rotation.z = a;
-        fx.add(fc, { delay: 0.1 + i * 0.09 });
-        const mat = fc.material as THREE.MeshBasicMaterial;
-        fx.addTick((t) => { mat.opacity = 0.14 + Math.max(0, Math.sin(t * 5.2 - i * 0.85)) * 0.55; });
+    case 'aooni_oni_barrier': { // 213 洋館門結界（反射機制不變）
+      fx = new AooniEffect(1.25);
+      const gate = new THREE.Group(); // 洋館雙門立在身後，不擋角色
+      gate.position.set(0, -0.95, -0.78);
+      gate.scale.setScalar(0.84);
+      const stone = std('#312e81', 0.98, 0.08, 0.82);
+      const doorMat = std('#4c1d95', 0.98, 0.14, 0.62);
+      const trimMat = std(GOLD, 0.98, 0.38, 0.3);
+      for (const sx of [-1, 1]) {
+        const pillar = new THREE.Mesh(cachedGeometry('aooni-gate-pillar', () => new THREE.CapsuleGeometry(0.17, 2.9, 5, 14)), stone);
+        pillar.position.set(sx * 1.62, 1.62, 0);
+        gate.add(outlined(pillar, 1.07));
+        const capital = new THREE.Mesh(cachedGeometry('aooni-gate-capital', () => new THREE.SphereGeometry(0.24, 16, 12)), trimMat);
+        capital.scale.set(1.15, 0.72, 0.8);
+        capital.position.set(sx * 1.62, 3.28, 0.02);
+        gate.add(outlined(capital, 1.06));
+        const panel = new THREE.Mesh(cachedGeometry('aooni-gate-panel', () => new THREE.BoxGeometry(1.42, 2.95, 0.1)), doorMat);
+        panel.position.set(sx * 0.73, 1.52, -0.04);
+        gate.add(outlined(panel, 1.03));
+        for (let r = 0; r < 3; r++) { // 門板凹框
+          const inset = new THREE.Mesh(cachedGeometry('aooni-gate-inset', () => new THREE.BoxGeometry(1.02, 0.68, 0.045)), std('#5b21b6', 0.96, 0.18, 0.58));
+          inset.position.set(sx * 0.73, 0.72 + r * 0.82, 0.045);
+          gate.add(inset);
+        }
+        const knob = new THREE.Mesh(cachedGeometry('aooni-gate-knob', () => new THREE.SphereGeometry(0.11, 16, 12)), trimMat);
+        knob.position.set(sx * 0.16, 1.52, 0.12);
+        gate.add(outlined(knob, 1.08));
       }
-      for (let i = 0; i < 6; i++) {
-        const shard = new THREE.Mesh(cachedGeometry('aooni-crystal', () => new THREE.ConeGeometry(0.2, 0.95, 6)), std(i % 2 ? TEAL : '#a5f3fc', 0.92, 0.5, 0.2));
-        const a = (i / 6) * Math.PI * 2 + 0.4;
-        shard.position.set(Math.cos(a) * 1.85, -0.45 + Math.abs(Math.sin(a)) * 0.5, Math.sin(a) * 0.55);
-        shard.rotation.z = -Math.cos(a) * 0.5;
-        fx.add(outlined(shard, 1.08), { delay: 0.08 + i * 0.05, vy: 0.7 });
+      const arch = new THREE.Mesh(cachedGeometry('aooni-gate-arch', () => new THREE.TorusGeometry(1.62, 0.13, 10, 36, Math.PI)), stone);
+      arch.position.set(0, 3.18, 0);
+      gate.add(outlined(arch, 1.05));
+      const archTrim = new THREE.Mesh(cachedGeometry('aooni-gate-arch-trim', () => new THREE.TorusGeometry(1.42, 0.045, 8, 36, Math.PI)), trimMat);
+      archTrim.position.set(0, 3.18, 0.1);
+      gate.add(archTrim);
+      const plaque = new THREE.Mesh(cachedGeometry('aooni-gate-plaque', () => new THREE.SphereGeometry(0.42, 20, 14)), stone);
+      plaque.scale.set(1.25, 0.78, 0.35);
+      plaque.position.set(0, 3.62, 0.02);
+      gate.add(outlined(plaque, 1.05));
+      const crest = gazeEye(0.72, '#e879f9'); // 門楣凝視眼徽記
+      crest.position.set(0, 3.62, 0.14);
+      gate.add(crest);
+      const threshold = new THREE.Mesh(cachedGeometry('aooni-gate-threshold', () => new THREE.BoxGeometry(3.65, 0.18, 0.72)), stone);
+      threshold.position.set(0, 0.02, 0.18);
+      gate.add(outlined(threshold, 1.03));
+      fx.add(gate, {});
+      // 穹頂：雙層柔光玻璃感，邊緣較亮、中央幾乎透明，不閃爍
+      const domeGeo = cachedGeometry('aooni-barrier-dome', () => new THREE.SphereGeometry(1.85, 36, 24, 0, Math.PI * 2, 0, 1.95));
+      const domeInner = new THREE.Mesh(domeGeo, basic('#7c3aed', 0.1, true));
+      domeInner.position.y = -0.2;
+      domeInner.scale.set(1, 1.15, 1);
+      fx.add(domeInner, {});
+      const domeOuter = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({
+        color: '#5eead4', transparent: true, opacity: 0.07, depthWrite: false,
+        blending: THREE.AdditiveBlending, side: THREE.BackSide,
+      }));
+      domeOuter.position.y = -0.2;
+      domeOuter.scale.set(1.025, 1.18, 1.025);
+      fx.add(domeOuter, {});
+      // 玻璃接縫：細線沿穹頂表面由頂至緣，像洋館玻璃穹頂分格
+      for (let i = 0; i < 7; i++) {
+        const phi = (i / 6 - 0.5) * Math.PI * 1.15; // 只做正面可見範圍
+        const pts: THREE.Vector3[] = [];
+        for (let sIdx = 0; sIdx <= 14; sIdx++) {
+          const theta = 0.12 + (sIdx / 14) * 1.83;
+          pts.push(new THREE.Vector3(
+            Math.sin(theta) * Math.sin(phi) * 1.87,
+            -0.2 + Math.cos(theta) * 2.15,
+            Math.sin(theta) * Math.cos(phi) * 1.87,
+          ));
+        }
+        const seam = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 6, false),
+          basic('#99f6e4', 0.24, true),
+        );
+        fx.add(seam, { delay: 0.05 + Math.abs(i - 3) * 0.04 });
       }
+      const gateShadow = groundShadow(1.9, 0.42, 0.28);
+      gateShadow.position.set(0, -0.92, -0.1);
+      fx.add(gateShadow, {});
+      fx.addTick((t) => { // 緩慢呼吸，不亂閃
+        const breathe = 0.5 + Math.sin(t * 2.4) * 0.5;
+        (domeInner.material as THREE.MeshBasicMaterial).opacity = 0.085 + breathe * 0.035;
+        (domeOuter.material as THREE.MeshBasicMaterial).opacity = 0.055 + breathe * 0.03;
+        crest.scale.setScalar(0.72 * (1 + Math.sin(t * 2.4) * 0.025));
+      });
       break;
     }
     case 'aooni_triple_naidan': { // 231 三蛋不同高度（投射物渲染）+ 小蛋盒
