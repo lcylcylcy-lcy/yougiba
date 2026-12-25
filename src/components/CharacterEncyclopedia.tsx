@@ -318,10 +318,6 @@ export function CharacterEncyclopedia({
               </div>
             </div>
 
-            <p className="text-xs text-slate-200 leading-relaxed bg-white/5 p-3 rounded-xl border border-white/10">
-              {def.tagline}
-            </p>
-
             {/* Real Numerical Stats from FighterDef */}
             <div className="space-y-2">
               <div className="text-[11px] font-black tracking-wider text-yellow-300">能力</div>
