@@ -10,10 +10,10 @@ export const STAGES: StageDef[] = [
     theme: 'sky_sanctum',
     previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_sanctum_1798029033045.jpg`,
     mainGroundY: 0,
-    mainWidth: 32,
+    mainWidth: 36, // batch 33 widened; blast zones unchanged so KO distance shrinks
     platforms: [
-      { id: 's_left', x: -9.2, y: 4.5, width: 6.8, thickness: 0.62, passThrough: true },
-      { id: 's_right', x: 9.2, y: 4.5, width: 6.8, thickness: 0.62, passThrough: true },
+      { id: 's_left', x: -10.4, y: 4.5, width: 6.8, thickness: 0.62, passThrough: true },
+      { id: 's_right', x: 10.4, y: 4.5, width: 6.8, thickness: 0.62, passThrough: true },
       { id: 's_top', x: 0, y: 8.6, width: 7.4, thickness: 0.62, passThrough: true },
     ],
     blastZones: {
@@ -22,7 +22,7 @@ export const STAGES: StageDef[] = [
       top: 25,
       bottom: -15.5,
     },
-    spawnPoints: [-9.5, -3.2, 3.2, 9.5],
+    spawnPoints: [-11, -3.7, 3.7, 11],
   },
   {
     id: 'solar_foundry',
@@ -33,10 +33,10 @@ export const STAGES: StageDef[] = [
     theme: 'solar_foundry',
     previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_foundry_1798029032688.jpg`,
     mainGroundY: 0,
-    mainWidth: 34,
+    mainWidth: 38, // batch 33 widened; blast zones unchanged
     platforms: [
-      { id: 'f_left', x: -10.4, y: 4.6, width: 6.6, thickness: 0.58, passThrough: true },
-      { id: 'f_right', x: 10.4, y: 4.6, width: 6.6, thickness: 0.58, passThrough: true },
+      { id: 'f_left', x: -11.6, y: 4.6, width: 6.6, thickness: 0.58, passThrough: true },
+      { id: 'f_right', x: 11.6, y: 4.6, width: 6.6, thickness: 0.58, passThrough: true },
       { id: 'f_mid', x: 0, y: 7.6, width: 8.2, thickness: 0.58, passThrough: true },
     ],
     blastZones: {
@@ -45,7 +45,7 @@ export const STAGES: StageDef[] = [
       top: 25.5,
       bottom: -16,
     },
-    spawnPoints: [-10.5, -3.5, 3.5, 10.5],
+    spawnPoints: [-12, -4, 4, 12],
   },
   {
     id: 'blossom_spire',
@@ -56,10 +56,10 @@ export const STAGES: StageDef[] = [
     theme: 'blossom_spire',
     previewUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}src/assets/images/stage_sanctum_1798029033045.jpg`,
     mainGroundY: 0,
-    mainWidth: 30,
+    mainWidth: 34, // batch 33 widened; blast zones unchanged
     platforms: [
-      { id: 'b_left', x: -8.6, y: 4.8, width: 6.2, thickness: 0.5, passThrough: true },
-      { id: 'b_right', x: 8.6, y: 4.8, width: 6.2, thickness: 0.5, passThrough: true },
+      { id: 'b_left', x: -9.8, y: 4.8, width: 6.2, thickness: 0.5, passThrough: true },
+      { id: 'b_right', x: 9.8, y: 4.8, width: 6.2, thickness: 0.5, passThrough: true },
     ],
     blastZones: {
       left: -32,
@@ -67,7 +67,7 @@ export const STAGES: StageDef[] = [
       top: 24,
       bottom: -15,
     },
-    spawnPoints: [-8.8, -2.9, 2.9, 8.8],
+    spawnPoints: [-10.2, -3.4, 3.4, 10.2],
   },
 ];
 
