@@ -7,7 +7,7 @@
  *
  * Run: npm run test:combat
  */
-import { computeKnockbackSpeed } from '../src/core/rules';
+import { KO_HITSTOP_FRAMES, computeKnockbackSpeed, effectiveHitstopFrames } from '../src/core/rules';
 import { createInitialState, stepSimulation } from '../src/core/simulation';
 import { computeStateHash } from '../src/core/netcode';
 import { EMPTY_INPUT, FrameInput, GameStateSnapshot, MatchConfig } from '../src/core/types';
@@ -71,8 +71,12 @@ function forcedHit(
   atk.forcedSkillId = '3';
   let hitEvent = false;
   let blocked = false;
+  let maxHitstop = 0;
+  let maxLaunch = 0;
   for (let f = 0; f < 40; f++) {
     step(s, DUEL, [EMPTY_INPUT, victimInput?.(f) ?? EMPTY_INPUT, EMPTY_INPUT, EMPTY_INPUT]);
+    maxHitstop = Math.max(maxHitstop, s.hitstopFrames);
+    maxLaunch = Math.max(maxLaunch, Math.hypot(vic.vx, vic.vy));
     for (const ev of s.events) {
       if (ev.type === 'hit' && ev.victimSlot === 1) {
         hitEvent = true;
@@ -81,7 +85,7 @@ function forcedHit(
     }
     if (hitEvent && f > 16) break;
   }
-  return { s, atk, vic, hitEvent, blocked, launch: Math.hypot(vic.vx, vic.vy) };
+  return { s, atk, vic, hitEvent, blocked, maxHitstop, launch: maxLaunch };
 }
 
 console.log('Knockback curve');
@@ -103,6 +107,23 @@ console.log('Hit / whiff / launch scaling');
     `low=${low.launch.toFixed(1)} high=${high.launch.toFixed(1)}`);
   const whiff = forcedHit(0, 12);
   check('far victim whiffs (no damage)', !whiff.hitEvent && whiff.vic.damagePercent === 0);
+}
+
+console.log('Hitstop feel (batch 30: launches must not pause the match)');
+{
+  check('light/medium authored hitstop -> no freeze',
+    [0, 2, 3, 4, 5].every((h) => effectiveHitstopFrames(h) === 0));
+  check('heavy authored hitstop -> 1 frame',
+    [6, 7, 8, 9].every((h) => effectiveHitstopFrames(h) === 1));
+  check('super authored hitstop -> capped at 2 frames',
+    [10, 11, 12, 13, 99].every((h) => effectiveHitstopFrames(h) === 2));
+  // Avocado '3' authors hitstop 8: in-sim freeze must be <=1 frame, not 8.
+  const heavy = forcedHit(0, 1.2);
+  check('heavy launch freezes at most 1 frame in sim',
+    heavy.hitEvent && heavy.maxHitstop <= 1, `maxHitstop=${heavy.maxHitstop}`);
+  const blockedHit = forcedHit(0, 1.2, undefined, () => ({ ...EMPTY_INPUT, shield: true }));
+  check('shield block never freezes', blockedHit.blocked && blockedHit.maxHitstop === 0,
+    `maxHitstop=${blockedHit.maxHitstop}`);
 }
 
 console.log('Shield / invulnerability');
@@ -163,6 +184,8 @@ console.log('Blast-zone KO');
   check('respawned with invulnerability', vic.state === 'respawn' && vic.invulnFrames > 0 &&
     vic.damagePercent === 0);
   check('KO triggers screen shake', s.screenShake > 0.5, `shake=${s.screenShake}`);
+  check('KO keeps only a small hitstop pause', s.hitstopFrames === KO_HITSTOP_FRAMES && KO_HITSTOP_FRAMES <= 4,
+    `hitstop=${s.hitstopFrames}`);
   if (ko && ko.type === 'ko') {
     check('KO event carries killer + exit direction',
       ko.killerSlot === 0 && ko.dirX > 0.5,
