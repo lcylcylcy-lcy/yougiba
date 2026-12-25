@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { getCharacter } from '../characters/registry';
+import { recommendedNext } from '../characters/comboRoutes';
 import { computeAIInput } from '../core/ai';
 import { InputManager } from '../core/input';
 import { RollbackBuffer, RollbackSession, SessionSnapshot } from '../core/netcode';
@@ -49,6 +50,9 @@ export interface HudFighterSnapshot {
   skillQueue: SkillSlotKey[];
   skillCooldowns: Partial<Record<SkillSequenceId, number>>;
   stateFrame: number;
+  cancelReady: boolean;
+  recommendedKeys: SkillSlotKey[];
+  recommendedLabel: string | null;
   heldItem: ItemType | null;
   powerBuffFrames: number;
   speedBuffFrames: number;
@@ -95,6 +99,21 @@ function detectSoftwareGl(): boolean {
 function makeHudFighter(f: FighterSnapshot): HudFighterSnapshot {
   const def = getCharacter(f.characterId);
   const activeSkillLabel = f.activeSkillId ? def.skills[f.activeSkillId]?.label ?? f.activeSkillId : null;
+  const activeSkill = f.activeSkillId ? def.skills[f.activeSkillId] : null;
+  const nextIds = activeSkill
+    ? (activeSkill.cancelWindow?.into ?? recommendedNext(f.characterId, activeSkill.id))
+    : [];
+  const cwStart = activeSkill
+    ? (activeSkill.cancelWindow?.start ?? Math.max(10, Math.floor(activeSkill.totalFrames * 0.45)))
+    : 0;
+  const cancelReady = Boolean(activeSkill && f.state === 'attack' && f.stateFrame >= cwStart
+    && (f.moveHasHitIds.length > 0 || f.spawnedProjIndices.length > 0));
+  const recommendedKeys = cancelReady
+    ? [...new Set(nextIds.map((id) => id[0] as SkillSlotKey))]
+    : [];
+  const recommendedLabel = cancelReady && nextIds.length > 0
+    ? nextIds.map((id) => `${id.split('').join('→')} ${def.skills[id]?.label ?? id}`).join('・')
+    : null;
   return {
     slot: f.slot,
     active: f.active,
@@ -111,6 +130,9 @@ function makeHudFighter(f: FighterSnapshot): HudFighterSnapshot {
     skillQueue: [...f.skillQueue],
     skillCooldowns: { ...f.skillCooldowns },
     stateFrame: f.stateFrame,
+    cancelReady,
+    recommendedKeys,
+    recommendedLabel,
     heldItem: f.heldItem,
     powerBuffFrames: f.powerBuffFrames,
     speedBuffFrames: f.speedBuffFrames,
@@ -977,6 +999,16 @@ export class GameSceneManager {
         this.state.phase === 'attract',
       );
       if (target) {
+        // KO close-up: briefly push in on the killer, Smash-style.
+        if (this.lastKo && this.state.frame - this.lastKo.frame < 50
+          && this.lastKo.killerSlot !== null) {
+          const killer = this.state.fighters[this.lastKo.killerSlot];
+          if (killer?.active) {
+            target.x = killer.x * 0.85;
+            target.y = Math.max(3.4, killer.y + 2.2);
+            target.z = 15.5;
+          }
+        }
         const next = stepCamera(this.camPos, target, dt);
         this.camPos.set(next.x, next.y, next.z);
       }

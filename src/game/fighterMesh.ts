@@ -181,7 +181,7 @@ export function buildFighterRig(
   disposables.push(shadowGeo, shadowMat);
 
   const slotColor = PLAYER_COLORS[slot].hex;
-  const ringGeo = new THREE.BufferGeometry(); // no generic slot ring
+  const ringGeo = new THREE.CircleGeometry(0.95, 28); // cancel-window foot glow (hidden unless chainable)
   const ringMat = new THREE.MeshBasicMaterial({
     color: slotColor,
     transparent: true,
@@ -553,7 +553,15 @@ export function updateFighterRig(
   rig.contactShadow.scale.setScalar(sScale);
   (rig.contactShadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.12, 0.56 - heightAbove * 0.08);
   rig.slotRing.position.set(f.x, groundY + 0.035, 0);
-  rig.slotRing.scale.setScalar(sc);
+  const activeSk = f.activeSkillId ? def.skills[f.activeSkillId] : null;
+  const cwStart = activeSk
+    ? (activeSk.cancelWindow?.start ?? Math.max(10, Math.floor(activeSk.totalFrames * 0.45)))
+    : 0;
+  const cancelReady = Boolean(activeSk && f.state === 'attack' && f.stateFrame >= cwStart
+    && (f.moveHasHitIds.length > 0 || f.spawnedProjIndices.length > 0));
+  rig.slotRing.visible = cancelReady;
+  rig.slotRing.scale.setScalar(sc * (1.15 + Math.sin(t * 14) * 0.12));
+  (rig.slotRing.material as THREE.MeshBasicMaterial).opacity = cancelReady ? 0.5 + Math.sin(t * 14) * 0.18 : 0;
 
   rig.shieldMesh.visible = f.state === 'shield';
   if (rig.shieldMesh.visible) {

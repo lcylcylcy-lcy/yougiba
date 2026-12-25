@@ -31,17 +31,17 @@ export interface CameraTarget {
 }
 
 /** Weight of the focus (local) player vs the whole-group midpoint. */
-export const FOCUS_WEIGHT = 0.78;
+export const FOCUS_WEIGHT = 0.62;
 /** Pan smoothing rate (1/s). Old value was 6.0 for everything. */
-export const PAN_RATE = 2.7;
+export const PAN_RATE = 3.6;
 /** Zoom smoothing rate (1/s) — deliberately much slower than panning. */
-export const ZOOM_RATE = 1.4;
+export const ZOOM_RATE = 2.4;
 /** Deadbands: ignore target wiggles smaller than these (world units). */
 export const PAN_DEADBAND = 0.14;
 export const ZOOM_DEADBAND = 0.45;
 /** Zoom range. Old range was 27.5..44.5 driven hard by separation. */
-export const ZOOM_MIN = 25.5;
-export const ZOOM_MAX = 35.0;
+export const ZOOM_MIN = 18.5;
+export const ZOOM_MAX = 33.0;
 /** Hard cap on impact-shake offset in world units (old: up to ~0.47). */
 export const SHAKE_MAX_OFFSET = 0.12;
 
@@ -87,7 +87,7 @@ export function battleCameraTarget(
   let targetX = clamp(followX * 0.82, -10.5, 10.5);
   let targetY = clamp(followY + 0.55, 3.6, 8.6);
   // Gentle zoom: half the old separation response inside a narrow range.
-  let targetZ = clamp(25.8 + sepX * 0.3 + sepY * 0.24, ZOOM_MIN, ZOOM_MAX);
+  let targetZ = clamp(18.8 + sepX * 0.44 + sepY * 0.32, ZOOM_MIN, ZOOM_MAX); // Smash-style: close in melee, pull back as fighters separate
 
   if (attract) {
     // Title-screen showcase: much closer than battle framing so the four
@@ -96,7 +96,7 @@ export function battleCameraTarget(
     // clear of the menu stack on the right.
     targetX = targetX * 0.35 + 4.6;
     targetY = 3.7;
-    targetZ = clamp(20.8 + sepX * 0.2, 21, 26);
+    targetZ = clamp(17.8 + sepX * 0.15, 18, 23);
   }
   return { x: targetX, y: targetY, z: targetZ };
 }
