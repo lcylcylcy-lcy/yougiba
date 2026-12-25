@@ -1384,41 +1384,120 @@ export class VFXManager {
   }
 
   /**
+   * Per-skill hit feedback (li: 每招命中都要不一樣, no shared cyan slash).
+   * Composition is keyed by skillId (15 distinct layouts), shape+palette by
+   * character family, so all 120 skills read differently. Aooni overrides
+   * colour/shape per move (egg yolk, gaze magenta, gold shin star, claw
+   * only on 13/312, red moon on 321...). Small and precise: pops at the
+   * contact point, never covers the fighter.
+   */
+  private spawnSkillHit(family: VfxFamily, skillId: string | null, x: number, y: number, dirX: number, dirY: number, tier: number): void {
+    const pal = FAMILY_PALETTES[family];
+    const ang = Math.atan2(dirY, dirX);
+    const s = 0.8 + tier * 0.22;
+    const kind: FxKind = family === 'pika' ? 'bolt' : family === 'cinna' ? 'star'
+      : family === 'spidey' ? 'web_line' : family === 'avo' ? 'leaf_petal'
+      : family === 'gate' ? 'ring' : family === 'donggua' ? 'star'
+      : family === 'xiyu' ? 'streak' : 'slash';
+    const put = (k: FxKind, dx: number, dy: number, vx: number, vy: number, life: number, color: string, scale: number, rot = 0, delay = 0, scaleY?: number) =>
+      this.spawnBasic(k, x + dx, y + dy, 0.45, vx, vy, 0, life, color, scale * s, rot, 0, { delay, scaleY });
+    if (family === 'aooni') {
+      switch (skillId) {
+        case '1': // egg splat: yolk drip down
+          put('burst', 0, 0.1, dirX, 0.5, 0.3, '#facc15', 0.55);
+          for (let i = 0; i < 3; i++) put('dust', (i - 1) * 0.28, -0.2, dirX * 0.6, -2 - i, 0.55, '#f7d038', 0.42, 0, i * 0.05, 1.7);
+          return;
+        case '2': // clone bite: two teal streaks converging
+          put('streak', -dirX * 0.5, 0.35, dirX * 7, -1.5, 0.28, '#14b8a6', 0.8, ang, 0, 3.2);
+          put('streak', -dirX * 0.5, -0.35, dirX * 7, 1.5, 0.28, '#99f6e4', 0.8, ang, 0, 3.2);
+          return;
+        case '3': // gaze: magenta eyes pop, no slash
+          for (let i = 0; i < 3; i++) put('burst', (i - 1) * 0.55, (i % 2) * 0.4 - 0.1, 0, 1.2, 0.45, i === 1 ? '#e879f9' : '#a855f7', 0.5, 0, i * 0.06);
+          return;
+        case '12': // shin slap: gold star low
+          put('star', 0, -0.45, dirX * 2, 2.5, 0.4, '#f59e0b', 0.85, 0.4);
+          put('dust', 0, -0.7, dirX * 3, 0.6, 0.45, '#d6d3d1', 0.7);
+          return;
+        case '21': // orbit eggs: two yolk pops either side
+          put('burst', -0.7, 0.15, -2.5, 1.5, 0.35, '#facc15', 0.5);
+          put('burst', 0.7, 0.15, 2.5, 1.5, 0.35, '#fde047', 0.5);
+          return;
+        case '13': // claw: the ONLY triple slash
+          for (let i = 0; i < 3; i++) put('slash', -Math.sin(ang) * (i - 1) * 0.36, Math.cos(ang) * (i - 1) * 0.36, dirX * 1.6, dirY * 1.6, 0.5, i === 1 ? '#ccfbf1' : '#2dd4bf', 0.85, ang, i * 0.04, 0.78);
+          return;
+        case '31': // pounce bite: purple V
+          put('streak', -dirX * 0.4, 0.5, dirX * 6, -3.5, 0.3, '#6d28d9', 0.85, ang - 0.5, 0, 3.2);
+          put('streak', -dirX * 0.4, -0.5, dirX * 6, 3.5, 0.3, '#a855f7', 0.85, ang + 0.5, 0, 3.2);
+          return;
+        case '23': // thunder: gold bolt column
+          for (let i = 0; i < 3; i++) put('bolt', dirX * i * 0.4, i * 0.45, dirX * 4, 3, 0.32, i === 1 ? '#fef08a' : '#facc15', 0.3, -0.5, i * 0.03);
+          return;
+        case '32': // ceiling slam: grey dust ring flat
+          put('dust', -0.8, -0.55, -3.5, 0.8, 0.5, '#a8a29e', 1.0);
+          put('dust', 0.8, -0.55, 3.5, 0.8, 0.5, '#78716c', 1.0);
+          put('burst', 0, -0.3, 0, 1, 0.3, '#7c3aed', 0.6);
+          return;
+        case '123': // corridor laugh waves: pink crescents in a row
+          for (let i = 0; i < 3; i++) put('slash', dirX * i * 0.55, 0.25 - i * 0.25, dirX * 3.5, 0, 0.42, i % 2 ? '#f472b6' : '#a855f7', 0.58, ang, i * 0.07, 1.25);
+          return;
+        case '132': // egg burst: yolk explosion
+          put('burst', 0, 0, 0, 0, 0.4, '#facc15', 1.15);
+          for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put('dust', Math.cos(a) * 0.5, Math.sin(a) * 0.5, Math.cos(a) * 4, Math.sin(a) * 4, 0.5, '#f7d038', 0.45, 0, 0.03, 1.5); }
+          return;
+        case '213': // barrier shove: teal dome push
+          put('burst', 0, 0.1, dirX * 2.5, 0, 0.45, '#14b8a6', 0.9); put('slash', dirX * 0.6, 0.1, dirX * 3, 0, 0.4, '#99f6e4', 0.55, ang, 0.05, 1.1);
+          return;
+        case '231': // triple eggs: three staggered yolk pops
+          for (let i = 0; i < 3; i++) put('burst', dirX * i * 0.5, 0.45 - i * 0.4, dirX * 3, 1, 0.35, ['#facc15', '#fde047', '#eab308'][i], 0.55, 0, i * 0.06);
+          return;
+        case '312': // ghost cross: X of teal+magenta
+          put('slash', 0, 0, dirX, 0, 0.5, '#0d9488', 0.95, 0.7, 0, 0.8);
+          put('slash', 0, 0, dirX, 0, 0.5, '#e879f9', 0.95, -0.7, 0.05, 0.8);
+          return;
+        case '321': // descent: red moon bite
+          put('burst', 0, 0.35, 0, 0, 0.55, '#dc2626', 1.3);
+          put('slash', 0, -0.2, dirX * 2, -1, 0.5, '#fca5a5', 0.85, ang, 0.06, 0.7);
+          return;
+        default:
+          put('burst', 0, 0, dirX * 2, 1, 0.35, pal.main, 0.7);
+          return;
+      }
+    }
+    // Other families: family shape x skill composition.
+    const c1 = pal.main, c2 = pal.secondary;
+    switch (skillId) {
+      case '1': put(kind, 0, 0, dirX * 5, dirY * 5, 0.3, c1, 0.7, ang); break;
+      case '2': put(kind, 0, 0.32, dirX * 6, 0, 0.3, c1, 0.65, ang); put(kind, 0, -0.32, dirX * 6, 0, 0.3, c2, 0.65, ang, 0.04); break;
+      case '3': for (let i = 0; i < 5; i++) { const a = ang + (i - 2) * 0.55; put(kind, Math.cos(a) * 0.45, Math.sin(a) * 0.45, Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0.38, i % 2 ? c2 : c1, 0.55, a, i * 0.03); } break;
+      case '12': put(kind, 0, -0.5, dirX * 6, 1.5, 0.32, c1, 0.8, ang); put('dust', 0, -0.75, dirX * 3, 0.5, 0.4, pal.smoke, 0.7); break;
+      case '21': put(kind, -0.7, 0.2, -3, 2, 0.4, c1, 0.6, 1); put(kind, 0.7, 0.2, 3, 2, 0.4, c2, 0.6, -1); put(kind, 0, 0.85, 0, 3, 0.4, c1, 0.6); break;
+      case '13': for (let i = 0; i < 3; i++) put(kind, (i - 1) * 0.3, (1 - i) * 0.35, dirX * 5, dirY * 5, 0.34, i === 1 ? c2 : c1, 0.7, ang - 0.6, i * 0.045); break;
+      case '31': put(kind, -dirX * 0.4, 0.5, dirX * 6, -3.5, 0.3, c1, 0.8, ang - 0.5); put(kind, -dirX * 0.4, -0.5, dirX * 6, 3.5, 0.3, c2, 0.8, ang + 0.5); break;
+      case '23': for (let i = 0; i < 3; i++) put(kind, dirX * i * 0.35, i * 0.5, dirX * 3, 4, 0.34, i === 1 ? c2 : c1, 0.7, -0.4, i * 0.03); break;
+      case '32': put(kind, 0, 0.7, 0, -6, 0.3, c1, 0.9, -Math.PI / 2); put('dust', -0.75, -0.6, -3.5, 0.8, 0.45, pal.smoke, 0.95); put('dust', 0.75, -0.6, 3.5, 0.8, 0.45, pal.smoke, 0.95); break;
+      case '123': for (let i = 0; i < 3; i++) put(kind, dirX * i * 0.55, 0.3 - i * 0.3, dirX * 4, 0, 0.4, i % 2 ? c2 : c1, 0.7, ang, i * 0.07); break;
+      case '132': put('burst', 0, 0, 0, 0, 0.4, c1, 1.1); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; put(kind, Math.cos(a) * 0.55, Math.sin(a) * 0.55, Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0.42, c2, 0.55, a, 0.03); } break;
+      case '213': put('burst', 0, 0.1, dirX * 2.5, 0, 0.45, c1, 0.9); put(kind, dirX * 0.7, 0.4, dirX * 4, 2, 0.35, c2, 0.6, ang, 0.05); break;
+      case '231': for (let i = 0; i < 3; i++) put(kind, dirX * i * 0.5, 0.5 - i * 0.45, dirX * 5, 1, 0.34, i === 1 ? c2 : c1, 0.6, ang, i * 0.06); break;
+      case '312': put(kind, 0, 0, dirX * 2, 0, 0.42, c1, 0.95, 0.7); put(kind, 0, 0, dirX * 2, 0, 0.42, c2, 0.95, -0.7, 0.05); break;
+      case '321': put('burst', 0, 0.3, 0, 0, 0.55, c1, 1.3); for (let i = 0; i < 5; i++) { const a = Math.PI * (0.15 + i * 0.175); put(kind, Math.cos(a) * 0.85, Math.sin(a) * 0.85, Math.cos(a) * 3.5, Math.sin(a) * 3.5, 0.5, i % 2 ? c2 : c1, 0.65, a, i * 0.04); } break;
+      default: put(kind, 0, 0, dirX * 5, dirY * 5, 0.32, c1, 0.7, ang); break;
+    }
+  }
+
+  /**
    * Hit burst (batch 32 redo): layered core flash -> directional slash ->
    * shaped embers -> soft smoke, main/secondary/white palette. Heavy hits
    * add a thin ring; light hits stay a clean pop. No cross boxes, no
    * double shockwaves, far fewer particles than batch 31.
    */
-  private spawnHitBurst(x: number, y: number, dirX: number, dirY: number, color: string, impact: 'light' | 'medium' | 'heavy' | 'super', blocked: boolean, family: VfxFamily = familyOfColor(color)): void {
-    const pal = FAMILY_PALETTES[family];
-    const ang = Math.atan2(dirY, dirX);
+  private spawnHitBurst(x: number, y: number, dirX: number, dirY: number, color: string, impact: 'light' | 'medium' | 'heavy' | 'super', blocked: boolean, family: VfxFamily = familyOfColor(color), skillId: string | null = null): void {
     const tier = { light: 0, medium: 1, heavy: 2, super: 3 }[impact];
     if (blocked) {
       this.spawnBasic('burst', x, y, 0.46, 0, 0, 0, 0.16, '#7dd3fc', 0.55, 0, 3);
       return;
     }
-    if (family === 'aooni') {
-      // 青鬼命中：撕裂爪痕停留 + 黏液垂滴，不噴火花
-      const claws = 2 + tier;
-      for (let i = 0; i < claws; i++) {
-        const off = (i - (claws - 1) / 2) * 0.36;
-        this.spawnBasic('slash', x - Math.sin(ang) * off, y + Math.cos(ang) * off, 0.45,
-          dirX * 1.6, dirY * 1.6, 0, 0.5 + tier * 0.07,
-          i % 2 ? '#ccfbf1' : pal.main, 1.25 + tier * 0.42, ang, 0,
-          { delay: i * 0.04, scaleY: 0.78 });
-      }
-      this.spawnBasic('slash', x, y, 0.43, dirX * 1.1, dirY * 1.1, 0, 0.55 + tier * 0.07,
-        '#0a1f1c', 1.05 + tier * 0.38, ang, 0, { delay: 0.02, scaleY: 0.5 });
-      for (let i = 0; i < 4 + tier * 2; i++) {
-        this.spawnBasic('dust', x + (i - 1) * 0.3, y - 0.25, 0.38,
-          dirX * 0.8, -1.6 - i * 0.4, 0, 0.6, '#f7d038', 0.5 + tier * 0.1, 0, 0,
-          { delay: 0.06 + i * 0.05, gravity: 7, scaleY: 1.7 });
-      }
-      return;
-    }
-    // Hit feedback is ONLY the attacker's signature shape (li: no shared spray).
-    this.spawnMotif(family, x, y, dirX, dirY, 0.85 + tier * 0.28, 0, 2 + tier);
-    this.spawnMotif(family, x, y, dirX, dirY, 0.55 + tier * 0.2, 0.05, 1 + tier);
+    this.spawnSkillHit(family, skillId, x, y, dirX, dirY, tier);
   }
 
   handleEvents(events: SimEvent[], fighters: FighterSnapshot[] = []): void {
@@ -1442,7 +1521,7 @@ export class VFXManager {
         // skill's bespoke module is the whole cast effect.
       } else if (ev.type === 'hit') {
         const attacker = fighters.find((q) => q.slot === ev.victimSlot)?.lastAttackerSlot ?? null;
-        this.spawnHitBurst(ev.x, ev.y, ev.dirX, ev.dirY, ev.color, ev.impact, ev.blocked, familyOfSlot(attacker) ?? familyOfColor(ev.color));
+        this.spawnHitBurst(ev.x, ev.y, ev.dirX, ev.dirY, ev.color, ev.impact, ev.blocked, familyOfCharacter(ev.attackerCharacterId), ev.skillId);
       } else if (ev.type === 'explosion') {
         this.spawnSmoke(ev.x, ev.y + 0.4, -0.14, 0, 1.6, 0.85, '#a8a29e', 2.2, 0.1);
       } else if (ev.type === 'item_use' || ev.type === 'item_pickup') {
