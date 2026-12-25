@@ -336,6 +336,14 @@ export class GameSceneManager {
     this.tick();
   }
 
+  /** Re-attach canvas if React remounted the mount node (Suspense etc.). */
+  attachTo(container: HTMLElement): void {
+    if (this.renderer.domElement.parentElement === container) return;
+    this.container = container;
+    container.appendChild(this.renderer.domElement);
+    this.handleResize();
+  }
+
   private handlePerfKey = (e: KeyboardEvent) => {
     if (e.code === 'F3') {
       e.preventDefault();
