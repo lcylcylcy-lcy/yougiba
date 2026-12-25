@@ -241,36 +241,42 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .char-slot-details { padding: 0.3rem 0.45rem; }
   .char-slot-details .text-sm { font-size: 0.78rem; }
 
-  /* Battle HUD: slim plates so the stage stays visible; callouts small,
-     translucent and lifted above centre instead of covering the fight. */
-  .combat-hud { padding: 0.4rem 0.6rem max(0.4rem, env(safe-area-inset-bottom)); }
+  /* Battle HUD: plates live in the centre strip between the compact
+     joystick (left) and the big skill fan (right) so nothing at the
+     bottom is covered or clipped (li: 底部介面被擋住). */
+  .combat-hud { padding: 0.4rem 0.6rem max(0.65rem, calc(env(safe-area-inset-bottom) + 0.35rem)); }
   .hud-topbar button { width: 1.7rem; height: 1.7rem; }
-  .hud-plates { gap: 0.4rem; flex-wrap: nowrap; }
-  .hud-plate { width: clamp(118px, 19vw, 156px) !important; }
-  .hud-plate-portrait { width: 2.1rem; }
-  .hud-plate-body { padding: 0.3rem 0.45rem; gap: 0.12rem; }
+  .hud-plates {
+    gap: 0.35rem; flex-wrap: nowrap;
+    padding-left: 162px; padding-right: 264px;
+  }
+  .hud-plate { flex: 1 1 0; width: auto !important; min-width: 0; }
+  .hud-plate-portrait { display: none; } /* name+stocks+% need the width; % was clipping */
+  .hud-plate-body { padding: 0.28rem 0.45rem; gap: 0.1rem; }
   .hud-plate-skillrow { display: none; }
   .hud-callouts { align-items: flex-start; padding-top: 4vh; pointer-events: none; }
   .hud-ko { transform: scale(0.62) skewX(-12deg); opacity: 0.86; }
   .hud-ready, .hud-game { transform: scale(0.68); opacity: 0.92; }
 
-  /* Touch controls: smaller, lower, skill name strip removed (it clipped
-     inside the round button) — number badge + icon carry the meaning. */
+  /* Touch controls, Arena-of-Valor proportion (li: 搖桿修小按鈕修大):
+     compact floating joystick left, big 76px skill buttons fanned
+     around the right thumb, shield smaller. Frosted-glass silhouette
+     look kept. Whole cluster + safe-area fits one 844x390 screen. */
   .mobile-controls {
-    padding-bottom: max(0.7rem, calc(env(safe-area-inset-bottom) + 0.4rem)); /* batch 33: thumb-low, was floating 3.4rem up */
+    padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.45rem));
     padding-left: max(0.7rem, env(safe-area-inset-left));
     padding-right: max(0.7rem, env(safe-area-inset-right));
   }
-  .mobile-joystick { width: 12.25rem; height: 11rem; } /* batch 33 hit zone (was 5.6rem: tiny, dropped touch) */
-  .mobile-joystick-base { width: 8.5rem; height: 8.5rem; }
+  .mobile-joystick { width: 148px; height: 148px; }
+  .mobile-joystick-base { width: 104px; height: 104px; }
   .mobile-right { gap: 0.35rem; }
-  .mobile-combo { padding: 0.2rem 0.55rem; }
-  .mobile-cluster { width: 11rem; height: 7.2rem; }
-  .mobile-shield { width: 3rem; height: 3rem; left: 0.2rem; bottom: 0.2rem; }
-  .mobile-skill { width: 3.55rem; height: 3.55rem; }
-  .mobile-skill-1 { right: 4.1rem; bottom: 0.1rem; }
-  .mobile-skill-2 { right: 2.35rem; bottom: 3.55rem; }
-  .mobile-skill-3 { right: 0; bottom: 0.55rem; }
+  .mobile-combo { padding: 0.2rem 0.55rem; max-width: 248px; }
+  .mobile-cluster { width: 248px; height: 168px; }
+  .mobile-shield { width: 56px; height: 56px; left: 0; bottom: 6px; }
+  .mobile-skill { width: 76px; height: 76px; }
+  .mobile-skill-1 { right: 96px; bottom: 6px; }
+  .mobile-skill-2 { right: 58px; bottom: 88px; }
+  .mobile-skill-3 { right: 2px; bottom: 34px; }
   .mobile-skill-label { display: none; }
 }
 

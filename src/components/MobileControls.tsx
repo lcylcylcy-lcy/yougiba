@@ -66,7 +66,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
     }, 85);
   };
 
-  const STICK_MAX_R = 50;
+  const STICK_MAX_R = 36; // AoV proportion: compact stick, travel matched to 104px base / 52px knob
   const updateStick = (clientX: number, clientY: number) => {
     const el = padRef.current;
     if (!el) return;
@@ -79,11 +79,11 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
     let dist = Math.hypot(dx, dy);
     // Thumb slid far past the rim: drag the base along instead of
     // saturating/dropping, keeping the same direction held.
-    if (dist > maxR + 36 && dist > 0) {
-      const pull = dist - (maxR + 36);
+    if (dist > maxR + 28 && dist > 0) {
+      const pull = dist - (maxR + 28);
       originRef.current = {
-        x: Math.max(-56, Math.min(56, originRef.current.x + (dx / dist) * pull)),
-        y: Math.max(-56, Math.min(56, originRef.current.y + (dy / dist) * pull)),
+        x: Math.max(-34, Math.min(34, originRef.current.x + (dx / dist) * pull)),
+        y: Math.max(-34, Math.min(34, originRef.current.y + (dy / dist) * pull)),
       };
       setOrigin(originRef.current);
       dx = clientX - (rect.left + rect.width / 2 + originRef.current.x);
@@ -191,8 +191,8 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           e.currentTarget.setPointerCapture(e.pointerId);
           const rect = e.currentTarget.getBoundingClientRect();
           originRef.current = {
-            x: Math.max(-40, Math.min(40, e.clientX - (rect.left + rect.width / 2))),
-            y: Math.max(-40, Math.min(40, e.clientY - (rect.top + rect.height / 2))),
+            x: Math.max(-30, Math.min(30, e.clientX - (rect.left + rect.width / 2))),
+            y: Math.max(-30, Math.min(30, e.clientY - (rect.top + rect.height / 2))),
           };
           setOrigin(originRef.current);
           updateStick(e.clientX, e.clientY);
@@ -215,21 +215,21 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           if (stickPointerId.current !== e.pointerId) return;
           resetStick();
         }}
-        className={`mobile-joystick pointer-events-auto relative w-[196px] h-[196px] rounded-full touch-none flex items-center justify-center ${
+        className={`mobile-joystick pointer-events-auto relative w-[148px] h-[148px] rounded-full touch-none flex items-center justify-center ${
           jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
         }`}
       >
-        {/* Visual base (148px) floats to the thumb inside the 196px hit zone */}
+        {/* Visual base (104px) floats to the thumb inside the 148px hit zone */}
         <div
-          className={`mobile-joystick-base absolute w-[148px] h-[148px] rounded-full bg-white/10 backdrop-blur-md border shadow-[0_8px_24px_rgba(0,0,0,0.48)] flex items-center justify-center transition-colors ${
+          className={`mobile-joystick-base absolute w-[104px] h-[104px] rounded-full bg-white/10 backdrop-blur-md border shadow-[0_8px_24px_rgba(0,0,0,0.48)] flex items-center justify-center transition-colors ${
             jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
           }`}
           style={{ transform: `translate(${origin.x}px, ${origin.y}px)` }}
         >
-          <div className="w-20 h-20 rounded-full border border-white/15" />
+          <div className="w-14 h-14 rounded-full border border-white/15" />
         </div>
         <ChevronUp
-          className={`absolute top-[18px] w-5 h-5 transition-all ${
+          className={`absolute top-[8px] w-5 h-5 transition-all ${
             jumpPulse ? 'text-emerald-300 -translate-y-1 scale-125' : 'text-white/55'
           }`}
           strokeWidth={3}
@@ -237,7 +237,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
         {/* Thumbstick Knob */}
         <div
-          className="absolute w-16 h-16 rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] will-change-transform"
+          className="absolute w-[52px] h-[52px] rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] will-change-transform"
           style={{ transform: `translate(${origin.x + knob.x}px, ${origin.y + knob.y}px)` }}
         />
 
@@ -292,12 +292,12 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
         </div>
 
         {/* Ergonomic Right-Thumb Cluster: Shield + 3 Real Icon Skill Arc (NO standalone Jump!) */}
-        <div className="mobile-cluster relative w-48 h-32 sm:w-56 sm:h-36">
+        <div className="mobile-cluster relative w-[248px] h-[168px]">
           {/* Shield / Dodge */}
           <button
             type="button"
             {...bindBtn('shield', 'shield')}
-            className={`mobile-shield absolute left-2 bottom-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center border text-white shadow-lg transition-transform touch-none ${
+            className={`mobile-shield absolute left-0 bottom-[6px] w-14 h-14 rounded-full flex flex-col items-center justify-center border text-white shadow-lg transition-transform touch-none ${
               activeBtn.shield
                 ? 'scale-90 bg-cyan-500 border-white'
                 : 'bg-white/10 backdrop-blur-md border-white/35'
@@ -315,10 +315,10 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
             const cdSec = cdFrames > 0 ? (cdFrames / 60).toFixed(1) : null;
             const posClass =
               idx === 0
-                ? 'right-18 bottom-2 sm:right-21 sm:bottom-2'
+                ? 'right-[96px] bottom-[6px]'
                 : idx === 1
-                  ? 'right-10 bottom-16 sm:right-12 sm:bottom-18'
-                  : 'right-0 bottom-5 sm:right-0 sm:bottom-6';
+                  ? 'right-[58px] bottom-[88px]'
+                  : 'right-[2px] bottom-[34px]';
             const isPressed = activeBtn[sm.key];
             const isReady = cdFrames === 0;
             const isRecommended = player.cancelReady && player.recommendedKeys.includes(sm.key);
@@ -328,7 +328,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                 type="button"
                 aria-label={sk?.label ?? `技能 ${sm.key}`}
                 {...bindBtn(sm.field, sm.key)}
-                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-15 h-15 sm:w-17 sm:h-17 rounded-full border ${
+                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-[76px] h-[76px] rounded-full border ${
                   isRecommended
                     ? 'border-yellow-200 shadow-[0_0_22px_rgba(250,204,21,0.85)] animate-pulse scale-110'
                     : isReady ? 'border-white/40' : 'border-white/15'
