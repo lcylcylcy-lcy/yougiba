@@ -92,7 +92,9 @@ export function battleCameraTarget(
   if (attract) {
     // Title-screen showcase: much closer than battle framing so the four
     // paper fighters read large behind the menu instead of tiny specks.
-    targetX *= 0.35;
+    // Offset camera right so fighters sit in the title's empty left half,
+    // clear of the menu stack on the right.
+    targetX = targetX * 0.35 + 4.6;
     targetY = 3.7;
     targetZ = clamp(20.8 + sepX * 0.2, 21, 26);
   }
