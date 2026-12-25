@@ -182,6 +182,10 @@ export interface FighterSnapshot {
   heldItem: ItemType | null;
   powerBuffFrames: number;
   speedBuffFrames: number;
+  /** Sticky/gaze slow remaining frames (move speed x0.55). */
+  slowFrames: number;
+  /** Charge frames accumulated on current charge skill. */
+  chargeFrames: number;
   kos: number;
   falls: number;
   damageDealt: number;
@@ -218,7 +222,9 @@ export interface ProjectileSnapshot {
   bounceCount?: number;
   restitution?: number;
   wallBounce?: boolean;
-  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
+  visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg' | 'aooni_clone' | 'aooni_bolt' | 'aooni_clone' | 'aooni_bolt';
+  effect?: { kind: 'slow' | 'trip' | 'push'; frames: number };
+  pierce?: boolean;
   /** Aooni egg: last fighter slot bounced off (no immediate re-hit). */
   lastHitSlot?: number;
 }
@@ -272,7 +278,7 @@ export type SimEvent =
       y: number;
       color: string;
       bounceIndex: number;
-      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
+      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg' | 'aooni_clone' | 'aooni_bolt';
     }
   | {
       type: 'projectile_expire';
@@ -280,7 +286,7 @@ export type SimEvent =
       x: number;
       y: number;
       color: string;
-      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg';
+      visualVariant?: 'static_hop' | 'charge_minus' | 'capacitor_blade' | 'cloud_bolt' | 'faraday_dart' | 'emp_wave' | 'aooni_egg' | 'aooni_clone' | 'aooni_bolt';
       hitTarget?: boolean;
       targetX?: number;
       targetY?: number;

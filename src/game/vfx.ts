@@ -5,7 +5,7 @@ import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
 import { createAvocadoVfx } from './vfx/avocadoVfx';
-import { createAooniVfx, makeAooniEggMesh } from './vfx/aooniVfx';
+import { createAooniVfx, makeAooniEggMesh, makeAooniCloneMesh, makeAooniBoltMesh } from './vfx/aooniVfx';
 import { createSteelgateVfx } from './vfx/steelgateVfx';
 import { createDongguaVfx } from './vfx/dongguaVfx';
 import { createXiyuxuVfx } from './vfx/xiyuxuVfx';
@@ -1874,13 +1874,16 @@ export class VFXManager {
     // Live Projectiles (skip projectiles rendered by bespoke standalone VFX modules!)
     const activeProj = new Set<number>();
     for (const proj of projectiles) {
-      if (proj.visualVariant && proj.visualVariant !== 'aooni_egg') continue;
+      if (proj.visualVariant && !['aooni_egg', 'aooni_clone', 'aooni_bolt'].includes(proj.visualVariant)) continue;
       activeProj.add(proj.id);
       let obj = this.projMeshes.get(proj.id);
       if (!obj) {
         if (proj.visualVariant === 'aooni_egg') {
-          // Aooni Part 1: live egg is a real 3D naidan model, not an orb.
           obj = makeAooniEggMesh(1);
+        } else if (proj.visualVariant === 'aooni_clone') {
+          obj = makeAooniCloneMesh();
+        } else if (proj.visualVariant === 'aooni_bolt') {
+          obj = makeAooniBoltMesh();
         } else if (proj.shape === 'cloud') {
           const mat = this.acquireMat(`projcloud:${proj.color}`, () => new THREE.MeshStandardMaterial({
             color: proj.color,
@@ -1925,6 +1928,15 @@ export class VFXManager {
         obj.scale.set(base * (1 + squash), base * (1 - squash), base);
         obj.rotation.z = Math.atan2(proj.vy, Math.abs(proj.vx)) * 0.35 * Math.sign(proj.vx || 1);
         obj.rotation.y = proj.vx >= 0 ? 0.35 : -0.35;
+      } else if (proj.visualVariant === 'aooni_clone') {
+        const s = proj.radius * 1.35;
+        obj.scale.set(s, s, s);
+        obj.rotation.z = (proj.vx >= 0 ? -1 : 1) * 0.45;
+        obj.rotation.y = proj.vx >= 0 ? 0.3 : -0.3;
+      } else if (proj.visualVariant === 'aooni_bolt') {
+        const s = proj.radius * 2.6;
+        obj.scale.set(s, s, s);
+        obj.rotation.z = Math.atan2(proj.vy, proj.vx);
       } else if (proj.shape === 'bolt') {
         obj.scale.setScalar(proj.radius * 0.34);
         obj.rotation.z = Math.atan2(proj.vy, proj.vx) - Math.PI * 0.5;

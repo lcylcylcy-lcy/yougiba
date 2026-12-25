@@ -226,6 +226,8 @@ function makeFighter(
     heldItem: null,
     powerBuffFrames: 0,
     speedBuffFrames: 0,
+    slowFrames: 0,
+    chargeFrames: 0,
     kos: 0,
     falls: 0,
     damageDealt: 0,
@@ -286,6 +288,8 @@ export function resetPositions(state: GameStateSnapshot): void {
     f.damagePercent = 0;
     f.shieldHp = 100;
     f.hitstunFrames = 0;
+    f.slowFrames = 0;
+    f.chargeFrames = 0;
     f.invulnFrames = 45;
     f.jumpsRemaining = def.stats.maxJumps;
     f.state = 'idle';
@@ -320,6 +324,7 @@ function executeSkill(state: GameStateSnapshot, f: FighterSnapshot, skill: Indep
   f.moveHasHitIds = [];
   f.spawnedProjIndices = [];
   f.appliedLungeIndices = [];
+  f.chargeFrames = 0;
   f.skillCooldowns[skill.id] = skill.cooldownFrames;
 
   if (skill.category === 'triple') {
@@ -430,6 +435,7 @@ function applyHit(
     shieldDamage: number;
     fxColor: string;
     impact: 'light' | 'medium' | 'heavy' | 'super';
+    effect?: { kind: 'slow' | 'trip' | 'push'; frames: number };
   },
   attackDirX: 1 | -1,
   cx: number,
@@ -531,6 +537,18 @@ function applyHit(
     // authored ~20f -> ~19f at 0%, ~30f at 90%, cap 60f.
     victim.hitstunFrames = Math.min(60, Math.round(hitbox.hitstun * 0.85 + victim.damagePercent * 0.08 + kb * 0.18));
     victim.tumbleAngle = Math.atan2(victim.vy, victim.vx);
+    // Kirby-style distinct mechanics (Aooni rework): sticky/gaze slow,
+    // low trip that kneels grounded victims, corridor shove.
+    if (hitbox.effect?.kind === 'slow') {
+      victim.slowFrames = Math.max(victim.slowFrames, hitbox.effect.frames);
+    } else if (hitbox.effect?.kind === 'trip' && victim.grounded) {
+      victim.vx *= 0.22; victim.vy = 0; victim.grounded = true;
+      victim.hitstunFrames = Math.max(victim.hitstunFrames, hitbox.effect.frames);
+      victim.tumbleAngle = 0;
+    } else if (hitbox.effect?.kind === 'push') {
+      victim.vx = attackDirX * Math.max(Math.abs(victim.vx), 13.5);
+      victim.vy = Math.min(victim.vy, 2.5);
+    }
   }
 
   state.hitstopFrames = Math.max(state.hitstopFrames, effectiveHitstopFrames(hitbox.hitstop));
@@ -736,7 +754,7 @@ export function stepSimulation(
     if (!f.active || f.state === 'ko') continue;
     const def = getCharacter(f.characterId);
     const input = inputs[f.slot];
-    const spdBuff = f.speedBuffFrames > 0 ? 1.24 : 1.0;
+    const spdBuff = (f.speedBuffFrames > 0 ? 1.24 : 1.0) * (f.slowFrames > 0 ? 0.55 : 1.0);
 
     f.stateFrame++;
     if (f.invulnFrames > 0) f.invulnFrames--;
@@ -745,6 +763,7 @@ export function stepSimulation(
     if (f.landBounceFrames > 0) f.landBounceFrames--;
     if (f.powerBuffFrames > 0) f.powerBuffFrames--;
     if (f.speedBuffFrames > 0) f.speedBuffFrames--;
+    if (f.slowFrames > 0) f.slowFrames--;
     if (f.lastAttackerTimer > 0) {
       f.lastAttackerTimer--;
       if (f.lastAttackerTimer <= 0) f.lastAttackerSlot = null;
@@ -818,6 +837,13 @@ export function stepSimulation(
       if (!skill) {
         f.state = f.grounded ? 'idle' : 'fall';
         f.activeSkillId = null;
+      } else if (skill.charge && f.stateFrame === skill.charge.holdFrame
+        && (input.skill1 || input.skill2 || input.skill3)
+        && f.chargeFrames < skill.charge.maxFrames) {
+        // Charge (Aooni thunder thrust): hold to thicken the bolt.
+        f.chargeFrames++;
+        f.stateFrame--; // hold anticipation pose; deterministic, rollback-safe
+        f.vx *= 0.8;
       } else {
         // Multi-beat lunges & teleports
         for (let li = 0; li < skill.lunges.length; li++) {
@@ -874,7 +900,16 @@ export function stepSimulation(
               restitution: pd.restitution,
               wallBounce: pd.wallBounce,
               visualVariant: pd.visualVariant,
+              effect: pd.effect,
+              pierce: pd.pierce,
             });
+            if (skill.charge && f.chargeFrames > 0) {
+              const spawned = state.projectiles[state.projectiles.length - 1];
+              const bonus = 1 + (f.chargeFrames / skill.charge.maxFrames) * 0.9;
+              spawned.damage *= bonus;
+              spawned.radius *= 1 + (bonus - 1) * 0.75;
+              spawned.knockbackBase *= 1 + (bonus - 1) * 0.6;
+            }
             state.events.push({
               type: 'projectile_spawn',
               x: f.x + pd.offsetX * f.facing,
@@ -1195,10 +1230,32 @@ export function stepSimulation(
       exploded = true;
     }
 
-    if (!exploded) {
+    // Projectile guard (Aooni barrier reflect / orbit-egg block)
+    if (!exploded && !p.isBomb) {
+      for (const guard of state.fighters) {
+        if (!guard.active || guard.slot === p.ownerSlot || guard.state !== 'attack' || !guard.activeSkillId) continue;
+        if (areTeammates(state, state.fighters[p.ownerSlot], guard)) continue;
+        const gSkill = getCharacter(guard.characterId).skills[guard.activeSkillId];
+        const pg = gSkill?.projectileGuard;
+        if (!pg || guard.stateFrame < pg.frames[0] || guard.stateFrame > pg.frames[1]) continue;
+        if (Math.hypot(p.x - guard.x, p.y - (guard.y + 1.1)) > pg.radius + p.radius) continue;
+        if (pg.mode === 'reflect') {
+          p.ownerSlot = guard.slot; p.team = guard.team;
+          p.vx = -p.vx * 1.18; p.vy = Math.abs(p.vy) * 0.6 + 2;
+          p.lastHitSlot = undefined;
+          p.lifeFrames = Math.max(p.lifeFrames, 55);
+        } else {
+          hitTarget = true; // orbit eggs eat the projectile
+        }
+        state.events.push({ type: 'projectile_bounce', projId: p.id, x: p.x, y: p.y, color: '#2dd4bf', bounceIndex: 1, visualVariant: p.visualVariant });
+        break;
+      }
+    }
+
+    if (!exploded && !hitTarget) {
       for (const vic of state.fighters) {
         if (!vic.active || vic.slot === p.ownerSlot || vic.state === 'ko') continue;
-        if (p.visualVariant === 'aooni_egg' && vic.slot === p.lastHitSlot) continue;
+        if ((p.visualVariant === 'aooni_egg' || p.pierce) && vic.slot === p.lastHitSlot) continue;
         if (areTeammates(state, state.fighters[p.ownerSlot], vic)) continue;
         const vDef = getCharacter(vic.characterId);
         const vicMidY = vic.y + vDef.stats.hurtboxHeight * 0.5;
@@ -1222,6 +1279,7 @@ export function stepSimulation(
                 shieldDamage: p.damage * 1.1,
                 fxColor: p.color,
                 impact: 'medium',
+                effect: p.effect,
               },
               p.vx >= 0 ? 1 : -1,
               p.x,
@@ -1241,7 +1299,9 @@ export function stepSimulation(
                 type: 'projectile_bounce', projId: p.id, x: p.x, y: p.y,
                 color: p.color, bounceIndex: p.bounceCount, visualVariant: p.visualVariant,
               });
-            } else {
+            } else if (p.pierce && vic.slot !== p.lastHitSlot) {
+              p.lastHitSlot = vic.slot; // piercing bolt flies through
+            } else if (!p.pierce) {
               hitTarget = true;
             }
             if (p.visualVariant && hitTarget) {
