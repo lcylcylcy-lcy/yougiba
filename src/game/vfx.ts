@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SkillVfxStyle } from '../core/skillTypes';
-import { ItemSnapshot, ItemType, ProjectileSnapshot, SimEvent } from '../core/types';
+import { FighterSnapshot, ItemSnapshot, ItemType, ProjectileSnapshot, SimEvent } from '../core/types';
 import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
@@ -46,7 +46,8 @@ type FxKind =
   | 'pit_orbit'
   | 'star'
   | 'crystal'
-  | 'leaf_petal';
+  | 'leaf_petal'
+  | 'streak';
 
 interface Particle {
   obj: THREE.Object3D;
@@ -411,7 +412,7 @@ const _hsl = { h: 0, s: 0, l: 0 };
 function boostColor(c: THREE.Color, lift: number): void {
   c.getHSL(_hsl);
   if (_hsl.s > 0.04) {
-    c.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.5 + 0.18), Math.min(0.72, Math.max(0.34, _hsl.l)));
+    c.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.75 + 0.28), Math.min(0.68, Math.max(0.38, _hsl.l)));
   }
   c.multiplyScalar(lift);
 }
@@ -427,19 +428,19 @@ export function boostVfxObject(root: THREE.Object3D): void {
       mat.userData.vfxBoosted = true;
       const m = mat as THREE.MeshStandardMaterial & { uniforms?: Record<string, { value: unknown }> };
       const additive = mat.blending === THREE.AdditiveBlending;
-      if (m.color) boostColor(m.color, additive ? 1.45 : 1.18);
+      if (m.color) boostColor(m.color, additive ? 1.9 : 1.34);
       if (m.emissive) {
-        boostColor(m.emissive, 1.3);
-        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(2.6, m.emissiveIntensity * 1.6 + 0.25);
+        boostColor(m.emissive, 1.65);
+        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(3.4, m.emissiveIntensity * 2.1 + 0.45);
       }
       if (mat.transparent && typeof m.opacity === 'number' && m.opacity > 0) {
-        m.opacity = Math.min(1, m.opacity * 1.35 + 0.08);
+        m.opacity = Math.min(1, m.opacity * 1.55 + 0.14);
         if (typeof mat.userData.baseOpacity === 'number') mat.userData.baseOpacity = m.opacity;
       }
       if (m.uniforms) {
         for (const key of ['uColor', 'uColorA', 'uColorB']) {
           const u = m.uniforms[key];
-          if (u && u.value instanceof THREE.Color) boostColor(u.value, 1.5);
+          if (u && u.value instanceof THREE.Color) boostColor(u.value, 1.95);
         }
         const uo = m.uniforms.uOpacity;
         if (uo && typeof uo.value === 'number') uo.value = Math.min(1, (uo.value as number) * 1.3 + 0.1);
@@ -458,6 +459,10 @@ export class VFXManager {
   private bespokeEffects: BespokeVfxEffect[] = [];
   private bespokeProjMgr = new PikachuBespokeProjectileManager();
   private boostTick = 0;
+  /** Per-slot continuous-trail timers (run dust / launch smoke / damage smoke). */
+  private trailTimers = [0, 0, 0, 0];
+  private smokeTimers = [0, 0, 0, 0];
+  private projTrailTimers = new Map<number, number>();
 
   constructor() {
     this.group.add(this.staticHopVfx.group);
@@ -529,6 +534,7 @@ export class VFXManager {
   private bladeGeo = new THREE.OctahedronGeometry(1, 0);
   private waveGeo = new THREE.BoxGeometry(1.2, 2.0, 0.58);
   private itemRingGeo = new THREE.TorusGeometry(0.68, 0.055, 8, 22);
+  private streakGeo = new THREE.BoxGeometry(1.7, 0.1, 0.1);
 
   private projMeshes = new Map<number, THREE.Object3D>();
   private itemMeshes = new Map<number, THREE.Group>();
@@ -707,7 +713,9 @@ export class VFXManager {
                         ? this.vineGeo
                         : kind === 'star'
                           ? this.starGeo
-                          : this.beamGeo;
+                          : kind === 'streak'
+                            ? this.streakGeo
+                            : this.beamGeo;
 
       const mat = this.acquireMat(`basic:${kind}:${color}`, () => new THREE.MeshBasicMaterial({
         color,
@@ -1023,29 +1031,46 @@ export class VFXManager {
     for (const ev of events) {
       if (ev.type === 'skill_cast') {
         this.spawnSkillCastVfx(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
+        // Universal cast pop so every skill reads saturated on cast frame.
+        this.spawnShockwave(ev.x, ev.y, 0.42, ev.color, 1.35, 0.26);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + Math.random() * 0.4;
+          this.spawnBasic('streak', ev.x, ev.y, 0.4, Math.cos(a) * 11, Math.sin(a) * 11, 0, 0.18, i % 2 ? '#ffffff' : ev.color, 1.0, a, 0);
+        }
       } else if (ev.type === 'hit') {
-        const count = ev.blocked ? 5 : ev.impact === 'super' ? 20 : ev.impact === 'heavy' ? 12 : 7;
-        const speedBase = ev.impact === 'super' ? 18 : ev.impact === 'heavy' ? 13 : 9;
+        // Smash hit burst (batch 31): big saturated sparks biased along the
+        // launch direction, white-hot core, star pops on heavy, cross flash.
+        const count = ev.blocked ? 9 : ev.impact === 'super' ? 30 : ev.impact === 'heavy' ? 22 : ev.impact === 'medium' ? 16 : 12;
+        const speedBase = ev.impact === 'super' ? 23 : ev.impact === 'heavy' ? 17 : ev.impact === 'medium' ? 13 : 10.5;
+        const launchAng = Math.atan2(ev.dirY, ev.dirX);
         for (let i = 0; i < count; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = speedBase * (0.45 + Math.random() * 0.85);
+          const cone = i % 2 === 0;
+          const ang = cone ? launchAng + (Math.random() - 0.5) * 1.5 : Math.random() * Math.PI * 2;
+          const spd = speedBase * (0.5 + Math.random() * 0.95);
+          const whiteCore = i % 3 === 0;
           this.spawnBasic(
-            ev.impact === 'super' && i % 3 === 0 ? 'star' : 'spark',
-            ev.x,
-            ev.y,
-            0.35,
-            Math.cos(ang) * spd + ev.dirX * 3,
-            Math.sin(ang) * spd + ev.dirY * 3,
+            (ev.impact === 'super' || ev.impact === 'heavy') && i % 4 === 0 ? 'star' : 'spark',
+            ev.x, ev.y, 0.35,
+            Math.cos(ang) * spd + ev.dirX * 4,
+            Math.sin(ang) * spd + ev.dirY * 4,
             (Math.random() - 0.5) * 5,
-            0.22 + Math.random() * 0.16,
-            ev.blocked ? '#7dd3fc' : ev.color,
-            ev.impact === 'super' ? 1.25 : 0.82,
-            0,
-            10,
-            { gravity: 14 }
+            0.26 + Math.random() * 0.2,
+            ev.blocked ? '#38bdf8' : whiteCore ? '#ffffff' : ev.color,
+            ev.impact === 'super' ? 1.7 : ev.impact === 'heavy' ? 1.35 : 1.05,
+            ang, 12, { gravity: 12 }
           );
         }
-        this.spawnShockwave(ev.x, ev.y, 0.44, ev.blocked ? '#38bdf8' : ev.color, ev.impact === 'super' ? 1.95 : ev.impact === 'heavy' ? 1.25 : 0.8, ev.impact === 'super' ? 0.38 : 0.24);
+        // Directional streaks + cross flash at the contact point.
+        for (let i = 0; i < (ev.blocked ? 2 : 5); i++) {
+          const a = launchAng + (Math.random() - 0.5) * 0.9;
+          this.spawnBasic('streak', ev.x, ev.y, 0.42, Math.cos(a) * speedBase * 0.9, Math.sin(a) * speedBase * 0.9, 0, 0.16, ev.blocked ? '#bae6fd' : '#ffffff', ev.impact === 'super' ? 1.6 : 1.1, a, 0);
+        }
+        if (!ev.blocked && ev.impact !== 'light') {
+          this.spawnBasic('cross', ev.x, ev.y, 0.4, 0, 0, 0, 0.18, ev.color, ev.impact === 'super' ? 0.85 : 0.55, launchAng, 6);
+          this.spawnBasic('cross', ev.x, ev.y, 0.4, 0, 0, 0, 0.18, '#ffffff', ev.impact === 'super' ? 0.6 : 0.4, launchAng + Math.PI / 2, -6);
+        }
+        this.spawnShockwave(ev.x, ev.y, 0.44, ev.blocked ? '#38bdf8' : ev.color, ev.impact === 'super' ? 2.7 : ev.impact === 'heavy' ? 1.8 : ev.impact === 'medium' ? 1.35 : 1.05, ev.impact === 'super' ? 0.42 : 0.28);
+        if (!ev.blocked) this.spawnShockwave(ev.x, ev.y, 0.46, '#ffffff', ev.impact === 'super' ? 1.7 : 1.0, 0.2);
       } else if (ev.type === 'explosion') {
         this.spawnEnergyShell(ev.x, ev.y, 0.2, '#f97316', '#fde047', 1.9, 0.5);
         this.spawnShockwave(ev.x, ev.y, 0.45, '#facc15', 2.4, 0.44);
@@ -1063,22 +1088,52 @@ export class VFXManager {
         }
       } else if (ev.type === 'jump') {
         if (ev.doubleJump) {
-          this.spawnShockwave(ev.x, ev.y + 0.08, 0, '#fde68a', 0.95, 0.26, true);
-        } else {
-          for (let i = -1; i <= 1; i += 2) {
-            this.spawnBasic('dust', ev.x + i * 0.3, ev.y + 0.08, 0, i * 2.2, 0.7, 0, 0.24, '#f1f5f9', 0.56);
+          this.spawnShockwave(ev.x, ev.y + 0.08, 0, '#fde047', 1.35, 0.3, true);
+          this.spawnShockwave(ev.x, ev.y + 0.1, 0.1, '#ffffff', 0.9, 0.24, true);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            this.spawnBasic('star', ev.x, ev.y + 0.15, 0.15, Math.cos(a) * 5.5, Math.sin(a) * 2.2 - 1, 0, 0.3, '#fde047', 0.7, 0, 10);
           }
+        } else {
+          for (let i = 0; i < 7; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            this.spawnBasic('dust', ev.x + side * (0.15 + Math.random() * 0.35), ev.y + 0.1, 0, side * (2.5 + Math.random() * 3.5), 0.9 + Math.random(), 0, 0.32, '#ffffff', 0.85, 0, 0, { growTo: 1.5 });
+          }
+          this.spawnShockwave(ev.x, ev.y + 0.06, 0, '#e0f2fe', 0.85, 0.22, true);
         }
       } else if (ev.type === 'land') {
-        for (let i = -1; i <= 1; i += 2) {
-          this.spawnBasic('dust', ev.x + i * 0.38, ev.y + 0.06, 0, i * 3.8, 0.8, 0, 0.24, '#e2e8f0', 0.62);
+        const hard = ev.speed > 13;
+        const n = hard ? 11 : 7;
+        for (let i = 0; i < n; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          this.spawnBasic('dust', ev.x + side * (0.25 + Math.random() * 0.5), ev.y + 0.1, 0, side * (3.5 + Math.random() * (hard ? 6 : 3.5)), 1 + Math.random() * 1.4, 0, 0.36, '#ffffff', hard ? 1.15 : 0.9, 0, 0, { growTo: hard ? 2.1 : 1.6 });
         }
+        if (hard) this.spawnShockwave(ev.x, ev.y + 0.07, 0, '#fde68a', 1.5, 0.3, true);
       } else if (ev.type === 'dash') {
-        for (let i = 0; i < 4; i++) {
-          this.spawnBasic('dust', ev.x, ev.y + (Math.random() - 0.5) * 0.45, 0, -ev.dir * (3 + Math.random() * 4), 0.5, 0, 0.22, '#f8fafc', 0.52);
+        // Dodge/dash: white speed lines + dust kick (Smash air-dodge read).
+        for (let i = 0; i < 7; i++) {
+          this.spawnBasic('streak', ev.x - ev.dir * Math.random() * 0.8, ev.y + (Math.random() - 0.5) * 1.3, 0.2, -ev.dir * (9 + Math.random() * 8), (Math.random() - 0.5) * 2, 0, 0.2, i % 2 ? '#ffffff' : '#bae6fd', 1.15, ev.dir > 0 ? 0 : Math.PI, 0);
+        }
+        for (let i = 0; i < 5; i++) {
+          this.spawnBasic('dust', ev.x, ev.y - 0.45 + Math.random() * 0.4, 0, -ev.dir * (3 + Math.random() * 4), 0.7, 0, 0.28, '#f8fafc', 0.8, 0, 0, { growTo: 1.4 });
+        }
+      } else if (ev.type === 'skid') {
+        for (let i = 0; i < 8; i++) {
+          this.spawnBasic('dust', ev.x - ev.dir * Math.random() * 0.6, ev.y + Math.random() * 0.25, 0, -ev.dir * (2 + Math.random() * 4.5), 1 + Math.random() * 1.6, 0, 0.34, '#ffffff', 0.95, 0, 0, { growTo: 1.7 });
+        }
+      } else if (ev.type === 'shield_up') {
+        this.spawnShockwave(ev.x, ev.y, 0.45, '#38bdf8', 1.25, 0.26);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          this.spawnBasic('spark', ev.x + Math.cos(a) * 1.15, ev.y + Math.sin(a) * 1.15, 0.4, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0, 0.24, '#7dd3fc', 0.8, a, 8);
         }
       } else if (ev.type === 'guard_break') {
-        this.spawnShockwave(ev.x, ev.y, 0.5, '#38bdf8', 2.2, 0.42);
+        this.spawnShockwave(ev.x, ev.y, 0.5, '#38bdf8', 3.0, 0.46);
+        this.spawnShockwave(ev.x, ev.y, 0.52, '#ffffff', 2.0, 0.34);
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnBasic('shard', ev.x, ev.y, 0.35, Math.cos(a) * 12, Math.sin(a) * 12, 0, 0.42, '#7dd3fc', 1.1, 0, 14, { gravity: 16 });
+        }
       } else if (ev.type === 'ko') {
         this.spawnBeam(ev.x, ev.y, 0, ev.color, '#ffffff', 1.45, 1.25, 0.72);
         this.spawnShockwave(ev.x, ev.y, 0.3, '#ffffff', 2.8, 0.54);
@@ -1134,13 +1189,77 @@ export class VFXManager {
     }
   }
 
+
+  /**
+   * Continuous Smash-style trails (batch 31), render-layer only, throttled
+   * per slot so 4P stays cheap: run dust, launch smoke ribbon, high-%
+   * damage smoke, fast-fall / dodge speed lines.
+   */
+  private updateFighterTrails(dt: number, fighters: FighterSnapshot[]): void {
+    for (const f of fighters) {
+      if (!f.active || f.state === 'ko') continue;
+      const slot = f.slot;
+      this.trailTimers[slot] -= dt;
+      this.smokeTimers[slot] -= dt;
+      const speed = Math.hypot(f.vx, f.vy);
+
+      if (f.state === 'hitstun' && !f.grounded && speed > 13 && this.trailTimers[slot] <= 0) {
+        // Launch smoke ribbon trailing behind the flying fighter.
+        this.trailTimers[slot] = speed > 24 ? 0.028 : 0.045;
+        const back = 0.55;
+        const bx = f.x - (f.vx / speed) * back;
+        const by = f.y + 0.95 - (f.vy / speed) * back;
+        this.spawnBasic('dust', bx, by, -0.08, -f.vx * 0.12, -f.vy * 0.12 + 0.6, 0, 0.42, f.damagePercent >= 100 ? '#d6d3d1' : '#ffffff', 1.05, 0, 0, { growTo: 2.0 });
+        if (speed > 22) {
+          const a = Math.atan2(f.vy, f.vx);
+          this.spawnBasic('streak', bx, by, 0.18, -f.vx * 0.55, -f.vy * 0.55, 0, 0.16, '#ffffff', 1.25, a, 0);
+        }
+      } else if (f.grounded && f.state === 'run' && Math.abs(f.vx) > 8 && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = 0.075;
+        this.spawnBasic('dust', f.x - Math.sign(f.vx) * 0.45, f.y + 0.12, -0.05, -f.vx * 0.22, 0.9, 0, 0.34, '#ffffff', 0.8, 0, 0, { growTo: 1.45 });
+      } else if (f.state === 'dodge' && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = 0.04;
+        this.spawnBasic('streak', f.x, f.y + 0.7 + Math.random() * 0.7, 0.15, -f.vx * 0.5, 0, 0, 0.16, '#bae6fd', 1.2, f.vx >= 0 ? 0 : Math.PI, 0);
+      } else if (!f.grounded && f.vy < -17 && f.state !== 'hitstun' && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = 0.05;
+        this.spawnBasic('streak', f.x + (Math.random() - 0.5) * 0.9, f.y + 1.6, 0.12, 0, 7, 0, 0.16, '#e0f2fe', 0.95, Math.PI / 2, 0);
+      }
+
+      // High-% damage smoke (Smash: fighters smoke as % climbs).
+      if (f.damagePercent >= 80 && this.smokeTimers[slot] <= 0) {
+        this.smokeTimers[slot] = f.damagePercent >= 130 ? 0.09 : 0.16;
+        this.spawnBasic('dust', f.x + (Math.random() - 0.5) * 0.5, f.y + 1.35, -0.1, (Math.random() - 0.5) * 1.2, 2.6, 0, 0.55, f.damagePercent >= 130 ? '#78716c' : '#d6d3d1', 0.85, 0, 0, { growTo: 1.8 });
+      }
+    }
+  }
+
+  private updateProjectileTrails(dt: number, projectiles: ProjectileSnapshot[]): void {
+    const seen = new Set<number>();
+    for (const p of projectiles) {
+      seen.add(p.id);
+      const t = (this.projTrailTimers.get(p.id) ?? 0) - dt;
+      if (t <= 0) {
+        this.projTrailTimers.set(p.id, 0.055);
+        this.spawnBasic('spark', p.x, p.y, -0.06, -p.vx * 0.14, -p.vy * 0.14, 0, 0.26, p.color, Math.max(0.55, p.radius * 0.85), Math.atan2(p.vy, p.vx), 8);
+      } else {
+        this.projTrailTimers.set(p.id, t);
+      }
+    }
+    if (this.projTrailTimers.size > projectiles.length + 8) {
+      for (const id of this.projTrailTimers.keys()) if (!seen.has(id)) this.projTrailTimers.delete(id);
+    }
+  }
+
   update(
     dt: number,
     projectiles: ProjectileSnapshot[],
     items: ItemSnapshot[],
     timeSec: number,
-    getGroundY: (x: number, y: number) => number = () => 0
+    getGroundY: (x: number, y: number) => number = () => 0,
+    fighters: FighterSnapshot[] = []
   ): void {
+    this.updateFighterTrails(dt, fighters);
+    this.updateProjectileTrails(dt, projectiles);
     let write = 0;
     for (let read = 0; read < this.particles.length; read++) {
       const p = this.particles[read];
@@ -1188,7 +1307,7 @@ export class VFXManager {
         } else if (p.kind === 'helix') {
           p.obj.scale.setScalar(sc * (1 + progress * 0.8));
         }
-        const opacity = p.kind === 'dust' ? ratio * 0.62 : p.kind === 'cloud' ? Math.min(1, ratio * 1.05) : Math.min(1, ratio * 1.08);
+        const opacity = p.kind === 'dust' ? ratio * 0.85 : p.kind === 'cloud' ? Math.min(1, ratio * 1.05) : Math.min(1, ratio * 1.08);
         if (p.fadeMats) for (const e of p.fadeMats) if (e.fade) (e.mat as THREE.MeshBasicMaterial).opacity = opacity;
       }
       this.particles[write++] = p;
