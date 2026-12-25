@@ -47,7 +47,13 @@ type FxKind =
   | 'star'
   | 'crystal'
   | 'leaf_petal'
-  | 'streak';
+  | 'streak'
+  | 'slash'
+  | 'burst'
+  | 'smoke'
+  | 'ember'
+  | 'ribbon'
+  | 'core';
 
 interface Particle {
   obj: THREE.Object3D;
@@ -68,6 +74,10 @@ interface Particle {
   orbitRadius?: number;
   orbitAngle?: number;
   orbitSpeed?: number;
+  /** Seconds before the particle appears (layered burst rhythm). */
+  delay?: number;
+  scaleX?: number;
+  scaleY?: number;
   /** Cached materials (avoid per-frame traverse); fade subset flagged. */
   fadeMats?: { mat: THREE.Material; fade: boolean }[];
 }
@@ -128,7 +138,7 @@ function createEnergyShellMaterial(
         float env = smoothstep(0.0, 0.14, uProgress) * (1.0 - smoothstep(0.55, 1.0, uProgress));
         float bands = 0.72 + 0.28 * sin(vLocalPos.y * 16.0 - uTime * 12.0);
         float alpha = (fresnel * 0.92 + n * 0.28) * env * bands * uOpacity;
-        gl_FragColor = vec4(col * (1.15 + fresnel * 0.9), alpha);
+        gl_FragColor = vec4(col * (0.95 + fresnel * 0.45), alpha);
       }
     `,
     transparent: true,
@@ -168,7 +178,7 @@ function createVortexConeMaterial(hexA: string, hexB: string): THREE.ShaderMater
         float env = smoothstep(0.0, 0.12, uProgress) * (1.0 - smoothstep(0.55, 1.0, uProgress));
         vec3 col = mix(uColorA, uColorB, vUv.y * 0.65 + streak2 * 0.35);
         float alpha = clamp((streak1 * 0.68 + streak2 * 0.58) * vMask * env, 0.0, 1.0);
-        gl_FragColor = vec4(col * 1.45, alpha);
+        gl_FragColor = vec4(col * 1.12, alpha);
       }
     `,
     transparent: true,
@@ -204,7 +214,7 @@ function createShockwaveRingMaterial(hex: string): THREE.ShaderMaterial {
         float core = exp(-pow((r - ringRadius) / max(0.01, width * 0.35), 2.0));
         float fade = 1.0 - smoothstep(0.45, 1.0, uProgress);
         vec3 col = mix(uColor, vec3(1.0), core * 0.72);
-        gl_FragColor = vec4(col * 1.45, ring * fade * 0.95);
+        gl_FragColor = vec4(col * 1.15, ring * fade * 0.9);
       }
     `,
     transparent: true,
@@ -251,7 +261,7 @@ function createBeamColumnMaterial(hexA: string, hexB: string): THREE.ShaderMater
         vec3 col = mix(uColorA, uColorB, core * 0.85);
         col = mix(col, vec3(1.0), pow(facing, 4.0) * 0.65);
         float alpha = (0.35 + core * 0.75) * pulse * flicker * env;
-        gl_FragColor = vec4(col * 1.6, alpha);
+        gl_FragColor = vec4(col * 1.2, alpha);
       }
     `,
     transparent: true,
@@ -291,7 +301,7 @@ function createWebDiscMaterial(hex: string): THREE.ShaderMaterial {
         float reveal = smoothstep(r - 0.12, r + 0.08, uProgress * 2.4 + 0.2);
         float endFade = 1.0 - smoothstep(0.58, 1.0, uProgress);
         float web = max(spokeLine, ringLine) * outerFade * reveal * endFade;
-        gl_FragColor = vec4(uColor * 1.35, clamp(web * 0.96, 0.0, 1.0));
+        gl_FragColor = vec4(uColor * 1.05, clamp(web * 0.92, 0.0, 1.0));
       }
     `,
     transparent: true,
@@ -322,7 +332,7 @@ function createRainbowArcMaterial(): THREE.ShaderMaterial {
         float env = smoothstep(0.0, 0.16, uProgress) * (1.0 - smoothstep(0.62, 1.0, uProgress));
         float edge = sin(vUv.y * 3.14159);
         vec3 col = spectrum(vUv.y * 0.82 + 0.05);
-        gl_FragColor = vec4(col * 1.3, env * edge * 0.88);
+        gl_FragColor = vec4(col * 1.05, env * edge * 0.82);
       }
     `,
     transparent: true,
@@ -382,6 +392,103 @@ function makeStarGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** Crescent slash arc: tapered moon shape, the fighting-game slash read.
+ *  Pointed ends + curved belly; rotate to the swing/launch direction. */
+function makeSlashGeometry(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-1.15, 0);
+  s.quadraticCurveTo(0, 0.95, 1.15, 0.28);
+  s.quadraticCurveTo(0.15, 0.32, -0.55, -0.34);
+  s.quadraticCurveTo(-0.95, -0.18, -1.15, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false });
+  g.center();
+  return g;
+}
+
+/** 8-point starburst with alternating long/short rays: the hit core flash. */
+function makeBurstGeometry(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  const spikes = 8;
+  for (let i = 0; i < spikes * 2; i++) {
+    const long = i % 2 === 0;
+    const r = long ? (i % 4 === 0 ? 1.0 : 0.72) : 0.2;
+    const a = (i / (spikes * 2)) * Math.PI * 2;
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r;
+    if (i === 0) s.moveTo(px, py);
+    else s.lineTo(px, py);
+  }
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false });
+  g.center();
+  return g;
+}
+
+/** Teardrop flame/petal: pointed tip, round base. Embers and petals. */
+function makeTeardropGeometry(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.62);
+  s.quadraticCurveTo(0.34, 0.05, 0.22, -0.32);
+  s.quadraticCurveTo(0.1, -0.55, 0, -0.55);
+  s.quadraticCurveTo(-0.1, -0.55, -0.22, -0.32);
+  s.quadraticCurveTo(-0.34, 0.05, 0, 0.62);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false });
+  g.center();
+  return g;
+}
+
+/** Tapered ribbon strip: light trail with a pointed tail. */
+function makeRibbonGeometry(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(0.95, 0.13);
+  s.lineTo(-0.95, 0.015);
+  s.lineTo(-0.95, -0.015);
+  s.lineTo(0.95, -0.13);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false });
+  g.center();
+  return g;
+}
+
+/** Soft smoke puff: radial-gradient billboard with noise-broken edge.
+ *  Grey layering + alpha falloff reads as smoke, not a white blob. */
+function createSmokeMaterial(hex: string): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uProgress: { value: 0 },
+      uColor: { value: new THREE.Color(hex) },
+      uSeed: { value: Math.random() * 10 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uProgress;
+      uniform vec3 uColor;
+      uniform float uSeed;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float wobble = 0.16 * sin(ang * 3.0 + uSeed) + 0.1 * sin(ang * 5.0 - uSeed * 2.0);
+        float body = smoothstep(1.0, 0.15, r + wobble * r);
+        float core = smoothstep(0.55, 0.0, r) * 0.35;
+        float env = smoothstep(0.0, 0.18, uProgress) * (1.0 - smoothstep(0.45, 1.0, uProgress));
+        vec3 col = uColor * (0.82 + core);
+        gl_FragColor = vec4(col, body * env * 0.5);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
 function makeCloudClusterGroup(mat: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const geo = new THREE.IcosahedronGeometry(0.45, 2);
@@ -402,17 +509,17 @@ function makeCloudClusterGroup(mat: THREE.Material): THREE.Group {
 }
 
 
-/** Batch 29 (li feedback): every skill effect reads thicker / more
- *  saturated. Central boost applied once per material at spawn: push
- *  saturation toward full, lift additive colors above 1 so ACES tone
- *  mapping keeps them vivid, raise base opacity, strengthen emissive.
- *  Near-white/grey colors stay near-white (saturation boost is
- *  proportional), so web/cloud whites don't turn neon. */
+/** Batch 32 (li phone retest: effects look cheap): the batch-29/31 boost
+ *  pushed saturation x1.75 and additive brightness x1.9 on EVERY material,
+ *  so all 60 bespoke effects turned into the same neon glitter. Gorgeous
+ *  is shape + layering + a main/secondary/white-core palette, not raw
+ *  brightness. This is now a gentle grade only: slight saturation, small
+ *  lift, opacity mostly authored. Near-white/grey stays near-white. */
 const _hsl = { h: 0, s: 0, l: 0 };
 function boostColor(c: THREE.Color, lift: number): void {
   c.getHSL(_hsl);
   if (_hsl.s > 0.04) {
-    c.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.75 + 0.28), Math.min(0.68, Math.max(0.38, _hsl.l)));
+    c.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.18 + 0.06), Math.min(0.62, Math.max(0.32, _hsl.l)));
   }
   c.multiplyScalar(lift);
 }
@@ -428,22 +535,20 @@ export function boostVfxObject(root: THREE.Object3D): void {
       mat.userData.vfxBoosted = true;
       const m = mat as THREE.MeshStandardMaterial & { uniforms?: Record<string, { value: unknown }> };
       const additive = mat.blending === THREE.AdditiveBlending;
-      if (m.color) boostColor(m.color, additive ? 1.9 : 1.34);
+      if (m.color) boostColor(m.color, additive ? 1.22 : 1.04);
       if (m.emissive) {
-        boostColor(m.emissive, 1.65);
-        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(3.4, m.emissiveIntensity * 2.1 + 0.45);
+        boostColor(m.emissive, 1.12);
+        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(1.7, m.emissiveIntensity * 1.15 + 0.08);
       }
       if (mat.transparent && typeof m.opacity === 'number' && m.opacity > 0) {
-        m.opacity = Math.min(1, m.opacity * 1.55 + 0.14);
+        m.opacity = Math.min(0.96, m.opacity * 1.08 + 0.03);
         if (typeof mat.userData.baseOpacity === 'number') mat.userData.baseOpacity = m.opacity;
       }
       if (m.uniforms) {
         for (const key of ['uColor', 'uColorA', 'uColorB']) {
           const u = m.uniforms[key];
-          if (u && u.value instanceof THREE.Color) boostColor(u.value, 1.95);
+          if (u && u.value instanceof THREE.Color) boostColor(u.value, 1.18);
         }
-        const uo = m.uniforms.uOpacity;
-        if (uo && typeof uo.value === 'number') uo.value = Math.min(1, (uo.value as number) * 1.3 + 0.1);
       }
     }
   });
@@ -535,6 +640,11 @@ export class VFXManager {
   private waveGeo = new THREE.BoxGeometry(1.2, 2.0, 0.58);
   private itemRingGeo = new THREE.TorusGeometry(0.68, 0.055, 8, 22);
   private streakGeo = new THREE.BoxGeometry(1.7, 0.1, 0.1);
+  private slashGeo = makeSlashGeometry();
+  private burstGeo = makeBurstGeometry();
+  private teardropGeo = makeTeardropGeometry();
+  private ribbonGeo = makeRibbonGeometry();
+  private smokePlaneGeo = new THREE.PlaneGeometry(2.2, 2.2);
 
   private projMeshes = new Map<number, THREE.Object3D>();
   private itemMeshes = new Map<number, THREE.Group>();
@@ -639,7 +749,7 @@ export class VFXManager {
     scale = 1,
     rotZ = 0,
     rotSpeedZ = 0,
-    extra?: { gravity?: number; growTo?: number; rotX?: number; rotY?: number; rotSpeedY?: number; rotSpeedX?: number }
+    extra?: { gravity?: number; growTo?: number; rotX?: number; rotY?: number; rotSpeedY?: number; rotSpeedX?: number; delay?: number; scaleX?: number; scaleY?: number }
   ): void {
     const isSoft = kind === 'dust' || kind === 'cloud' || kind === 'shard' || kind === 'leaf_petal' || kind === 'pit_orbit';
     let obj: THREE.Object3D;
@@ -715,12 +825,20 @@ export class VFXManager {
                           ? this.starGeo
                           : kind === 'streak'
                             ? this.streakGeo
-                            : this.beamGeo;
+                            : kind === 'slash'
+                              ? this.slashGeo
+                              : kind === 'burst' || kind === 'core'
+                                ? this.burstGeo
+                                : kind === 'ember'
+                                  ? this.teardropGeo
+                                  : kind === 'ribbon'
+                                    ? this.ribbonGeo
+                                    : this.beamGeo;
 
       const mat = this.acquireMat(`basic:${kind}:${color}`, () => new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: isSoft ? 0.68 : 0.95,
+        opacity: isSoft ? 0.6 : kind === 'slash' || kind === 'ribbon' ? 0.82 : 0.92,
         side: THREE.DoubleSide,
         blending: isSoft ? THREE.NormalBlending : THREE.AdditiveBlending,
         depthWrite: false,
@@ -730,7 +848,8 @@ export class VFXManager {
 
     obj.position.set(x, y, z);
     obj.rotation.set(extra?.rotX ?? 0, extra?.rotY ?? 0, rotZ);
-    obj.scale.setScalar(scale);
+    obj.scale.set(scale * (extra?.scaleX ?? 1), scale * (extra?.scaleY ?? 1), scale);
+    if (extra?.delay) obj.visible = false;
 
     this.pushParticle({
       obj,
@@ -746,6 +865,25 @@ export class VFXManager {
       rotSpeedY: extra?.rotSpeedY,
       rotSpeedZ,
       gravity: extra?.gravity,
+      delay: extra?.delay,
+      scaleX: extra?.scaleX,
+      scaleY: extra?.scaleY,
+    });
+  }
+
+  /** Soft layered smoke puff (shader billboard). Grey-tinted, low alpha. */
+  private spawnSmoke(x: number, y: number, z: number, vx: number, vy: number, life: number, color: string, scale = 1, delay = 0): void {
+    const mat = this.acquireMat(`smoke:${color}`, () => createSmokeMaterial(color));
+    mat.uniforms.uSeed.value = Math.random() * 10;
+    const mesh = new THREE.Mesh(this.smokePlaneGeo, mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = Math.random() * Math.PI * 2;
+    mesh.scale.setScalar(scale);
+    if (delay) mesh.visible = false;
+    this.pushParticle({
+      obj: mesh, vx, vy, vz: 0, life, maxLife: life, kind: 'smoke',
+      baseScale: scale, growTo: scale * 1.9, shaderMat: mat, delay,
+      rotSpeedZ: (Math.random() - 0.5) * 0.9,
     });
   }
 
@@ -1027,152 +1165,252 @@ export class VFXManager {
     }
   }
 
+  /**
+   * Cast layer by skill archetype (batch 32 redo). The 60 bespoke modules
+   * carry each skill's identity; this shared layer used to stamp the same
+   * shockwave + 6 streaks on every cast, which flattened them into one
+   * cheap look. Now the layer is shaped by what the skill IS — slash arc,
+   * pillar, vortex, nova, rain, shell, slam — in the character's main +
+   * secondary palette with a white core, layered core -> shape -> embers
+   * -> smoke on a short delay rhythm. Fewer, bigger, designed shapes.
+   */
+  private spawnCastLayer(style: SkillVfxStyle, x: number, y: number, facing: 1 | -1, color: string): void {
+    const family = style.startsWith('pika') ? 'pika' : style.startsWith('cinna') ? 'cinna' : style.startsWith('spidey') ? 'spidey' : 'avo';
+    const secondary = { pika: '#38bdf8', cinna: '#f9a8d4', spidey: '#60a5fa', avo: '#a3e635' }[family];
+    const cy = y + 0.9;
+    const dir = facing;
+    const has = (...words: string[]) => words.some((w) => style.includes(w));
+
+    if (has('pillar', 'judgment', 'crown', 'aurora')) {
+      // Energy pillar: ground ring, rising column glow, falling embers.
+      this.spawnShockwave(x, y + 0.08, 0, color, 1.7, 0.4, true);
+      this.spawnBasic('burst', x, cy, 0.42, 0, 0, 0, 0.22, '#ffffff', 1.15, 0, 2.2);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        this.spawnBasic('ember', x + Math.cos(a) * 1.15, y + 0.25, 0.3, Math.cos(a) * 1.6, 6.5 + Math.random() * 3, 0, 0.5, i % 2 ? color : secondary, 0.85, 0, 0, { delay: 0.05 + i * 0.02, scaleY: 1.7 });
+      }
+      this.spawnSmoke(x, y + 0.35, -0.12, 0, 1.1, 0.65, '#e7e5e4', 1.5, 0.1);
+    } else if (has('tornado', 'vortex', 'cyclone', 'whirl', 'swirl')) {
+      // Vortex: stacked rotating slash arcs + spiral embers.
+      for (let i = 0; i < 3; i++) {
+        this.spawnBasic('slash', x, y + 0.45 + i * 0.85, 0.35, 0, 0.7, 0, 0.42, i === 1 ? secondary : color, 1.5 - i * 0.22, dir > 0 ? 0.25 : Math.PI - 0.25, dir * (5.5 - i), { delay: i * 0.06, scaleY: 0.62 });
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        this.spawnBasic('ember', x + Math.cos(a) * 1.3, y + 0.3 + Math.random() * 1.6, 0.28, -Math.sin(a) * 4.5 * dir, 2.6, 0, 0.45, i % 3 === 0 ? '#ffffff' : color, 0.7, a, 6, { delay: i * 0.025 });
+      }
+      this.spawnShockwave(x, y + 0.08, 0, secondary, 1.45, 0.38, true);
+    } else if (has('nova', 'burst', 'emp', 'blackout', 'dome', 'cage')) {
+      // Nova: white core, starburst, expanding shell ring, ember rain-out.
+      this.spawnBasic('core', x, cy, 0.46, 0, 0, 0, 0.2, '#ffffff', 1.5, 0, 1.6);
+      this.spawnBasic('burst', x, cy, 0.44, 0, 0, 0, 0.34, color, 2.3, 0.4, -1.4, { delay: 0.03 });
+      this.spawnEnergyShell(x, cy, 0.1, color, secondary, 1.15, 0.5, 0.55);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
+        this.spawnBasic('ember', x, cy, 0.32, Math.cos(a) * (7 + Math.random() * 5), Math.sin(a) * (7 + Math.random() * 5), 0, 0.5, i % 3 === 0 ? '#ffffff' : i % 2 ? color : secondary, 0.9, a - Math.PI / 2, 0, { delay: 0.04, gravity: 9, scaleY: 1.8 });
+      }
+      this.spawnSmoke(x, cy - 0.5, -0.14, 0, 0.8, 0.8, '#d6d3d1', 2.1, 0.16);
+    } else if (has('rain', 'shower', 'volley', 'shrapnel', 'cannon', 'meteor', 'comet')) {
+      // Falling barrage: sky glints, descending teardrops, ground rings.
+      for (let i = 0; i < 9; i++) {
+        const ox = (Math.random() - 0.5) * 5.4 + dir * 1.2;
+        this.spawnBasic('ember', x + ox, y + 4.6 + Math.random() * 1.6, 0.3, dir * 2.2, -11 - Math.random() * 4, 0, 0.42, i % 3 === 0 ? '#ffffff' : i % 2 ? color : secondary, 0.95, Math.PI + dir * 0.18, 0, { delay: i * 0.045, scaleY: 2.0 });
+      }
+      this.spawnShockwave(x + dir * 1.2, y + 0.08, 0, color, 1.9, 0.42, true);
+      this.spawnSmoke(x + dir * 1.2, y + 0.3, -0.12, 0, 0.9, 0.7, '#e7e5e4', 1.7, 0.3);
+    } else if (has('cross')) {
+      // Cross slash: two crescent arcs in an X, white core at the crossing.
+      this.spawnBasic('slash', x + dir * 0.9, cy, 0.42, dir * 3.2, 0, 0, 0.3, color, 2.15, dir > 0 ? 0.72 : Math.PI - 0.72, dir * -2.4, { scaleY: 0.85 });
+      this.spawnBasic('slash', x + dir * 0.9, cy, 0.44, dir * 3.2, 0, 0, 0.3, secondary, 2.15, dir > 0 ? -0.72 : Math.PI + 0.72, dir * 2.4, { delay: 0.045, scaleY: 0.85 });
+      this.spawnBasic('core', x + dir * 1.15, cy, 0.48, 0, 0, 0, 0.18, '#ffffff', 1.05, 0, 3);
+    } else if (has('dash', 'glide', 'swing', 'blink', 'whip', 'blades', 'lasso', 'grapple', 'upper', 'lance', 'rail', 'shot', 'stream', 'toss', 'sense')) {
+      // Directional slash: one big crescent + ribbon trail + tip sparkle.
+      this.spawnBasic('slash', x + dir * 1.05, cy, 0.42, dir * 4.6, 0.4, 0, 0.3, color, 2.0, dir > 0 ? 0.12 : Math.PI - 0.12, dir * -3.2, { scaleY: 0.9 });
+      this.spawnBasic('ribbon', x + dir * 0.35, cy - 0.15, 0.36, dir * 5.5, 0, 0, 0.34, secondary, 1.65, dir > 0 ? 0 : Math.PI, 0, { delay: 0.03, scaleY: 1.5 });
+      this.spawnBasic('burst', x + dir * 1.9, cy + 0.35, 0.46, 0, 0, 0, 0.2, '#ffffff', 0.85, 0, 4, { delay: 0.07 });
+      for (let i = 0; i < 4; i++) {
+        this.spawnBasic('ember', x + dir * (0.4 + i * 0.45), cy + (Math.random() - 0.5) * 1.1, 0.3, dir * 3.4, (Math.random() - 0.5) * 2.4, 0, 0.4, i % 2 ? color : '#ffffff', 0.62, dir > 0 ? -Math.PI / 2 : Math.PI / 2, 0, { delay: 0.05 + i * 0.03, scaleY: 1.6 });
+      }
+    } else if (has('shield', 'counter', 'bubble', 'cocoon', 'net', 'orbit', 'sweet', 'cloud')) {
+      // Guard/orbit: calm shell ring + orbiting motes, no explosion.
+      this.spawnEnergyShell(x, cy, 0.08, color, secondary, 0.95, 0.55, 0.5);
+      this.spawnShockwave(x, cy, 0.4, secondary, 1.15, 0.4);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        this.spawnBasic('star', x + Math.cos(a) * 1.35, cy + Math.sin(a) * 1.35, 0.34, -Math.sin(a) * 3.2, Math.cos(a) * 3.2, 0, 0.5, i % 2 ? '#ffffff' : color, 0.66, 0, 7, { delay: i * 0.03 });
+      }
+    } else {
+      // Slam / stomp / crater / fissure / ring / bounce: ground impact.
+      this.spawnShockwave(x + dir * 0.6, y + 0.08, 0, color, 1.95, 0.42, true);
+      this.spawnShockwave(x + dir * 0.6, y + 0.1, 0.06, '#ffffff', 1.15, 0.3, true);
+      this.spawnBasic('burst', x + dir * 0.6, y + 0.55, 0.42, 0, 0, 0, 0.22, '#ffffff', 1.2, 0, 2.4);
+      for (let i = 0; i < 8; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        this.spawnBasic('ember', x + dir * 0.6 + side * Math.random() * 0.7, y + 0.2, 0.3, side * (2.6 + Math.random() * 4.2), 5.2 + Math.random() * 3.6, 0, 0.5, i % 3 === 0 ? '#ffffff' : i % 2 ? color : secondary, 0.8, side * 0.6, 0, { delay: 0.03 + i * 0.018, gravity: 15, scaleY: 1.7 });
+      }
+      this.spawnSmoke(x + dir * 0.6 - 0.9, y + 0.32, -0.12, -1.7, 0.8, 0.7, '#e7e5e4', 1.45, 0.08);
+      this.spawnSmoke(x + dir * 0.6 + 0.9, y + 0.32, -0.12, 1.7, 0.8, 0.7, '#e7e5e4', 1.45, 0.08);
+    }
+  }
+
+  /**
+   * Hit burst (batch 32 redo): layered core flash -> directional slash ->
+   * shaped embers -> soft smoke, main/secondary/white palette. Heavy hits
+   * add a thin ring; light hits stay a clean pop. No cross boxes, no
+   * double shockwaves, far fewer particles than batch 31.
+   */
+  private spawnHitBurst(x: number, y: number, dirX: number, dirY: number, color: string, impact: 'light' | 'medium' | 'heavy' | 'super', blocked: boolean): void {
+    const ang = Math.atan2(dirY, dirX);
+    const tier = { light: 0, medium: 1, heavy: 2, super: 3 }[impact];
+    if (blocked) {
+      this.spawnShockwave(x, y, 0.44, '#38bdf8', 1.05, 0.26);
+      this.spawnBasic('burst', x, y, 0.46, 0, 0, 0, 0.16, '#e0f2fe', 0.8, 0, 3);
+      for (let i = 0; i < 4; i++) {
+        const a = ang + (Math.random() - 0.5) * 1.7;
+        this.spawnBasic('ember', x, y, 0.36, Math.cos(a) * 6.5, Math.sin(a) * 6.5, 0, 0.32, '#7dd3fc', 0.66, a - Math.PI / 2, 0, { gravity: 10, scaleY: 1.7 });
+      }
+      return;
+    }
+    // 1) White core flash, sized by tier.
+    this.spawnBasic('core', x, y, 0.48, 0, 0, 0, 0.15 + tier * 0.02, '#ffffff', 0.85 + tier * 0.42, ang, 2.6);
+    // 2) Coloured starburst behind the core.
+    this.spawnBasic('burst', x, y, 0.45, 0, 0, 0, 0.24 + tier * 0.04, color, 1.25 + tier * 0.55, ang + 0.39, -1.8, { delay: 0.016 });
+    // 3) Directional slash crescent along the launch vector (medium+).
+    if (tier >= 1) {
+      this.spawnBasic('slash', x + dirX * 0.55, y + dirY * 0.55, 0.43, dirX * 5.2, dirY * 5.2, 0, 0.28, color, 1.35 + tier * 0.4, ang, tier >= 2 ? -2.2 : -3.4, { delay: 0.02, scaleY: 0.8 });
+    }
+    // 4) Shaped embers in a launch cone + a few radial.
+    const embers = [7, 10, 13, 17][tier];
+    const speed = [8.5, 11, 14, 17.5][tier];
+    for (let i = 0; i < embers; i++) {
+      const cone = i % 3 !== 2;
+      const a = cone ? ang + (Math.random() - 0.5) * 1.35 : Math.random() * Math.PI * 2;
+      const spd = speed * (0.45 + Math.random() * 0.85);
+      this.spawnBasic('ember', x, y, 0.36, Math.cos(a) * spd + dirX * 2.4, Math.sin(a) * spd + dirY * 2.4, (Math.random() - 0.5) * 3, 0.34 + Math.random() * 0.22, i % 4 === 0 ? '#ffffff' : color, 0.72 + tier * 0.14, a - Math.PI / 2, 0, { delay: 0.025 + Math.random() * 0.03, gravity: 11, scaleY: 1.9 });
+    }
+    // 5) Ribbon streaks: few, thin, fast.
+    const ribbons = [2, 3, 4, 5][tier];
+    for (let i = 0; i < ribbons; i++) {
+      const a = ang + (Math.random() - 0.5) * 0.75;
+      this.spawnBasic('ribbon', x, y, 0.4, Math.cos(a) * speed * 1.05, Math.sin(a) * speed * 1.05, 0, 0.2, i === 0 ? '#ffffff' : color, 1.15 + tier * 0.3, a, 0, { delay: 0.01, scaleY: 0.85 });
+    }
+    // 6) Smoke + ring punctuation on heavy/super; ground ring if low.
+    if (tier >= 2) {
+      this.spawnShockwave(x, y, 0.42, color, tier === 3 ? 2.35 : 1.7, 0.36);
+      this.spawnSmoke(x - dirX * 0.4, y - dirY * 0.4, -0.1, -dirX * 1.4, 1.15, 0.62, '#e7e5e4', 1.35 + tier * 0.3, 0.09);
+      this.spawnSmoke(x + dirX * 0.7, y + dirY * 0.7, -0.12, dirX * 1.8, 0.8, 0.55, '#d6d3d1', 1.1 + tier * 0.25, 0.13);
+    }
+    if (y < 1.35 && tier >= 1) {
+      this.spawnShockwave(x, 0.09, 0, color, 1.35 + tier * 0.35, 0.34, true);
+    }
+  }
+
   handleEvents(events: SimEvent[]): void {
     for (const ev of events) {
       if (ev.type === 'skill_cast') {
         this.spawnSkillCastVfx(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
-        // Universal cast pop so every skill reads saturated on cast frame.
-        this.spawnShockwave(ev.x, ev.y, 0.42, ev.color, 1.35, 0.26);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2 + Math.random() * 0.4;
-          this.spawnBasic('streak', ev.x, ev.y, 0.4, Math.cos(a) * 11, Math.sin(a) * 11, 0, 0.18, i % 2 ? '#ffffff' : ev.color, 1.0, a, 0);
-        }
+        this.spawnCastLayer(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
       } else if (ev.type === 'hit') {
-        // Smash hit burst (batch 31): big saturated sparks biased along the
-        // launch direction, white-hot core, star pops on heavy, cross flash.
-        const count = ev.blocked ? 9 : ev.impact === 'super' ? 30 : ev.impact === 'heavy' ? 22 : ev.impact === 'medium' ? 16 : 12;
-        const speedBase = ev.impact === 'super' ? 23 : ev.impact === 'heavy' ? 17 : ev.impact === 'medium' ? 13 : 10.5;
-        const launchAng = Math.atan2(ev.dirY, ev.dirX);
-        for (let i = 0; i < count; i++) {
-          const cone = i % 2 === 0;
-          const ang = cone ? launchAng + (Math.random() - 0.5) * 1.5 : Math.random() * Math.PI * 2;
-          const spd = speedBase * (0.5 + Math.random() * 0.95);
-          const whiteCore = i % 3 === 0;
-          this.spawnBasic(
-            (ev.impact === 'super' || ev.impact === 'heavy') && i % 4 === 0 ? 'star' : 'spark',
-            ev.x, ev.y, 0.35,
-            Math.cos(ang) * spd + ev.dirX * 4,
-            Math.sin(ang) * spd + ev.dirY * 4,
-            (Math.random() - 0.5) * 5,
-            0.26 + Math.random() * 0.2,
-            ev.blocked ? '#38bdf8' : whiteCore ? '#ffffff' : ev.color,
-            ev.impact === 'super' ? 1.7 : ev.impact === 'heavy' ? 1.35 : 1.05,
-            ang, 12, { gravity: 12 }
-          );
-        }
-        // Directional streaks + cross flash at the contact point.
-        for (let i = 0; i < (ev.blocked ? 2 : 5); i++) {
-          const a = launchAng + (Math.random() - 0.5) * 0.9;
-          this.spawnBasic('streak', ev.x, ev.y, 0.42, Math.cos(a) * speedBase * 0.9, Math.sin(a) * speedBase * 0.9, 0, 0.16, ev.blocked ? '#bae6fd' : '#ffffff', ev.impact === 'super' ? 1.6 : 1.1, a, 0);
-        }
-        if (!ev.blocked && ev.impact !== 'light') {
-          this.spawnBasic('cross', ev.x, ev.y, 0.4, 0, 0, 0, 0.18, ev.color, ev.impact === 'super' ? 0.85 : 0.55, launchAng, 6);
-          this.spawnBasic('cross', ev.x, ev.y, 0.4, 0, 0, 0, 0.18, '#ffffff', ev.impact === 'super' ? 0.6 : 0.4, launchAng + Math.PI / 2, -6);
-        }
-        this.spawnShockwave(ev.x, ev.y, 0.44, ev.blocked ? '#38bdf8' : ev.color, ev.impact === 'super' ? 2.7 : ev.impact === 'heavy' ? 1.8 : ev.impact === 'medium' ? 1.35 : 1.05, ev.impact === 'super' ? 0.42 : 0.28);
-        if (!ev.blocked) this.spawnShockwave(ev.x, ev.y, 0.46, '#ffffff', ev.impact === 'super' ? 1.7 : 1.0, 0.2);
+        this.spawnHitBurst(ev.x, ev.y, ev.dirX, ev.dirY, ev.color, ev.impact, ev.blocked);
       } else if (ev.type === 'explosion') {
-        this.spawnEnergyShell(ev.x, ev.y, 0.2, '#f97316', '#fde047', 1.9, 0.5);
-        this.spawnShockwave(ev.x, ev.y, 0.45, '#facc15', 2.4, 0.44);
-        for (let i = 0; i < 16; i++) {
+        this.spawnBasic('core', ev.x, ev.y, 0.48, 0, 0, 0, 0.2, '#ffffff', 1.9, 0, 2);
+        this.spawnBasic('burst', ev.x, ev.y, 0.45, 0, 0, 0, 0.36, '#f97316', 2.7, 0.4, -1.5, { delay: 0.02 });
+        this.spawnEnergyShell(ev.x, ev.y, 0.12, '#f97316', '#fde047', 1.5, 0.5, 0.5);
+        this.spawnShockwave(ev.x, ev.y, 0.42, '#facc15', 2.3, 0.42);
+        for (let i = 0; i < 13; i++) {
           const a = Math.random() * Math.PI * 2;
-          const spd = 8 + Math.random() * 16;
-          this.spawnBasic('spark', ev.x, ev.y, 0.3, Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 6, 0.42, i % 2 === 0 ? '#ff5722' : '#fde047', 1.35, 0, 8, { gravity: 14 });
+          const spd = 7 + Math.random() * 12;
+          this.spawnBasic('ember', ev.x, ev.y, 0.34, Math.cos(a) * spd, Math.sin(a) * spd, 0, 0.52, i % 3 === 0 ? '#ffffff' : i % 2 ? '#ff5722' : '#fde047', 0.95, a - Math.PI / 2, 0, { delay: 0.04, gravity: 13, scaleY: 1.9 });
         }
+        this.spawnSmoke(ev.x, ev.y + 0.5, -0.14, 0, 1.7, 0.9, '#a8a29e', 2.4, 0.14);
+        this.spawnSmoke(ev.x - 1.1, ev.y - 0.3, -0.12, -1.6, 0.9, 0.75, '#d6d3d1', 1.7, 0.18);
+        this.spawnSmoke(ev.x + 1.1, ev.y - 0.3, -0.12, 1.6, 0.9, 0.75, '#d6d3d1', 1.7, 0.18);
       } else if (ev.type === 'item_use' || ev.type === 'item_pickup') {
         const c = ITEM_COLORS[ev.itemType];
-        this.spawnShockwave(ev.x, ev.y, 0.35, c, 1.1, 0.3);
+        this.spawnShockwave(ev.x, ev.y, 0.38, c, 1.05, 0.3);
+        this.spawnBasic('burst', ev.x, ev.y, 0.44, 0, 0, 0, 0.24, '#ffffff', 0.85, 0, 3);
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
-          this.spawnBasic('star', ev.x, ev.y, 0.25, Math.cos(a) * 7, Math.sin(a) * 7, 0, 0.3, c, 0.65, 0, 10);
+          this.spawnBasic('star', ev.x, ev.y, 0.3, Math.cos(a) * 5.6, Math.sin(a) * 5.6 + 1.6, 0, 0.42, c, 0.6, 0, 8, { delay: i * 0.02 });
         }
       } else if (ev.type === 'jump') {
         if (ev.doubleJump) {
-          this.spawnShockwave(ev.x, ev.y + 0.08, 0, '#fde047', 1.35, 0.3, true);
-          this.spawnShockwave(ev.x, ev.y + 0.1, 0.1, '#ffffff', 0.9, 0.24, true);
-          for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2;
-            this.spawnBasic('star', ev.x, ev.y + 0.15, 0.15, Math.cos(a) * 5.5, Math.sin(a) * 2.2 - 1, 0, 0.3, '#fde047', 0.7, 0, 10);
+          this.spawnShockwave(ev.x, ev.y + 0.06, 0, '#fde047', 1.1, 0.28, true);
+          this.spawnBasic('burst', ev.x, ev.y + 0.22, 0.3, 0, 0, 0, 0.2, '#fef9c3', 0.8, 0, 3.4);
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            this.spawnBasic('star', ev.x, ev.y + 0.18, 0.18, Math.cos(a) * 4.2, Math.sin(a) * 1.7 - 1.2, 0, 0.34, '#fde047', 0.55, 0, 9, { delay: i * 0.016 });
           }
         } else {
-          for (let i = 0; i < 7; i++) {
-            const side = i % 2 === 0 ? -1 : 1;
-            this.spawnBasic('dust', ev.x + side * (0.15 + Math.random() * 0.35), ev.y + 0.1, 0, side * (2.5 + Math.random() * 3.5), 0.9 + Math.random(), 0, 0.32, '#ffffff', 0.85, 0, 0, { growTo: 1.5 });
-          }
-          this.spawnShockwave(ev.x, ev.y + 0.06, 0, '#e0f2fe', 0.85, 0.22, true);
+          this.spawnSmoke(ev.x - 0.42, ev.y + 0.16, -0.06, -2.1, 0.65, 0.42, '#f5f5f4', 0.95);
+          this.spawnSmoke(ev.x + 0.42, ev.y + 0.16, -0.06, 2.1, 0.65, 0.42, '#f5f5f4', 0.95);
+          this.spawnShockwave(ev.x, ev.y + 0.05, 0, '#e0f2fe', 0.72, 0.2, true);
         }
       } else if (ev.type === 'land') {
         const hard = ev.speed > 13;
-        const n = hard ? 11 : 7;
-        for (let i = 0; i < n; i++) {
-          const side = i % 2 === 0 ? -1 : 1;
-          this.spawnBasic('dust', ev.x + side * (0.25 + Math.random() * 0.5), ev.y + 0.1, 0, side * (3.5 + Math.random() * (hard ? 6 : 3.5)), 1 + Math.random() * 1.4, 0, 0.36, '#ffffff', hard ? 1.15 : 0.9, 0, 0, { growTo: hard ? 2.1 : 1.6 });
+        const spread = hard ? 1.05 : 0.72;
+        this.spawnSmoke(ev.x - spread, ev.y + 0.18, -0.06, -(hard ? 3.6 : 2.2), 0.75, 0.5, '#f5f5f4', hard ? 1.5 : 1.05);
+        this.spawnSmoke(ev.x + spread, ev.y + 0.18, -0.06, hard ? 3.6 : 2.2, 0.75, 0.5, '#f5f5f4', hard ? 1.5 : 1.05);
+        if (hard) {
+          this.spawnSmoke(ev.x, ev.y + 0.3, -0.1, 0, 1.15, 0.6, '#e7e5e4', 1.65, 0.05);
+          this.spawnShockwave(ev.x, ev.y + 0.06, 0, '#fde68a', 1.45, 0.3, true);
+          this.spawnBasic('burst', ev.x, ev.y + 0.32, 0.36, 0, 0, 0, 0.18, '#fef3c7', 0.95, 0, 3);
         }
-        if (hard) this.spawnShockwave(ev.x, ev.y + 0.07, 0, '#fde68a', 1.5, 0.3, true);
       } else if (ev.type === 'dash') {
-        // Dodge/dash: white speed lines + dust kick (Smash air-dodge read).
-        for (let i = 0; i < 7; i++) {
-          this.spawnBasic('streak', ev.x - ev.dir * Math.random() * 0.8, ev.y + (Math.random() - 0.5) * 1.3, 0.2, -ev.dir * (9 + Math.random() * 8), (Math.random() - 0.5) * 2, 0, 0.2, i % 2 ? '#ffffff' : '#bae6fd', 1.15, ev.dir > 0 ? 0 : Math.PI, 0);
+        for (let i = 0; i < 3; i++) {
+          this.spawnBasic('ribbon', ev.x - ev.dir * (0.3 + i * 0.42), ev.y + (i - 1) * 0.48, 0.22, -ev.dir * 6.5, 0, 0, 0.26, i === 1 ? '#ffffff' : '#bae6fd', 1.5, ev.dir > 0 ? 0 : Math.PI, 0, { delay: i * 0.03, scaleY: 1.15 });
         }
-        for (let i = 0; i < 5; i++) {
-          this.spawnBasic('dust', ev.x, ev.y - 0.45 + Math.random() * 0.4, 0, -ev.dir * (3 + Math.random() * 4), 0.7, 0, 0.28, '#f8fafc', 0.8, 0, 0, { growTo: 1.4 });
-        }
+        this.spawnSmoke(ev.x - ev.dir * 0.55, ev.y - 0.42, -0.06, -ev.dir * 2.6, 0.6, 0.4, '#f5f5f4', 0.95);
       } else if (ev.type === 'skid') {
-        for (let i = 0; i < 8; i++) {
-          this.spawnBasic('dust', ev.x - ev.dir * Math.random() * 0.6, ev.y + Math.random() * 0.25, 0, -ev.dir * (2 + Math.random() * 4.5), 1 + Math.random() * 1.6, 0, 0.34, '#ffffff', 0.95, 0, 0, { growTo: 1.7 });
-        }
+        this.spawnSmoke(ev.x - ev.dir * 0.35, ev.y + 0.14, -0.06, -ev.dir * 2.9, 0.95, 0.46, '#f5f5f4', 1.1);
+        this.spawnSmoke(ev.x - ev.dir * 0.85, ev.y + 0.24, -0.08, -ev.dir * 1.8, 1.25, 0.52, '#e7e5e4', 0.9, 0.05);
       } else if (ev.type === 'shield_up') {
-        this.spawnShockwave(ev.x, ev.y, 0.45, '#38bdf8', 1.25, 0.26);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          this.spawnBasic('spark', ev.x + Math.cos(a) * 1.15, ev.y + Math.sin(a) * 1.15, 0.4, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0, 0.24, '#7dd3fc', 0.8, a, 8);
-        }
+        this.spawnShockwave(ev.x, ev.y, 0.44, '#38bdf8', 1.12, 0.26);
+        this.spawnBasic('burst', ev.x, ev.y, 0.46, 0, 0, 0, 0.18, '#e0f2fe', 0.75, 0, 3);
       } else if (ev.type === 'guard_break') {
-        this.spawnShockwave(ev.x, ev.y, 0.5, '#38bdf8', 3.0, 0.46);
-        this.spawnShockwave(ev.x, ev.y, 0.52, '#ffffff', 2.0, 0.34);
-        for (let i = 0; i < 14; i++) {
+        this.spawnBasic('core', ev.x, ev.y, 0.48, 0, 0, 0, 0.18, '#ffffff', 1.35, 0, 2.4);
+        this.spawnBasic('burst', ev.x, ev.y, 0.45, 0, 0, 0, 0.32, '#38bdf8', 2.1, 0.39, -1.7, { delay: 0.02 });
+        this.spawnShockwave(ev.x, ev.y, 0.42, '#38bdf8', 2.5, 0.42);
+        for (let i = 0; i < 11; i++) {
           const a = Math.random() * Math.PI * 2;
-          this.spawnBasic('shard', ev.x, ev.y, 0.35, Math.cos(a) * 12, Math.sin(a) * 12, 0, 0.42, '#7dd3fc', 1.1, 0, 14, { gravity: 16 });
+          this.spawnBasic('shard', ev.x, ev.y, 0.34, Math.cos(a) * 10.5, Math.sin(a) * 10.5, 0, 0.46, '#7dd3fc', 0.95, 0, 12, { delay: 0.03, gravity: 15 });
         }
+        this.spawnSmoke(ev.x, ev.y - 0.4, -0.12, 0, 1.0, 0.7, '#d6d3d1', 1.8, 0.12);
       } else if (ev.type === 'ko') {
-        this.spawnBeam(ev.x, ev.y, 0, ev.color, '#ffffff', 1.45, 1.25, 0.72);
-        this.spawnShockwave(ev.x, ev.y, 0.3, '#ffffff', 2.8, 0.54);
-        this.spawnShockwave(ev.x, ev.y, 0.35, ev.color, 1.9, 0.4);
-        // Smash-style launch trail: streaks trailing back along the exit vector,
-        // plus a forward star burst in the direction the fighter flew out.
+        // Grand KO: pillar of light, starburst crown, slash arcs along the
+        // exit vector, ember fountain, smoke ring — layered, not spammed.
         const trailAngle = Math.atan2(ev.dirY, ev.dirX);
-        for (let i = 0; i < 14; i++) {
-          const back = 0.6 + i * 0.55;
-          const jitter = (Math.random() - 0.5) * 0.7;
-          this.spawnBasic(
-            'spark',
-            ev.x - ev.dirX * back,
-            ev.y - ev.dirY * back + jitter,
-            0.25,
-            ev.dirX * (6 + Math.random() * 8),
-            ev.dirY * (6 + Math.random() * 8),
-            0,
-            0.34 + Math.random() * 0.22,
-            i % 3 === 0 ? '#ffffff' : ev.color,
-            1.5 - i * 0.07,
-            trailAngle,
-            0
-          );
+        this.spawnBeam(ev.x, ev.y, -0.05, ev.color, '#ffffff', 1.3, 1.18, 0.78);
+        this.spawnBasic('core', ev.x, ev.y, 0.5, 0, 0, 0, 0.22, '#ffffff', 2.1, trailAngle, 1.8);
+        this.spawnBasic('burst', ev.x, ev.y, 0.47, 0, 0, 0, 0.44, ev.color, 3.3, trailAngle + 0.39, -1.2, { delay: 0.025 });
+        this.spawnBasic('slash', ev.x + ev.dirX * 1.1, ev.y + ev.dirY * 1.1, 0.44, ev.dirX * 6.5, ev.dirY * 6.5, 0, 0.36, ev.color, 2.7, trailAngle, -2.0, { delay: 0.05, scaleY: 0.85 });
+        this.spawnBasic('slash', ev.x - ev.dirX * 0.8, ev.y - ev.dirY * 0.8, 0.42, ev.dirX * 4.5, ev.dirY * 4.5, 0, 0.36, '#ffffff', 2.2, trailAngle + Math.PI, 2.0, { delay: 0.09, scaleY: 0.8 });
+        this.spawnShockwave(ev.x, ev.y, 0.4, '#ffffff', 2.9, 0.52);
+        this.spawnShockwave(ev.x, ev.y, 0.38, ev.color, 2.0, 0.42);
+        for (let i = 0; i < 9; i++) {
+          const back = 0.9 + i * 0.85;
+          this.spawnBasic('ribbon', ev.x - ev.dirX * back, ev.y - ev.dirY * back, 0.3, ev.dirX * 5.5, ev.dirY * 5.5, 0, 0.4, i % 3 === 0 ? '#ffffff' : ev.color, 1.9 - i * 0.13, trailAngle, 0, { delay: i * 0.028, scaleY: 1.25 });
         }
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < 16; i++) {
           const a = Math.random() * Math.PI * 2;
-          const spd = 10 + Math.random() * 18;
-          this.spawnBasic('star', ev.x, ev.y, 0.2, Math.cos(a) * spd, Math.sin(a) * spd, 0, 0.48, ev.color, 1.0, 0, 12);
+          const spd = 8 + Math.random() * 14;
+          this.spawnBasic('ember', ev.x, ev.y, 0.34, Math.cos(a) * spd, Math.sin(a) * spd, 0, 0.58, i % 4 === 0 ? '#ffffff' : ev.color, 1.0, a - Math.PI / 2, 0, { delay: 0.05 + Math.random() * 0.05, gravity: 10, scaleY: 2.0 });
         }
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          this.spawnBasic('star', ev.x, ev.y, 0.3, Math.cos(a) * 9.5, Math.sin(a) * 9.5, 0, 0.55, i % 2 ? '#ffffff' : ev.color, 0.85, 0, 9, { delay: 0.08 + i * 0.02 });
+        }
+        this.spawnSmoke(ev.x, ev.y, -0.16, 0, 1.2, 1.0, '#d6d3d1', 3.1, 0.18);
       } else if (ev.type === 'projectile_spawn') {
         if (ev.color !== '#ffca28') {
-          this.spawnShockwave(ev.x, ev.y, 0.25, ev.color, 0.65, 0.18);
+          this.spawnBasic('burst', ev.x, ev.y, 0.36, 0, 0, 0, 0.16, ev.color, 0.62, 0, 4);
         }
       } else if (ev.type === 'projectile_bounce') {
         if (ev.visualVariant === 'static_hop') {
           this.staticHopVfx.onBounce(ev.projId, ev.x, ev.y, ev.bounceIndex);
         } else {
-          this.spawnShockwave(ev.x, ev.y + 0.06, 0, ev.color, 0.85, 0.24, true);
+          this.spawnShockwave(ev.x, ev.y + 0.06, 0, ev.color, 0.78, 0.22, true);
+          this.spawnSmoke(ev.x, ev.y + 0.18, -0.06, 0, 0.8, 0.38, '#f5f5f4', 0.8);
         }
       } else if (ev.type === 'projectile_expire') {
         if (ev.visualVariant === 'static_hop') {
@@ -1191,9 +1429,11 @@ export class VFXManager {
 
 
   /**
-   * Continuous Smash-style trails (batch 31), render-layer only, throttled
-   * per slot so 4P stays cheap: run dust, launch smoke ribbon, high-%
-   * damage smoke, fast-fall / dodge speed lines.
+   * Continuous trails (batch 32 redo), render-layer only, throttled per
+   * slot: soft launch smoke, subtle run dust, dodge ribbons, high-%
+   * damage smoke. Daily motion stays quiet; hits/KO carry the spectacle.
+   * Launch speeds are far lower after the batch-32 knockback retune, so
+   * thresholds follow the new range (kill launches ~26-46 u/s).
    */
   private updateFighterTrails(dt: number, fighters: FighterSnapshot[]): void {
     for (const f of fighters) {
@@ -1203,32 +1443,30 @@ export class VFXManager {
       this.smokeTimers[slot] -= dt;
       const speed = Math.hypot(f.vx, f.vy);
 
-      if (f.state === 'hitstun' && !f.grounded && speed > 13 && this.trailTimers[slot] <= 0) {
-        // Launch smoke ribbon trailing behind the flying fighter.
-        this.trailTimers[slot] = speed > 24 ? 0.028 : 0.045;
-        const back = 0.55;
-        const bx = f.x - (f.vx / speed) * back;
-        const by = f.y + 0.95 - (f.vy / speed) * back;
-        this.spawnBasic('dust', bx, by, -0.08, -f.vx * 0.12, -f.vy * 0.12 + 0.6, 0, 0.42, f.damagePercent >= 100 ? '#d6d3d1' : '#ffffff', 1.05, 0, 0, { growTo: 2.0 });
-        if (speed > 22) {
+      if (f.state === 'hitstun' && !f.grounded && speed > 15 && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = speed > 28 ? 0.04 : 0.062;
+        const bx = f.x - (f.vx / speed) * 0.6;
+        const by = f.y + 0.95 - (f.vy / speed) * 0.6;
+        this.spawnSmoke(bx, by, -0.1, -f.vx * 0.1, -f.vy * 0.1 + 0.55, 0.52, f.damagePercent >= 100 ? '#d6d3d1' : '#f5f5f4', speed > 28 ? 1.35 : 1.05);
+        if (speed > 30) {
           const a = Math.atan2(f.vy, f.vx);
-          this.spawnBasic('streak', bx, by, 0.18, -f.vx * 0.55, -f.vy * 0.55, 0, 0.16, '#ffffff', 1.25, a, 0);
+          this.spawnBasic('ribbon', bx, by, 0.16, -f.vx * 0.42, -f.vy * 0.42, 0, 0.2, '#ffffff', 1.45, a, 0, { scaleY: 1.1 });
         }
-      } else if (f.grounded && f.state === 'run' && Math.abs(f.vx) > 8 && this.trailTimers[slot] <= 0) {
-        this.trailTimers[slot] = 0.075;
-        this.spawnBasic('dust', f.x - Math.sign(f.vx) * 0.45, f.y + 0.12, -0.05, -f.vx * 0.22, 0.9, 0, 0.34, '#ffffff', 0.8, 0, 0, { growTo: 1.45 });
+      } else if (f.grounded && f.state === 'run' && Math.abs(f.vx) > 9 && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = 0.11;
+        this.spawnSmoke(f.x - Math.sign(f.vx) * 0.5, f.y + 0.14, -0.06, -f.vx * 0.16, 0.7, 0.42, '#f5f5f4', 0.78);
       } else if (f.state === 'dodge' && this.trailTimers[slot] <= 0) {
-        this.trailTimers[slot] = 0.04;
-        this.spawnBasic('streak', f.x, f.y + 0.7 + Math.random() * 0.7, 0.15, -f.vx * 0.5, 0, 0, 0.16, '#bae6fd', 1.2, f.vx >= 0 ? 0 : Math.PI, 0);
-      } else if (!f.grounded && f.vy < -17 && f.state !== 'hitstun' && this.trailTimers[slot] <= 0) {
-        this.trailTimers[slot] = 0.05;
-        this.spawnBasic('streak', f.x + (Math.random() - 0.5) * 0.9, f.y + 1.6, 0.12, 0, 7, 0, 0.16, '#e0f2fe', 0.95, Math.PI / 2, 0);
+        this.trailTimers[slot] = 0.055;
+        this.spawnBasic('ribbon', f.x, f.y + 0.65 + Math.random() * 0.8, 0.15, -f.vx * 0.38, 0, 0, 0.2, '#bae6fd', 1.35, f.vx >= 0 ? 0 : Math.PI, 0, { scaleY: 1.1 });
+      } else if (!f.grounded && f.vy < -18 && f.state !== 'hitstun' && this.trailTimers[slot] <= 0) {
+        this.trailTimers[slot] = 0.07;
+        this.spawnBasic('ribbon', f.x + (Math.random() - 0.5) * 0.9, f.y + 1.7, 0.12, 0, 6, 0, 0.18, '#e0f2fe', 1.05, Math.PI / 2, 0, { scaleY: 0.9 });
       }
 
-      // High-% damage smoke (Smash: fighters smoke as % climbs).
-      if (f.damagePercent >= 80 && this.smokeTimers[slot] <= 0) {
-        this.smokeTimers[slot] = f.damagePercent >= 130 ? 0.09 : 0.16;
-        this.spawnBasic('dust', f.x + (Math.random() - 0.5) * 0.5, f.y + 1.35, -0.1, (Math.random() - 0.5) * 1.2, 2.6, 0, 0.55, f.damagePercent >= 130 ? '#78716c' : '#d6d3d1', 0.85, 0, 0, { growTo: 1.8 });
+      // High-% damage smoke: thin grey wisps, denser as % climbs.
+      if (f.damagePercent >= 85 && this.smokeTimers[slot] <= 0) {
+        this.smokeTimers[slot] = f.damagePercent >= 135 ? 0.13 : 0.22;
+        this.spawnSmoke(f.x + (Math.random() - 0.5) * 0.45, f.y + 1.4, -0.12, (Math.random() - 0.5) * 0.9, 2.4, 0.68, f.damagePercent >= 135 ? '#78716c' : '#d6d3d1', 0.82);
       }
     }
   }
@@ -1239,8 +1477,13 @@ export class VFXManager {
       seen.add(p.id);
       const t = (this.projTrailTimers.get(p.id) ?? 0) - dt;
       if (t <= 0) {
-        this.projTrailTimers.set(p.id, 0.055);
-        this.spawnBasic('spark', p.x, p.y, -0.06, -p.vx * 0.14, -p.vy * 0.14, 0, 0.26, p.color, Math.max(0.55, p.radius * 0.85), Math.atan2(p.vy, p.vx), 8);
+        this.projTrailTimers.set(p.id, 0.07);
+        const a = Math.atan2(p.vy, p.vx);
+        // Tapered light ribbon behind the projectile + occasional ember.
+        this.spawnBasic('ribbon', p.x - Math.cos(a) * p.radius * 0.9, p.y - Math.sin(a) * p.radius * 0.9, -0.06, -p.vx * 0.1, -p.vy * 0.1, 0, 0.24, p.color, Math.max(0.7, p.radius * 1.15), a, 0, { scaleY: 1.2 });
+        if (Math.random() < 0.4) {
+          this.spawnBasic('ember', p.x, p.y, -0.04, -p.vx * 0.16 + (Math.random() - 0.5) * 2, -p.vy * 0.16 + 1.1, 0, 0.34, '#ffffff', 0.5, a - Math.PI / 2, 0, { scaleY: 1.7 });
+        }
       } else {
         this.projTrailTimers.set(p.id, t);
       }
@@ -1263,6 +1506,12 @@ export class VFXManager {
     let write = 0;
     for (let read = 0; read < this.particles.length; read++) {
       const p = this.particles[read];
+      if (p.delay && p.delay > 0) {
+        p.delay -= dt;
+        if (p.delay <= 0) p.obj.visible = true;
+        this.particles[write++] = p;
+        continue;
+      }
       p.life -= dt;
       if (p.life <= 0) {
         this.group.remove(p.obj);
@@ -1296,8 +1545,17 @@ export class VFXManager {
         }
       } else {
         const sc = p.growTo !== undefined ? THREE.MathUtils.lerp(p.baseScale, p.growTo, progress) : p.baseScale;
-        if (p.kind === 'spark') {
-          p.obj.scale.setScalar(sc * ratio);
+        if (p.kind === 'spark' || p.kind === 'ember') {
+          const k = sc * (0.35 + ratio * 0.65);
+          p.obj.scale.set(k * (p.scaleX ?? 1), k * (p.scaleY ?? 1), k);
+        } else if (p.kind === 'burst' || p.kind === 'core') {
+          // Burst rhythm: snap open fast, then shrink away.
+          const open = Math.min(1, progress * 5);
+          const k = sc * open * (0.45 + ratio * 0.55);
+          p.obj.scale.set(k * (p.scaleX ?? 1), k * (p.scaleY ?? 1), k);
+        } else if (p.kind === 'slash' || p.kind === 'ribbon') {
+          const k = sc * (0.7 + Math.min(1, progress * 4) * 0.3);
+          p.obj.scale.set(k * (p.scaleX ?? 1), k * (p.scaleY ?? 1) * (0.4 + ratio * 0.6), k);
         } else if (p.kind === 'bolt') {
           p.obj.scale.x = sc * (0.4 + ratio * 0.6);
         } else if (p.kind === 'cross') {
@@ -1307,7 +1565,8 @@ export class VFXManager {
         } else if (p.kind === 'helix') {
           p.obj.scale.setScalar(sc * (1 + progress * 0.8));
         }
-        const opacity = p.kind === 'dust' ? ratio * 0.85 : p.kind === 'cloud' ? Math.min(1, ratio * 1.05) : Math.min(1, ratio * 1.08);
+        const fadeIn = Math.min(1, progress * 6);
+        const opacity = (p.kind === 'dust' ? ratio * 0.7 : Math.min(1, ratio * 1.15)) * fadeIn;
         if (p.fadeMats) for (const e of p.fadeMats) if (e.fade) (e.mat as THREE.MeshBasicMaterial).opacity = opacity;
       }
       this.particles[write++] = p;
@@ -1380,7 +1639,7 @@ export class VFXManager {
           const mat = this.acquireMat(`proj:${proj.shape}:${proj.color}`, () => new THREE.MeshStandardMaterial({
             color: proj.color,
             emissive: isPit ? '#3d1c07' : proj.color,
-            emissiveIntensity: isPit ? 0.14 : 1.55,
+            emissiveIntensity: isPit ? 0.14 : 0.95,
             roughness: isPit ? 0.18 : 0.16,
             metalness: isPit ? 0.22 : 0.25,
           }));
@@ -1424,7 +1683,7 @@ export class VFXManager {
           this.acquireMat(`item:${it.type}`, () => new THREE.MeshStandardMaterial({
             color: col,
             emissive: col,
-            emissiveIntensity: 1.15,
+            emissiveIntensity: 0.8,
             roughness: 0.22,
             metalness: 0.55,
           }))

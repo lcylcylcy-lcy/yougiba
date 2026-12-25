@@ -11,6 +11,7 @@ import {
   AIR_TURN_ACCEL,
   APEX_GRAVITY,
   COMBO_RESET_FRAMES,
+  DAMAGE_SCALE,
   DODGE_FRAMES,
   DODGE_INVULN,
   DODGE_SPEED,
@@ -348,7 +349,7 @@ function useHeldItem(state: GameStateSnapshot, f: FighterSnapshot): void {
   state.events.push({ type: 'item_use', x: f.x, y: f.y + 1.4, itemType: item });
 
   if (item === 'heal') {
-    f.damagePercent = Math.max(0, f.damagePercent - 45);
+    f.damagePercent = Math.max(0, f.damagePercent - 25); // heal vs batch-32 damage pacing
   } else if (item === 'power') {
     f.powerBuffFrames = ITEM_BUFF_FRAMES;
   } else if (item === 'speed') {
@@ -480,7 +481,7 @@ function applyHit(
   }
 
   const powerMult = attacker.powerBuffFrames > 0 ? 1.38 : 1.0;
-  const finalDmg = hitbox.damage * powerMult;
+  const finalDmg = hitbox.damage * DAMAGE_SCALE * powerMult; // batch 32 pacing, see rules.ts
 
   if (!config.trainingInfiniteHp) {
     victim.damagePercent = Math.min(999, victim.damagePercent + finalDmg);
@@ -525,12 +526,14 @@ function applyHit(
     victim.activeSkillId = null;
     victim.skillQueue = [];
     victim.skillQueueTimer = 0;
-    victim.hitstunFrames = Math.min(72, hitbox.hitstun + Math.floor(victim.damagePercent * 0.13) + Math.floor(kb * 0.32));
+    // Hitstun grows with % but stays escapable at low % (batch 32):
+    // authored ~20f -> ~19f at 0%, ~30f at 90%, cap 60f.
+    victim.hitstunFrames = Math.min(60, Math.round(hitbox.hitstun * 0.85 + victim.damagePercent * 0.08 + kb * 0.18));
     victim.tumbleAngle = Math.atan2(victim.vy, victim.vx);
   }
 
   state.hitstopFrames = Math.max(state.hitstopFrames, effectiveHitstopFrames(hitbox.hitstop));
-  const shakeMap = { light: 0.14, medium: 0.28, heavy: 0.5, super: 0.92 };
+  const shakeMap = { light: 0.05, medium: 0.12, heavy: 0.26, super: 0.5 }; // batch 32: shake only punctuates heavies
   state.screenShake = Math.max(state.screenShake, shakeMap[hitbox.impact]);
 
   state.events.push({
