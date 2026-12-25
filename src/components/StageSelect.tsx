@@ -32,7 +32,7 @@ export function StageSelect({
   };
 
   return (
-    <div className="stage-select screen-in pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto bg-[#081426]/80 backdrop-blur-sm">
+    <div className="stage-select screen-in pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-hidden bg-[#081426]/80 backdrop-blur-sm">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">

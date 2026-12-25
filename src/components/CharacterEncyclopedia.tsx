@@ -255,7 +255,7 @@ export function CharacterEncyclopedia({
           </button>
 
           {/* Compact Character Switcher */}
-          <div className="enc-switcher flex items-center gap-1 ml-1 overflow-x-auto">
+          <div className="enc-switcher flex items-center gap-1 ml-1 overflow-hidden">
             {chars.map((c) => (
               <button
                 key={c.id}
@@ -294,7 +294,7 @@ export function CharacterEncyclopedia({
       <div className="flex-1 flex flex-row items-stretch justify-between min-h-0 overflow-hidden">
         {/* LEFT PANEL: Detail Info OR 15-Skill Icon Grid */}
         {view === 'detail' ? (
-          <div className="enc-side pointer-events-auto w-[270px] shrink-0 overflow-y-auto p-3 bg-[#081426]/90 border-r border-white/15 flex flex-col gap-3 order-1">
+          <div className="enc-side pointer-events-auto w-[270px] shrink-0 overflow-hidden p-3 bg-[#081426]/90 border-r border-white/15 flex flex-col gap-3 order-1">
             <div className="flex items-center gap-3">
               <div
                 className="w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-[#0a1730]"
@@ -391,7 +391,7 @@ export function CharacterEncyclopedia({
             </div>
 
             {/* Skill Icon Cards */}
-            <div className="flex-1 overflow-y-auto p-2 grid grid-cols-3 gap-1.5 content-start min-h-0">
+            <div className="flex-1 overflow-hidden p-2 grid grid-cols-3 gap-1.5 content-start min-h-0">
               {groupSkills.map((sk) => {
                 const active = sk.id === selectedSkill.id;
                 const isBench = sk.qualityStatus === 'benchmark';
@@ -488,7 +488,7 @@ export function CharacterEncyclopedia({
 
         {/* RIGHT PANEL (Only in Skills view): Selected Skill Real Spec Inspector + Replay */}
         {view === 'skills' && (
-          <div className="enc-inspector pointer-events-auto w-[250px] p-3 bg-[#081426]/92 border-l border-white/15 flex flex-col gap-2.5 order-3 overflow-y-auto shrink-0">
+          <div className="enc-inspector pointer-events-auto w-[250px] p-3 bg-[#081426]/92 border-l border-white/15 flex flex-col gap-2.5 order-3 overflow-hidden shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 rounded-xl overflow-hidden border-2 border-yellow-300 bg-[#050d1f] shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.3)]">
                 {selectedSkill.iconUrl && (
@@ -522,7 +522,7 @@ export function CharacterEncyclopedia({
             </p>
 
             {(() => {
-              const next = selectedSkill.cancelWindow?.into ?? recommendedNext(charId, selectedSkill.id);
+              const next = (selectedSkill.cancelWindow?.into ?? recommendedNext(charId, selectedSkill.id)).slice(0, 1);
               const routes = (COMBO_ROUTES[charId] ?? []).filter((r) => r.includes(selectedSkill.id));
               if (next.length === 0 && routes.length === 0) return null;
               return (

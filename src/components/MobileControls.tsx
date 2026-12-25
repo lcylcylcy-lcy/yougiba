@@ -271,7 +271,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                   <img
                     src={queuedSk.iconUrl}
                     alt={queuedSk.label}
-                    className="w-full h-full object-cover [filter:grayscale(1)_contrast(1.35)] opacity-70"
+                    className="w-full h-full object-cover [filter:saturate(1.5)_contrast(1.15)] opacity-95"
                     draggable={false}
                   />
                 ) : (
@@ -328,7 +328,8 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                 type="button"
                 aria-label={sk?.label ?? `技能 ${sm.key}`}
                 {...bindBtn(sm.field, sm.key)}
-                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-[76px] h-[76px] rounded-full border ${
+                style={{ background: `radial-gradient(circle at 35% 30%, ${def.palette.accent}55, ${def.palette.primary}66 70%)`, borderColor: isRecommended ? '#fde68a' : `${def.palette.accent}99`, boxShadow: `0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35)` }}
+                className={`mobile-skill mobile-skill-${sm.key} absolute ${posClass} w-[76px] h-[76px] rounded-full border-2 flex items-center justify-center ${
                   isRecommended
                     ? 'border-yellow-200 shadow-[0_0_22px_rgba(250,204,21,0.85)] animate-pulse scale-110'
                     : isReady ? 'border-white/40' : 'border-white/15'
@@ -342,8 +343,8 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
                     src={sk.iconUrl}
                     alt={sk.label}
                     draggable={false}
-                    className={`w-full h-full object-cover pointer-events-none transition-opacity [filter:grayscale(1)_contrast(1.35)_brightness(1.15)] mix-blend-screen ${
-                      isReady ? 'opacity-60' : 'opacity-25'
+                    className={`w-[74%] h-[74%] rounded-full object-cover pointer-events-none ring-1 ring-white/40 transition-opacity [filter:saturate(1.6)_contrast(1.12)_brightness(1.08)] ${
+                      isReady ? 'opacity-95' : 'opacity-35'
                     }`}
                   />
                 ) : (

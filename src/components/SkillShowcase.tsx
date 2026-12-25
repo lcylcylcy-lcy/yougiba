@@ -46,7 +46,7 @@ export function SkillShowcase({ open, player, onClose, onCastSkill }: SkillShowc
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+      <div className="flex-1 overflow-hidden p-3 space-y-4">
         {GROUPS.map((grp) => {
           const items = ALL_SKILL_IDS.map((id) => def.skills[id]).filter(
             (s): s is NonNullable<typeof s> => Boolean(s && s.category === grp.id)

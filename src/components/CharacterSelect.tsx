@@ -71,7 +71,7 @@ export function CharacterSelect({
   };
 
   return (
-    <div className="char-select screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
+    <div className="char-select screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
       {/* Top Console Header */}
       <div className="char-select-header pointer-events-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -361,7 +361,7 @@ export function CharacterSelect({
                         <span className="text-[10px] font-black text-zinc-300">LV</span>
                         <button
                           onClick={() =>
-                            updateSlot(slotCfg.slot, { aiLevel: Math.max(1, slotCfg.aiLevel - 1) })
+                            updateSlot(slotCfg.slot, { aiLevel: Math.max(0, slotCfg.aiLevel - 1) })
                           }
                           className="p-0.5 hover:text-yellow-300"
                         >

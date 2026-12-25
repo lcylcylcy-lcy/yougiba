@@ -63,7 +63,7 @@ export function ResultsScreen({
         : '對戰結束!';
 
   return (
-    <div className="results-screen screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+    <div className="results-screen screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
       {/* Top Winner Ribbon (center kept open for the live 3D Victory Podium!) */}
       <div className="flex items-start justify-between">
         <div
