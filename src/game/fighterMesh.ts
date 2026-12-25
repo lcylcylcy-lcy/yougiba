@@ -509,11 +509,17 @@ export function updateFighterRig(
   const invBlink = f.invulnFrames > 0 && Math.floor(f.invulnFrames / 3) % 2 === 0;
   rig.root.visible = f.active && f.state !== 'ko' && !invBlink;
   if (f.hitFlashFrames > 0) {
-    rig.paperMat.color.setRGB(2.6, 2.6, 2.6);
-    rig.edgeMat.color.setRGB(2.6, 2.6, 2.6);
+    // Tinted family flash, not a 2.6x white blowout (light pollution).
+    const flash: Record<string, [number, number, number]> = {
+      pikachu: [1.9, 1.55, 0.55], cinnamoroll: [1.75, 1.15, 1.5],
+      spiderman: [1.85, 0.75, 0.8], avocado: [1.25, 1.75, 0.7],
+    };
+    const c = flash[f.characterId] ?? [1.6, 1.6, 1.6];
+    rig.paperMat.color.setRGB(c[0], c[1], c[2]);
+    rig.edgeMat.color.setRGB(c[0], c[1], c[2]);
   } else if (f.state === 'hitstun') {
-    rig.paperMat.color.setRGB(1.7, 1.25, 1.25);
-    rig.edgeMat.color.setRGB(1.7, 1.35, 1.4);
+    rig.paperMat.color.setRGB(1.45, 1.12, 1.12);
+    rig.edgeMat.color.setRGB(1.45, 1.2, 1.25);
   } else {
     rig.paperMat.color.setRGB(1, 1, 1);
     rig.edgeMat.color.set('#dff1ff');
