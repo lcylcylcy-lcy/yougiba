@@ -22,6 +22,24 @@ export const INTRO_FRAMES = 108; // 1.8s countdown
 export const KO_SLOW_FRAMES = 84; // 1.4s dramatic GAME! freeze
 export const SUPER_CUTSCENE_FRAMES = 28; // brief dramatic zoom cue
 
+/**
+ * Hitstop feel (batch 30, li phone retest: "every launch pauses, feels laggy").
+ * Skill data carries authored hitstop 2–13 frames, and the sim freezes the
+ * WHOLE match for that long on every hit — at 60Hz a heavy hit was a
+ * 100–217ms full stop, several times a second in a 4P brawl, which reads as
+ * stutter rather than impact. Authored values stay untouched (incl. the
+ * accepted Pikachu 1/13); the sim maps them down centrally instead:
+ * light/medium launches (raw ≤5) freeze 0 frames, heavy (6–9) 1 frame,
+ * super (≥10) 2 frames. Only a KO keeps a small deliberate pause.
+ */
+export function effectiveHitstopFrames(authoredHitstop: number): number {
+  if (authoredHitstop >= 10) return 2;
+  if (authoredHitstop >= 6) return 1;
+  return 0;
+}
+export const KO_HITSTOP_FRAMES = 4; // small KO punctuation (~67ms), kept on purpose
+export const SUPER_CAST_HITSTOP_FRAMES = 2; // triple-skill cast cue (was 8)
+
 export const ITEM_RADIUS = 0.72;
 export const ITEM_BUFF_FRAMES = 600; // 10 seconds
 

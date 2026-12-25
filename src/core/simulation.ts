@@ -19,14 +19,17 @@ import {
   INTRO_FRAMES,
   ITEM_BUFF_FRAMES,
   ITEM_RADIUS,
+  KO_HITSTOP_FRAMES,
   KO_SLOW_FRAMES,
   LAST_ATTACKER_MEMORY,
   RESPAWN_INVULN_FRAMES,
   SHIELD_DRAIN_PER_SEC,
   SHIELD_RADIUS,
   SHIELD_REGEN_PER_SEC,
+  SUPER_CAST_HITSTOP_FRAMES,
   SUPER_CUTSCENE_FRAMES,
   computeKnockbackSpeed,
+  effectiveHitstopFrames,
   getItemSpawnInterval,
   nextRandom,
 } from './rules';
@@ -311,7 +314,7 @@ function executeSkill(state: GameStateSnapshot, f: FighterSnapshot, skill: Indep
   if (skill.category === 'triple') {
     state.superCutsceneFrames = SUPER_CUTSCENE_FRAMES;
     state.superFocusSlot = f.slot;
-    state.hitstopFrames = Math.max(state.hitstopFrames, 8);
+    state.hitstopFrames = Math.max(state.hitstopFrames, SUPER_CAST_HITSTOP_FRAMES);
     state.screenShake = Math.max(state.screenShake, 0.55);
   }
 
@@ -441,7 +444,7 @@ function applyHit(
     victim.shieldHp = Math.max(0, victim.shieldHp - hitbox.shieldDamage * 1.45);
     victim.vx = attackDirX * Math.min(8, hitbox.knockbackBase * 0.42);
     attacker.energy = Math.min(100, attacker.energy + hitbox.damage * 0.3);
-    state.hitstopFrames = Math.max(state.hitstopFrames, Math.max(2, hitbox.hitstop - 1));
+    // Blocked hits never freeze the match (batch 30 smoothness).
     state.events.push({
       type: 'hit',
       x: cx,
@@ -516,7 +519,7 @@ function applyHit(
     victim.tumbleAngle = Math.atan2(victim.vy, victim.vx);
   }
 
-  state.hitstopFrames = Math.max(state.hitstopFrames, hitbox.hitstop);
+  state.hitstopFrames = Math.max(state.hitstopFrames, effectiveHitstopFrames(hitbox.hitstop));
   const shakeMap = { light: 0.14, medium: 0.28, heavy: 0.5, super: 0.92 };
   state.screenShake = Math.max(state.screenShake, shakeMap[hitbox.impact]);
 
@@ -562,7 +565,7 @@ function handleKO(state: GameStateSnapshot, f: FighterSnapshot, stage: StageDef,
   });
   // Smash-style blast: strongest shake in the game, scaled by launch speed.
   state.screenShake = Math.max(state.screenShake, Math.min(1.25, 0.92 + speed * 0.008));
-  state.hitstopFrames = Math.max(state.hitstopFrames, 5);
+  state.hitstopFrames = Math.max(state.hitstopFrames, KO_HITSTOP_FRAMES);
 
   if (state.phase === 'attract' || config.trainingInfiniteHp || config.mode === 'timed') {
     respawnFighter(f, stage);
