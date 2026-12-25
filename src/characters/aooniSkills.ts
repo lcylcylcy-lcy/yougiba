@@ -2,7 +2,7 @@ import { IndependentSkillDef, SkillSequenceId } from '../core/skillTypes';
 
 /**
  * 青鬼（Aooni）15 種完全獨立技能資料庫（218FS 新角色）
- * 定位：突進壓制——傷害比酪梨略低、出招更快、冷卻更短、lunges 多（vx≤17 第四輪上限），
+ * 定位：突進壓制——傷害比酪梨略低、出招更快、冷卻更短、只有衝撞/撲擊/瞬移帶位移，
  * 奶蛋投射物 shape='orb' + gravityScale + maxBounces 地面彈跳追人。
  * 第1部重做（卡比原則）：每招機制真不同、預備→出招→收招、特效小而準不擋角色；
  * 黏臉/凝視減速、絆倒跪地、反射/擋彈、推擠、蓄力貫穿皆落 sim。
@@ -17,7 +17,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'single', totalFrames: 26, cooldownFrames: 20, energyGain: 7,
     cancelWindow: { start: 14, end: 26, into: ['2', '12', '13'] }, // 奶蛋起手→衝撞/打小腿/鬼爪追擊
     animId: 'aooni_naidan_bounce', vfxStyle: 'aooni_naidan_bounce', sfxKey: 'aooni_naidan_bounce', qualityStatus: 'needs_rework', designNote: '小蛋原圖+虛線預判+黏臉減速1秒，彈跳封路', fxColor: '#2dd4bf',
-    lunges: [{ frame: 6, vx: 5 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [{ spawnFrame: 10, offsetX: 1.0, offsetY: 0.95, speedX: 15, speedY: 4.6, radius: 0.52, lifeFrames: 95, damage: 8, knockbackBase: 5.6, knockbackScaling: 0.38, angleDeg: 24, hitstun: 17, hitstop: 4, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.85, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 60 } }],
   },
@@ -41,7 +41,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     cancelWindow: { start: 18, end: 30, into: ['1', '23'] }, // 奸笑震開→奶蛋/雷鳴突刺
     armorFrames: [2, 16],
     animId: 'aooni_sly_laugh_guard', vfxStyle: 'aooni_sly_laugh_guard', sfxKey: 'aooni_sly_laugh_guard', qualityStatus: 'needs_rework', designNote: '地面凝視眼+減速壓制，不用大頭', fxColor: '#a855f7',
-    lunges: [{ frame: 12, vx: 4 }],
+    lunges: [],
     hitboxes: [{ id: 'ao3_wave', offsetX: 0, offsetY: 0.75, radius: 2.05, activeStart: 14, activeEnd: 26, damage: 7, knockbackBase: 6.2, knockbackScaling: 0.42, angleDeg: 22, hitstun: 16, hitstop: 4, shieldDamage: 10, fxColor: '#a855f7', impact: 'medium', effect: { kind: 'slow', frames: 95 } }],
     projectiles: [],
   },
@@ -53,7 +53,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     cancelWindow: { start: 16, end: 30, into: ['23', '13', '312'] }, // 打小腿浮空→雷鳴突刺對空/鬼爪/交叉終結
     armorFrames: [3, 10],
     animId: 'aooni_calf_kick', vfxStyle: 'aooni_calf_kick', sfxKey: 'aooni_calf_kick', qualityStatus: 'needs_rework', designNote: '地面鬼手低段絆倒，拍中跪地', fxColor: '#0d9488',
-    lunges: [{ frame: 5, vx: 4 }],
+    lunges: [],
     hitboxes: [{ id: 'ao12_calf', offsetX: 1.75, offsetY: 0.32, radius: 1.05, activeStart: 15, activeEnd: 21, damage: 11, knockbackBase: 7.4, knockbackScaling: 0.55, angleDeg: 16, hitstun: 30, hitstop: 7, shieldDamage: 14, fxColor: '#0d9488', impact: 'heavy', effect: { kind: 'trip', frames: 38 } }],
     projectiles: [],
   },
@@ -65,7 +65,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     cancelWindow: { start: 20, end: 32, into: ['2', '31'] }, // 環繞壓制→衝撞/撲擊
     projectileGuard: { frames: [6, 27], mode: 'block', radius: 1.95 },
     animId: 'aooni_naidan_orbit', vfxStyle: 'aooni_naidan_orbit', sfxKey: 'aooni_naidan_orbit', qualityStatus: 'needs_rework', designNote: '小蛋環繞護衛+擋投射物', fxColor: '#8b5cf6',
-    lunges: [{ frame: 5, vx: 6 }],
+    lunges: [],
     hitboxes: [
       { id: 'ao21_l', offsetX: -1.4, offsetY: 1.0, radius: 0.8, activeStart: 6, activeEnd: 24, damage: 9, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 130, hitstun: 18, hitstop: 5, shieldDamage: 12, fxColor: '#facc15', impact: 'medium' },
       { id: 'ao21_r', offsetX: 1.4, offsetY: 1.0, radius: 0.8, activeStart: 6, activeEnd: 24, damage: 9, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 50, hitstun: 18, hitstop: 5, shieldDamage: 12, fxColor: '#facc15', impact: 'medium' },
@@ -79,7 +79,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 30, cooldownFrames: 56, energyGain: 13,
     cancelWindow: { start: 16, end: 30, into: ['31', '23', '312'] }, // 鬼爪→撲擊/突刺/交叉
     animId: 'aooni_oni_claw', vfxStyle: 'aooni_oni_claw', sfxKey: 'aooni_oni_claw', qualityStatus: 'needs_rework', designNote: '延遲顯形細爪痕', fxColor: '#5eead4',
-    lunges: [{ frame: 8, vx: 6 }],
+    lunges: [],
     hitboxes: [{ id: 'ao13_claw', offsetX: 2.25, offsetY: 1.15, radius: 1.25, activeStart: 17, activeEnd: 22, damage: 12, knockbackBase: 10.8, knockbackScaling: 0.88, angleDeg: 42, hitstun: 21, hitstop: 6, shieldDamage: 14, fxColor: '#5eead4', impact: 'heavy' }],
     projectiles: [],
   },
@@ -141,7 +141,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 40, cooldownFrames: 146, energyGain: 20,
     armorFrames: [3, 16],
     animId: 'aooni_naidan_burst', vfxStyle: 'aooni_naidan_burst', sfxKey: 'aooni_naidan_burst', qualityStatus: 'needs_rework', designNote: '定時膨脹爆彈，小範圍大擊飛', fxColor: '#c084fc',
-    lunges: [{ frame: 6, vx: 5 }],
+    lunges: [],
     hitboxes: [{ id: 'ao132_burst', offsetX: 0.9, offsetY: 0.95, radius: 1.85, activeStart: 24, activeEnd: 30, damage: 19, knockbackBase: 16.2, knockbackScaling: 1.34, angleDeg: 48, hitstun: 30, hitstop: 10, shieldDamage: 22, fxColor: '#c084fc', impact: 'super' }],
     projectiles: [],
   },
@@ -164,7 +164,7 @@ export const AOONI_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 42, cooldownFrames: 150, energyGain: 19,
     cancelWindow: { start: 28, end: 42, into: ['2', '312'] }, // 三連封線→衝撞/交叉
     animId: 'aooni_triple_naidan', vfxStyle: 'aooni_triple_naidan', sfxKey: 'aooni_triple_naidan', qualityStatus: 'needs_rework', designNote: '三蛋高低彈跳封路', fxColor: '#a855f7',
-    lunges: [{ frame: 7, vx: -3 }, { frame: 30, vx: 9 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 8, offsetX: 1.2, offsetY: 1.35, speedX: 14.5, speedY: 9.5, radius: 0.5, lifeFrames: 85, damage: 9, knockbackBase: 9.0, knockbackScaling: 0.78, angleDeg: 44, hitstun: 17, hitstop: 5, color: '#facc15', shape: 'orb', visualVariant: 'aooni_egg', gravityScale: 0.8, maxBounces: 3, restitution: 0.82, effect: { kind: 'slow', frames: 32 } },

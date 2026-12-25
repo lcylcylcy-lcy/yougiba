@@ -78,7 +78,7 @@ export const STEELGATE_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'double', totalFrames: 38, cooldownFrames: 76, energyGain: 14,
     armorFrames: [6, 16],
     animId: 'gate_bill_whip', vfxStyle: 'gate_bill_whip', sfxKey: 'gate_bill_whip', qualityStatus: 'needs_rework', designNote: 'fs218VfxEngine gate/whip：三道鞭弧', fxColor: '#eab308',
-    lunges: [{ frame: 8, vx: 5 }],
+    lunges: [],
     hitboxes: [{ id: 'g13_wh', offsetX: 2.6, offsetY: 1.25, radius: 2.0, activeStart: 10, activeEnd: 22, damage: 16, knockbackBase: 12.8, knockbackScaling: 1.04, angleDeg: 44, hitstun: 24, hitstop: 7, shieldDamage: 18, fxColor: '#eab308', impact: 'heavy' }],
     projectiles: [],
   },
@@ -162,7 +162,7 @@ export const STEELGATE_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     category: 'triple', totalFrames: 50, cooldownFrames: 178, energyGain: 19,
     armorFrames: [6, 20],
     animId: 'gate_coin_cannon', vfxStyle: 'gate_coin_cannon', sfxKey: 'gate_coin_cannon', qualityStatus: 'needs_rework', designNote: 'fs218VfxEngine gate/cannon：三段金', fxColor: '#eab308',
-    lunges: [{ frame: 8, vx: -3 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 10, offsetX: 1.2, offsetY: 1.45, speedX: 14, speedY: 6.5, radius: 0.62, lifeFrames: 75, damage: 11, knockbackBase: 10.6, knockbackScaling: 0.92, angleDeg: 45, hitstun: 21, hitstop: 6, color: '#f59e0b', shape: 'star' },

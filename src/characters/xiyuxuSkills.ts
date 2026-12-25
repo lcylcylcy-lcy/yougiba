@@ -15,7 +15,7 @@ export const XIYUXU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/xiyuxu/1.png`, attackType: '連射掃射', rangeLabel: '遠距離',
     category: 'single', totalFrames: 34, cooldownFrames: 32, energyGain: 9,
     animId: 'xiyu_gatling', vfxStyle: 'xiyu_gatling', sfxKey: 'xiyu_gatling', qualityStatus: 'needs_rework', designNote: 'fs218VfxEngine xiyu/proj：音符子彈五', fxColor: '#06b6d4',
-    lunges: [{ frame: 6, vx: -3 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 6, offsetX: 1.2, offsetY: 1.25, speedX: 26, speedY: 1.2, radius: 0.32, lifeFrames: 55, damage: 3, knockbackBase: 5.4, knockbackScaling: 0.45, angleDeg: 38, hitstun: 12, hitstop: 3, color: '#22d3ee', shape: 'blade' },
@@ -80,7 +80,7 @@ export const XIYUXU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/xiyuxu/13.png`, attackType: '彈跳投擲', rangeLabel: '遠距離',
     category: 'double', totalFrames: 34, cooldownFrames: 64, energyGain: 15,
     animId: 'xiyu_bite_grenade', vfxStyle: 'xiyu_bite_grenade', sfxKey: 'xiyu_bite_grenade', qualityStatus: 'needs_rework', designNote: 'fs218VfxEngine xiyu/whip：咬咬手雷拋', fxColor: '#0ea5e9',
-    lunges: [{ frame: 8, vx: 5 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [{ spawnFrame: 9, offsetX: 1.1, offsetY: 1.4, speedX: 13.5, speedY: 9.5, radius: 0.55, lifeFrames: 110, damage: 13, knockbackBase: 11.6, knockbackScaling: 0.95, angleDeg: 50, hitstun: 22, hitstop: 6, color: '#a855f7', shape: 'orb', gravityScale: 0.85, maxBounces: 3, restitution: 0.78, wallBounce: true }],
   },
@@ -166,7 +166,7 @@ export const XIYUXU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/xiyuxu/231.png`, attackType: '連發飛彈', rangeLabel: '全距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 158, energyGain: 21,
     animId: 'xiyu_triple_missile', vfxStyle: 'xiyu_triple_missile', sfxKey: 'xiyu_triple_missile', qualityStatus: 'needs_rework', designNote: 'fs218VfxEngine xiyu/cannon：三段飛', fxColor: '#818cf8',
-    lunges: [{ frame: 8, vx: -4 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 9, offsetX: 1.2, offsetY: 1.5, speedX: 20, speedY: 5, radius: 0.6, lifeFrames: 70, damage: 9, knockbackBase: 9.6, knockbackScaling: 0.85, angleDeg: 45, hitstun: 19, hitstop: 5, color: '#22d3ee', shape: 'orb' },

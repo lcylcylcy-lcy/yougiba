@@ -248,7 +248,7 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .hud-topbar button { width: 1.7rem; height: 1.7rem; }
   .hud-plates {
     gap: 0.35rem; flex-wrap: nowrap;
-    padding-left: 162px; padding-right: 264px;
+    padding-left: 160px; padding-right: 292px;
   }
   .hud-plate { flex: 1 1 0; width: auto !important; min-width: 0; }
   .hud-plate-portrait { display: none; } /* name+stocks+% need the width; % was clipping */
@@ -334,4 +334,21 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
 @media (min-height: 521px) {
   .enc-tagline { display: block; }
   .enc-card-foot { display: flex; }
+}
+
+/* li: no scrolling anywhere; screens fit one page, shrink instead */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+@media (max-height: 520px) {
+  .enc-side { gap: 0.35rem; padding: 0.5rem; }
+  .enc-inspector { gap: 0.35rem; padding: 0.5rem; font-size: 11px; }
+  .enc-inspector img { max-height: 44px; }
+}
+.hud-plate { backdrop-filter: blur(10px); border-radius: 14px; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hud-plate-body { padding: 0.2rem 0.35rem; }
+  .hud-plate-body .rounded-full { width: 7px; height: 7px; }
+  .hud-pct { font-size: 1.05rem !important; }
+  .hud-pct-sub { font-size: 0.62rem !important; }
 }

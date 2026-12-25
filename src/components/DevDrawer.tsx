@@ -99,7 +99,7 @@ export function DevDrawer({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
+      <div className="flex-1 overflow-hidden p-4 space-y-4 text-sm">
         {tab === 'debug' && (
           <>
             <div className="space-y-2">

@@ -74,7 +74,7 @@ export const DONGGUA_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/donggua/13.png`, attackType: '中距鞭擊', rangeLabel: '遠距離',
     category: 'double', totalFrames: 34, cooldownFrames: 68, energyGain: 15,
     animId: 'donggua_mic_whip', vfxStyle: 'donggua_mic_whip', sfxKey: 'donggua_mic_whip', qualityStatus: 'needs_rework', designNote: '專屬VFX模組dongguaVfx→fs218引擎whip：', fxColor: '#ec4899',
-    lunges: [{ frame: 8, vx: 6 }],
+    lunges: [],
     hitboxes: [{ id: 'd13_whip', offsetX: 2.8, offsetY: 1.25, radius: 2.1, activeStart: 9, activeEnd: 20, damage: 13, knockbackBase: 11.4, knockbackScaling: 0.92, angleDeg: 44, hitstun: 22, hitstop: 6, shieldDamage: 15, fxColor: '#ec4899', impact: 'heavy' }],
     projectiles: [],
   },
@@ -155,7 +155,7 @@ export const DONGGUA_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/donggua/231.png`, attackType: '連發星砲', rangeLabel: '全距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 162, energyGain: 21,
     animId: 'donggua_joy_cannon', vfxStyle: 'donggua_joy_cannon', sfxKey: 'donggua_joy_cannon', qualityStatus: 'needs_rework', designNote: '專屬VFX模組dongguaVfx→fs218引擎canno', fxColor: '#facc15',
-    lunges: [{ frame: 8, vx: -4 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 9, offsetX: 1.2, offsetY: 1.4, speedX: 14.5, speedY: 6.5, radius: 0.66, lifeFrames: 75, damage: 9, knockbackBase: 9.4, knockbackScaling: 0.82, angleDeg: 45, hitstun: 19, hitstop: 5, color: '#f472b6', shape: 'star' },

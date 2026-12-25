@@ -35,7 +35,7 @@ function parseSlot(raw: unknown, slot: 0 | 1 | 2 | 3, validChars: Set<string>): 
     controller: CONTROLLERS.includes(s.controller as SlotController) ? (s.controller as SlotController) : slot === 0 ? 'human' : 'ai',
     characterId: s.characterId,
     team: TEAMS.includes(s.team as TeamColor) ? (s.team as TeamColor) : 'none',
-    aiLevel: clampInt(s.aiLevel, 1, 9, 5),
+    aiLevel: clampInt(s.aiLevel, 0, 9, 5),
   };
 }
 

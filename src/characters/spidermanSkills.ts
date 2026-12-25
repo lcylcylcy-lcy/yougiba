@@ -42,7 +42,7 @@ export const SPIDERMAN_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/spiderman/12.png`, attackType: '連射壓制', rangeLabel: '遠距離',
     category: 'double', totalFrames: 30, cooldownFrames: 62, energyGain: 14,
     animId: 'spidey_12_twin', vfxStyle: 'spidey_twin_stream', sfxKey: 'spidey_twin_thwip', qualityStatus: 'needs_rework', designNote: '上下雙股編織束錯拍連射', fxColor: '#f8fafc',
-    lunges: [{ frame: 5, vx: -3 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 6, offsetX: 1.1, offsetY: 1.55, speedX: 26, speedY: 0, radius: 0.44, lifeFrames: 62, damage: 6, knockbackBase: 5.8, knockbackScaling: 0.45, angleDeg: 28, hitstun: 15, hitstop: 3, color: '#ffffff', shape: 'web' },

@@ -141,7 +141,7 @@ function FighterPlate({
 
           <div className="flex items-baseline tabular-nums">
             <span
-              className="font-black tracking-tight"
+              className="hud-pct font-black tracking-tight"
               style={{
                 fontSize: 'clamp(1.35rem, 2.5vw, 1.95rem)',
                 color: pctColor,
@@ -151,7 +151,7 @@ function FighterPlate({
               {whole}
             </span>
             <span
-              className="font-bold ml-px"
+              className="hud-pct-sub font-bold ml-px"
               style={{
                 fontSize: 'clamp(0.75rem, 1.1vw, 0.95rem)',
                 color: pctColor,

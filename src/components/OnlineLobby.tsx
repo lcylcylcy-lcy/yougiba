@@ -198,7 +198,7 @@ export default function OnlineLobby({
   const allReady = players.length >= 2 && players.every((p) => !p.online || p.ready || p.slot === mySlot);
 
   return (
-    <div className="screen-in absolute inset-0 z-40 flex items-center justify-center bg-[#050d1f]/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div className="screen-in absolute inset-0 z-40 flex items-center justify-center bg-[#050d1f]/70 backdrop-blur-sm p-4 overflow-hidden">
       <div className="w-full max-w-sm border border-white/15 rounded-[28px] bg-[#0f1c38] p-6 text-white shadow-[0_10px_24px_rgba(2,6,24,0.45)]">
         <div className="mb-1 text-2xl font-black">線上對戰</div>
         <p className="mb-4 text-xs text-zinc-300">{status}</p>
