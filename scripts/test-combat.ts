@@ -11,6 +11,7 @@ import { KO_HITSTOP_FRAMES, computeKnockbackSpeed, effectiveHitstopFrames } from
 import { createInitialState, stepSimulation } from '../src/core/simulation';
 import { computeStateHash } from '../src/core/netcode';
 import { EMPTY_INPUT, FrameInput, GameStateSnapshot, MatchConfig } from '../src/core/types';
+import { computeAIInput } from '../src/core/ai';
 
 let failures = 0;
 function check(name: string, cond: boolean, detail = '') {
@@ -264,6 +265,38 @@ console.log('4-player brawl stability + determinism');
   check('projectiles bounded', a.s.projectiles.length < 200,
     `proj=${a.s.projectiles.length}`);
   console.log(`  (brawl: hits=${a.hitEvents} kos=${a.koEvents} phase=${a.s.phase} frame=${a.s.frame})`);
+}
+
+console.log('218FS newcomers AI brawl (aooni/steelgate/donggua/xiyuxu)');
+{
+  const NEWBRAWL = config([
+    { slot: 0, controller: 'ai', characterId: 'aooni', team: 'none', aiLevel: 7 },
+    { slot: 1, controller: 'ai', characterId: 'steelgate', team: 'none', aiLevel: 7 },
+    { slot: 2, controller: 'ai', characterId: 'donggua', team: 'none', aiLevel: 7 },
+    { slot: 3, controller: 'ai', characterId: 'xiyuxu', team: 'none', aiLevel: 7 },
+  ], 5);
+  function runNew() {
+    const s = fightingState(NEWBRAWL);
+    let hits = 0; let kos = 0;
+    for (let f = 0; f < 3600; f++) {
+      const inputs = [0, 1, 2, 3].map((slot) =>
+        computeAIInput(s, slot as 0 | 1 | 2 | 3, 7)) as [FrameInput, FrameInput, FrameInput, FrameInput];
+      step(s, NEWBRAWL, inputs);
+      for (const ev of s.events) {
+        if (ev.type === 'hit' && !ev.blocked) hits++;
+        if (ev.type === 'ko') kos++;
+      }
+      if (s.phase === 'ko_slow' || s.phase === 'match_over') break;
+    }
+    return { s, hits, kos, hash: computeStateHash(s) };
+  }
+  const a = runNew();
+  const b = runNew();
+  check('newcomers AI actually fights', a.hits > 10, `hits=${a.hits}`);
+  check('newcomers deterministic hash', a.hash === b.hash);
+  check('newcomers state finite', a.s.fighters.every((f) =>
+    Number.isFinite(f.x) && Number.isFinite(f.y) && f.damagePercent <= 999));
+  console.log(`  (newcomers: hits=${a.hits} kos=${a.kos} phase=${a.s.phase} frame=${a.s.frame})`);
 }
 
 if (failures > 0) {

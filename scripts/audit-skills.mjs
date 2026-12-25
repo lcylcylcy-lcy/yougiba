@@ -1,6 +1,6 @@
-// 60 招資產稽核：每角色 15 招資料、圖示檔、VFX 實作、sfx case、動畫 case、幀數合理性
+// 120 招資產稽核：每角色 15 招資料、圖示檔、VFX 實作、sfx case、動畫 case、幀數合理性
 import fs from 'node:fs';
-const chars = [['pikachu', 'pikachuSkills'], ['cinnamoroll', 'cinnamorollSkills'], ['spiderman', 'spidermanSkills'], ['avocado', 'avocadoSkills']];
+const chars = [['pikachu', 'pikachuSkills'], ['cinnamoroll', 'cinnamorollSkills'], ['spiderman', 'spidermanSkills'], ['avocado', 'avocadoSkills'], ['aooni', 'aooniSkills'], ['steelgate', 'steelgateSkills'], ['donggua', 'dongguaSkills'], ['xiyuxu', 'xiyuxuSkills']];
 const order = ['1', '2', '3', '12', '21', '13', '31', '23', '32', '123', '132', '213', '231', '312', '321'];
 // VFX 實作可分佈於 vfx.ts 與 vfx/ 專屬模組
 const vfxAll = fs.readFileSync('src/game/vfx.ts', 'utf8')
@@ -64,5 +64,17 @@ const pikaClasses = ['PikachuZigzagBlinkVfx','PikachuRepelBurstVfx','PikachuChar
 const pikaClassMissing = pikaClasses.filter((c) => !vfxAll.includes(`class ${c}`));
 if (pikaClassMissing.length) { console.error(`PIKA BESPOKE VFX CLASSES MISSING: ${pikaClassMissing.join(',')}`); fail++; }
 
-console.log(fail ? `AUDIT FAILED (${fail})` : 'AUDIT OK: 60 skills data+icons+vfx+sfx+anim present');
+// 218FS 四角色門檻：15 招專屬 sfx 全唯一 + qualityStatus 齊全 + 專屬 VFX 模組 15 case
+for (const [file, prefix, vfxFile] of [['aooniSkills','aooni_','aooniVfx'],['steelgateSkills','gate_','steelgateVfx'],['dongguaSkills','donggua_','dongguaVfx'],['xiyuxuSkills','xiyu_','xiyuxuVfx']]) {
+  const src = fs.readFileSync(`src/characters/${file}.ts`, 'utf8');
+  const sfx = [...src.matchAll(new RegExp(`sfxKey:\\s*'(${prefix}[^']+)'`, 'g'))].map((m) => m[1]);
+  if (sfx.length !== 15 || new Set(sfx).size !== 15) { console.error(`${file} SFX NOT 15 UNIQUE: ${sfx.length}/${new Set(sfx).size}`); fail++; }
+  if ((src.match(/qualityStatus:/g) || []).length !== 15) { console.error(`${file} qualityStatus != 15`); fail++; }
+  const vfx = fs.existsSync(`src/game/vfx/${vfxFile}.ts`) ? fs.readFileSync(`src/game/vfx/${vfxFile}.ts`, 'utf8') : '';
+  const styles = [...src.matchAll(/vfxStyle:\s*'([^']+)'/g)].map((m) => m[1]);
+  const missingCases = styles.filter((st) => !vfx.includes(`case '${st}'`));
+  if (missingCases.length) { console.error(`${file} VFX MODULE MISSING CASES: ${missingCases.join(',')}`); fail++; }
+}
+
+console.log(fail ? `AUDIT FAILED (${fail})` : 'AUDIT OK: 120 skills data+icons+vfx+sfx+anim present');
 process.exit(fail ? 1 : 0);
