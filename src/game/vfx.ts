@@ -1335,15 +1335,14 @@ export class VFXManager {
           0.42 * scale, a - Math.PI / 2, 0, { delay: delay + i * 0.022, scaleY: 0.55 });
       }
     } else if (family === 'aooni') {
-      // 奶蛋：黃蛋球 + 青綠鬼火環
-      for (let i = 0; i < count; i++) {
-        const a = ang + (i - (count - 1) / 2) * 0.7;
-        this.spawnBasic('dust', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.38,
-          Math.cos(a) * 5.4, Math.sin(a) * 5.4 + 1.4, 0, 0.5, '#f7d038', 0.85 * scale, a, 8,
-          { delay: delay + i * 0.04, gravity: 9, scaleY: 1.25 });
-        this.spawnBasic('ring', x + Math.cos(a) * 0.6 * scale, y + Math.sin(a) * 0.6 * scale, 0.36,
-          Math.cos(a) * 4.2, Math.sin(a) * 4.2 + 1, 0, 0.42, i % 2 ? pal.secondary : pal.main, 0.55 * scale, 0, 6,
-          { delay: delay + i * 0.04 });
+      // 青鬼：爪痕撕裂月牙，緩慢停留，不噴蛋不噴環
+      for (let i = 0; i < Math.min(count, 3); i++) {
+        const off = (i - 1) * 0.34 * scale;
+        this.spawnBasic('slash', x + Math.cos(ang) * 0.45 * scale - Math.sin(ang) * off,
+          y + Math.sin(ang) * 0.45 * scale + Math.cos(ang) * off, 0.4,
+          Math.cos(ang) * 1.3, Math.sin(ang) * 1.3, 0, 0.55,
+          i === 1 ? '#ccfbf1' : pal.main, 1.15 * scale, ang, 0,
+          { delay: delay + i * 0.045, scaleY: 0.8 });
       }
     } else if (family === 'gate') {
       // 金幣：金圓環翻滾 + 鋼灰火花
@@ -1495,6 +1494,25 @@ export class VFXManager {
       }
       return;
     }
+    if (family === 'aooni') {
+      // 青鬼命中：撕裂爪痕停留 + 黏液垂滴，不噴火花
+      const claws = 2 + tier;
+      for (let i = 0; i < claws; i++) {
+        const off = (i - (claws - 1) / 2) * 0.36;
+        this.spawnBasic('slash', x - Math.sin(ang) * off, y + Math.cos(ang) * off, 0.45,
+          dirX * 1.6, dirY * 1.6, 0, 0.5 + tier * 0.07,
+          i % 2 ? '#ccfbf1' : pal.main, 1.25 + tier * 0.42, ang, 0,
+          { delay: i * 0.04, scaleY: 0.78 });
+      }
+      this.spawnBasic('slash', x, y, 0.43, dirX * 1.1, dirY * 1.1, 0, 0.55 + tier * 0.07,
+        '#0a1f1c', 1.05 + tier * 0.38, ang, 0, { delay: 0.02, scaleY: 0.5 });
+      for (let i = 0; i < 2 + tier; i++) {
+        this.spawnBasic('dust', x + (i - 1) * 0.3, y - 0.25, 0.38,
+          dirX * 0.8, -1.6 - i * 0.4, 0, 0.6, '#f7d038', 0.5 + tier * 0.1, 0, 0,
+          { delay: 0.06 + i * 0.05, gravity: 7, scaleY: 1.7 });
+      }
+      return;
+    }
     // 1) Tiny family-pale hit point (was a big white core: light pollution).
     this.spawnBasic('core', x, y, 0.48, 0, 0, 0, 0.13 + tier * 0.015, pal.pale, 0.34 + tier * 0.13, ang, 2.6);
     // 2) Coloured starburst behind the core.
@@ -1548,7 +1566,8 @@ export class VFXManager {
     for (const ev of events) {
       if (ev.type === 'skill_cast') {
         this.spawnSkillCastVfx(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
-        this.spawnCastLayer(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
+        // 青鬼：專屬特效語言已完整，不再疊通用噴粒子層（li：都是噴一些東西）
+        if (!ev.vfxStyle.startsWith('aooni_')) this.spawnCastLayer(ev.vfxStyle, ev.x, ev.y, ev.facing, ev.color);
       } else if (ev.type === 'hit') {
         const attacker = fighters.find((q) => q.slot === ev.victimSlot)?.lastAttackerSlot ?? null;
         this.spawnHitBurst(ev.x, ev.y, ev.dirX, ev.dirY, ev.color, ev.impact, ev.blocked, familyOfSlot(attacker) ?? familyOfColor(ev.color));
