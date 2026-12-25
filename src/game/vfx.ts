@@ -5,7 +5,7 @@ import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
 import { createAvocadoVfx } from './vfx/avocadoVfx';
-import { createAooniVfx } from './vfx/aooniVfx';
+import { createAooniVfx, makeAooniEggMesh } from './vfx/aooniVfx';
 import { createSteelgateVfx } from './vfx/steelgateVfx';
 import { createDongguaVfx } from './vfx/dongguaVfx';
 import { createXiyuxuVfx } from './vfx/xiyuxuVfx';
@@ -1874,11 +1874,14 @@ export class VFXManager {
     // Live Projectiles (skip projectiles rendered by bespoke standalone VFX modules!)
     const activeProj = new Set<number>();
     for (const proj of projectiles) {
-      if (proj.visualVariant) continue;
+      if (proj.visualVariant && proj.visualVariant !== 'aooni_egg') continue;
       activeProj.add(proj.id);
       let obj = this.projMeshes.get(proj.id);
       if (!obj) {
-        if (proj.shape === 'cloud') {
+        if (proj.visualVariant === 'aooni_egg') {
+          // Aooni Part 1: live egg is a real 3D naidan model, not an orb.
+          obj = makeAooniEggMesh(1);
+        } else if (proj.shape === 'cloud') {
           const mat = this.acquireMat(`projcloud:${proj.color}`, () => new THREE.MeshStandardMaterial({
             color: proj.color,
             emissive: proj.color,
@@ -1911,7 +1914,18 @@ export class VFXManager {
         this.group.add(obj);
       }
       obj.position.set(proj.x, proj.y, 0);
-      if (proj.shape === 'bolt') {
+      if (proj.visualVariant === 'aooni_egg') {
+        // Soft sticky egg: squash on bounce, eyes lead the flight direction.
+        const bounceAge = (obj.userData.eggBounceCount as number | undefined) !== (proj.bounceCount ?? 0)
+          ? 0 : ((obj.userData.eggBounceAge as number | undefined) ?? 1) + dt;
+        obj.userData.eggBounceCount = proj.bounceCount ?? 0;
+        obj.userData.eggBounceAge = bounceAge;
+        const squash = bounceAge < 0.22 ? Math.sin((bounceAge / 0.22) * Math.PI) * 0.34 : 0;
+        const base = proj.radius * 0.88;
+        obj.scale.set(base * (1 + squash), base * (1 - squash), base);
+        obj.rotation.z = Math.atan2(proj.vy, Math.abs(proj.vx)) * 0.35 * Math.sign(proj.vx || 1);
+        obj.rotation.y = proj.vx >= 0 ? 0.35 : -0.35;
+      } else if (proj.shape === 'bolt') {
         obj.scale.setScalar(proj.radius * 0.34);
         obj.rotation.z = Math.atan2(proj.vy, proj.vx) - Math.PI * 0.5;
       } else if (proj.shape === 'cloud') {
