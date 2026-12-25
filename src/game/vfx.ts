@@ -5,7 +5,7 @@ import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
 import { createAvocadoVfx } from './vfx/avocadoVfx';
-import { createAooniVfx, makeAooniEggMesh, makeAooniCloneMesh, makeAooniBoltMesh } from './vfx/aooniVfx';
+import { createAooniVfx, createAooniHitVfx, makeAooniEggMesh, makeAooniCloneMesh, makeAooniBoltMesh } from './vfx/aooniVfx';
 import { createSteelgateVfx } from './vfx/steelgateVfx';
 import { createDongguaVfx } from './vfx/dongguaVfx';
 import { createXiyuxuVfx } from './vfx/xiyuxuVfx';
@@ -1402,66 +1402,9 @@ export class VFXManager {
     const put = (k: FxKind, dx: number, dy: number, vx: number, vy: number, life: number, color: string, scale: number, rot = 0, delay = 0, scaleY?: number) =>
       this.spawnBasic(k, x + dx, y + dy, 0.45, vx, vy, 0, life, color, scale * s, rot, 0, { delay, scaleY });
     if (family === 'aooni') {
-      switch (skillId) {
-        case '1': // egg splat: yolk drip down
-          put('burst', 0, 0.1, dirX, 0.5, 0.3, '#facc15', 0.55);
-          for (let i = 0; i < 3; i++) put('dust', (i - 1) * 0.28, -0.2, dirX * 0.6, -2 - i, 0.55, '#f7d038', 0.42, 0, i * 0.05, 1.7);
-          return;
-        case '2': // clone bite: two teal streaks converging
-          put('streak', -dirX * 0.5, 0.35, dirX * 7, -1.5, 0.28, '#14b8a6', 0.8, ang, 0, 3.2);
-          put('streak', -dirX * 0.5, -0.35, dirX * 7, 1.5, 0.28, '#99f6e4', 0.8, ang, 0, 3.2);
-          return;
-        case '3': // gaze: magenta eyes pop, no slash
-          for (let i = 0; i < 3; i++) put('burst', (i - 1) * 0.55, (i % 2) * 0.4 - 0.1, 0, 1.2, 0.45, i === 1 ? '#e879f9' : '#a855f7', 0.5, 0, i * 0.06);
-          return;
-        case '12': // shin slap: gold star low
-          put('star', 0, -0.45, dirX * 2, 2.5, 0.4, '#f59e0b', 0.85, 0.4);
-          put('dust', 0, -0.7, dirX * 3, 0.6, 0.45, '#d6d3d1', 0.7);
-          return;
-        case '21': // orbit eggs: two yolk pops either side
-          put('burst', -0.7, 0.15, -2.5, 1.5, 0.35, '#facc15', 0.5);
-          put('burst', 0.7, 0.15, 2.5, 1.5, 0.35, '#fde047', 0.5);
-          return;
-        case '13': // claw: the ONLY triple slash
-          for (let i = 0; i < 3; i++) put('slash', -Math.sin(ang) * (i - 1) * 0.36, Math.cos(ang) * (i - 1) * 0.36, dirX * 1.6, dirY * 1.6, 0.5, i === 1 ? '#ccfbf1' : '#2dd4bf', 0.85, ang, i * 0.04, 0.78);
-          return;
-        case '31': // pounce bite: purple V
-          put('streak', -dirX * 0.4, 0.5, dirX * 6, -3.5, 0.3, '#6d28d9', 0.85, ang - 0.5, 0, 3.2);
-          put('streak', -dirX * 0.4, -0.5, dirX * 6, 3.5, 0.3, '#a855f7', 0.85, ang + 0.5, 0, 3.2);
-          return;
-        case '23': // thunder: gold bolt column
-          for (let i = 0; i < 3; i++) put('bolt', dirX * i * 0.4, i * 0.45, dirX * 4, 3, 0.32, i === 1 ? '#fef08a' : '#facc15', 0.3, -0.5, i * 0.03);
-          return;
-        case '32': // ceiling slam: grey dust ring flat
-          put('dust', -0.8, -0.55, -3.5, 0.8, 0.5, '#a8a29e', 1.0);
-          put('dust', 0.8, -0.55, 3.5, 0.8, 0.5, '#78716c', 1.0);
-          put('burst', 0, -0.3, 0, 1, 0.3, '#7c3aed', 0.6);
-          return;
-        case '123': // corridor laugh waves: pink crescents in a row
-          for (let i = 0; i < 3; i++) put('slash', dirX * i * 0.55, 0.25 - i * 0.25, dirX * 3.5, 0, 0.42, i % 2 ? '#f472b6' : '#a855f7', 0.58, ang, i * 0.07, 1.25);
-          return;
-        case '132': // egg burst: yolk explosion
-          put('burst', 0, 0, 0, 0, 0.4, '#facc15', 1.15);
-          for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; put('dust', Math.cos(a) * 0.5, Math.sin(a) * 0.5, Math.cos(a) * 4, Math.sin(a) * 4, 0.5, '#f7d038', 0.45, 0, 0.03, 1.5); }
-          return;
-        case '213': // barrier shove: teal dome push
-          put('burst', 0, 0.1, dirX * 2.5, 0, 0.45, '#14b8a6', 0.9); put('slash', dirX * 0.6, 0.1, dirX * 3, 0, 0.4, '#99f6e4', 0.55, ang, 0.05, 1.1);
-          return;
-        case '231': // triple eggs: three staggered yolk pops
-          for (let i = 0; i < 3; i++) put('burst', dirX * i * 0.5, 0.45 - i * 0.4, dirX * 3, 1, 0.35, ['#facc15', '#fde047', '#eab308'][i], 0.55, 0, i * 0.06);
-          return;
-        case '312': // ghost cross: X of teal+magenta
-          put('slash', 0, 0, dirX, 0, 0.5, '#0d9488', 0.95, 0.7, 0, 0.8);
-          put('slash', 0, 0, dirX, 0, 0.5, '#e879f9', 0.95, -0.7, 0.05, 0.8);
-          return;
-        case '321': // descent: red moon bite
-          put('burst', 0, 0.35, 0, 0, 0.55, '#dc2626', 1.3);
-          put('slash', 0, -0.2, dirX * 2, -1, 0.5, '#fca5a5', 0.85, ang, 0.06, 0.7);
-          return;
-        default:
-          put('burst', 0, 0, dirX * 2, 1, 0.35, pal.main, 0.7);
-          return;
-      }
+      // 貼圖命中爆發：真的打中才在接觸點 pop（aooniVfx createAooniHitVfx）
+      this.spawnBespoke(createAooniHitVfx(skillId, x, y, dirX, dirY, tier));
+      return;
     }
     // Other families: family shape x skill composition.
     const c1 = pal.main, c2 = pal.secondary;
