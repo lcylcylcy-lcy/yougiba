@@ -63,11 +63,11 @@ export function ResultsScreen({
         : '對戰結束!';
 
   return (
-    <div className="screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+    <div className="results-screen screen-in pointer-events-none absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
       {/* Top Winner Ribbon (center kept open for the live 3D Victory Podium!) */}
       <div className="flex items-start justify-between">
         <div
-          className="px-6 sm:px-9 py-2.5 bg-yellow-300 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-3"
+          className="results-banner px-6 sm:px-9 py-2.5 bg-yellow-300 border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] flex items-center gap-3"
         >
           <Trophy
             className="w-7 h-7 sm:w-9 sm:h-9 text-[#f59e0b]"
@@ -85,8 +85,8 @@ export function ResultsScreen({
       </div>
 
       {/* Bottom Scoreboard + Action Bar */}
-      <div className="pointer-events-auto flex flex-col gap-3 max-w-5xl w-full mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div className="results-bottom pointer-events-auto flex flex-col gap-3 max-w-5xl w-full mx-auto">
+        <div className="results-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {ranked.map((f, idx) => {
             const def = getCharacter(f.characterId);
             const slotCol = PLAYER_COLORS[f.slot];
@@ -127,7 +127,7 @@ export function ResultsScreen({
                     ))}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1 p-2.5 text-xs font-black tabular-nums">
+                <div className="results-stats grid grid-cols-2 gap-x-2 gap-y-1 p-2.5 text-xs font-black tabular-nums">
                   <div className="flex justify-between">
                     <span className={isFirst ? 'text-black/70' : 'text-zinc-400'}>得分</span>
                     <span>{f.kos - f.falls >= 0 ? '+' : ''}{f.kos - f.falls}</span>
@@ -159,7 +159,7 @@ export function ResultsScreen({
         </div>
 
         {/* Navigation Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="results-actions flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={onRematch}
             className="flex items-center gap-2 px-7 py-3 bg-[#1689ff] hover:bg-[#3aa0ff] text-yellow-300 font-black text-base border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)]"

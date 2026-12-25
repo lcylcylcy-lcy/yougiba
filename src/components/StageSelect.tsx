@@ -32,7 +32,7 @@ export function StageSelect({
   };
 
   return (
-    <div className="screen-in pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto bg-[#081426]/80 backdrop-blur-sm">
+    <div className="stage-select screen-in pointer-events-auto absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto bg-[#081426]/80 backdrop-blur-sm">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -60,10 +60,10 @@ export function StageSelect({
       </div>
 
       {/* Center Split: Large Stage Preview + Rules */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 my-4 flex-1 items-center max-w-6xl mx-auto w-full">
+      <div className="stage-main grid grid-cols-1 lg:grid-cols-12 gap-5 my-4 flex-1 items-center max-w-6xl mx-auto w-full min-h-0">
         {/* Stage Showcase & Thumbnails */}
-        <div className="lg:col-span-7 flex flex-col gap-3">
-          <div className="relative aspect-[16/9] w-full overflow-hidden border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] bg-[#0a1730]">
+        <div className="stage-left lg:col-span-7 flex flex-col gap-3 min-h-0">
+          <div className="stage-preview relative aspect-[16/9] w-full overflow-hidden border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] bg-[#0a1730]">
             {stage.previewUrl && (
               <img
                 src={stage.previewUrl}
@@ -72,7 +72,7 @@ export function StageSelect({
                 className="w-full h-full object-cover"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-5">
+            <div className="stage-preview-info absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-5">
               <div className="text-xs font-black tracking-[0.2em] text-yellow-300">
                 {stage.themeLabel}
               </div>
@@ -91,7 +91,7 @@ export function StageSelect({
           </div>
 
           {/* 3 Stage Thumbnail Cards */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="stage-thumbs grid grid-cols-3 gap-3">
             {STAGES.map((st) => {
               const selected = st.id === config.stageId;
               return (
@@ -101,7 +101,7 @@ export function StageSelect({
                     onClickSound();
                     onChange({ ...config, stageId: st.id });
                   }}
-                  className={`relative aspect-[16/9] overflow-hidden border-[3px] transition-transform hover:scale-[1.03] ${
+                  className={`stage-thumb relative aspect-[16/9] overflow-hidden border-[3px] transition-transform hover:scale-[1.03] ${
                     selected
                       ? 'border-yellow-300 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
                       : 'border-white/15 shadow-[0_10px_24px_rgba(2,6,24,0.45)]'
@@ -132,7 +132,7 @@ export function StageSelect({
         </div>
 
         {/* Rules Panel */}
-        <div className="lg:col-span-5 bg-[#0f1c38] border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] p-5 text-white flex flex-col gap-5">
+        <div className="stage-rules lg:col-span-5 bg-[#0f1c38] border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] p-5 text-white flex flex-col gap-5">
           <div>
             <div className="text-xs font-black tracking-[0.2em] text-yellow-300 mb-2 flex items-center gap-1.5">
               <Trophy className="w-4 h-4" /> 對戰模式
