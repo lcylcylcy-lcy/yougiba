@@ -37,7 +37,7 @@ export type FighterState =
   | 'ko'
   | 'victory';
 
-export type CharacterModelArchetype = 'pikachu' | 'cinnamoroll' | 'spiderman' | 'avocado';
+export type CharacterModelArchetype = 'pikachu' | 'cinnamoroll' | 'spiderman' | 'avocado' | 'aooni' | 'steelgate' | 'donggua' | 'xiyuxu';
 
 export interface CharacterStats {
   weight: number;
