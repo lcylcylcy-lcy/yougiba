@@ -297,7 +297,7 @@ export default function App() {
 
       {/* TITLE SCREEN — Live 4-Player 3D Demo Behind Bold Console Logo */}
       {screen === 'title' && (
-        <div className="title-screen pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8 overflow-y-auto">
+        <div className="title-screen pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8 overflow-hidden">
           {/* Top-right Audio & Dev Buttons */}
           <div className="title-topbar pointer-events-auto flex items-center justify-end gap-2 shrink-0">
             <button
