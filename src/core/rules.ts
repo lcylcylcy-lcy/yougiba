@@ -98,7 +98,10 @@ export function computeKnockbackSpeed(
 ): number {
   const safeWeight = Math.max(62, weight);
   const pct = Math.max(0, damagePercent);
-  const pctTerm = knockbackScaling * (pct * 0.095 + pct * pct * 0.00038);
+  // Batch 33 (li: ">100% still on stage"): low% unchanged, high% much
+  // steeper past 55% so kill window actually kills (see table below).
+  const over = Math.max(0, pct - 55);
+  const pctTerm = knockbackScaling * (pct * 0.105 + over * over * 0.0022 + pct * pct * 0.00015);
   return (knockbackBase * 0.75 + pctTerm) * Math.pow(100 / safeWeight, 0.7) * powerMultiplier;
 }
 
@@ -108,4 +111,14 @@ export function nextRandom(rngState: number): { value: number; nextState: number
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   return { value, nextState: (rngState + 1) | 0 };
+}
+
+/** High-% launches flatten toward horizontal (batch 33): authored angles
+ *  average 47-67deg, so at 110%+ victims popped straight up and landed
+ *  back on stage. Past 70% the angle eases down up to 16deg (floor 32deg),
+ *  converting vertical pop into side blast-zone travel. Low% untouched. */
+export function effectiveLaunchAngleDeg(angleDeg: number, damagePercent: number): number {
+  if (angleDeg <= 45) return angleDeg;
+  const flatten = Math.min(16, Math.max(0, damagePercent - 70) * 0.27);
+  return Math.max(32, angleDeg - flatten);
 }

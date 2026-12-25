@@ -40,6 +40,7 @@ import {
   SUPER_CUTSCENE_FRAMES,
   computeKnockbackSpeed,
   effectiveHitstopFrames,
+  effectiveLaunchAngleDeg,
   getItemSpawnInterval,
   nextRandom,
 } from './rules';
@@ -505,7 +506,7 @@ function applyHit(
     }
   }
 
-  const rad = (hitbox.angleDeg * Math.PI) / 180;
+  const rad = (effectiveLaunchAngleDeg(hitbox.angleDeg, victim.damagePercent) * Math.PI) / 180; // batch 33 high-% flatten
   const dirX = Math.cos(rad) * attackDirX;
   const dirY = Math.sin(rad);
 
@@ -824,9 +825,18 @@ export function stepSimulation(
           const lg = skill.lunges[li];
           if (f.stateFrame >= lg.frame) {
             f.appliedLungeIndices.push(li);
-            if (lg.blinkX) f.x += lg.blinkX * f.facing;
+            if (lg.blinkX) {
+              f.x += lg.blinkX * f.facing;
+              // Batch 33: a blink must not teleport you past the ledge into
+              // the blast zone (li: dash skills keep falling out).
+              const blinkLimit = stage.mainWidth * 0.5 + 3;
+              f.x = Math.max(-blinkLimit, Math.min(blinkLimit, f.x));
+            }
             if (lg.blinkY) f.y += lg.blinkY;
-            f.vx = lg.vx * f.facing;
+            // Batch 33: authored lunge vx runs to 28 u/s with almost no
+            // braking, so dash skills suicide offstage. Cap the burst;
+            // attack-state friction/drag below does the braking.
+            f.vx = Math.sign(lg.vx) * Math.min(Math.abs(lg.vx), 17) * f.facing;
             if (lg.vy !== undefined) {
               f.vy = lg.overrideY ? lg.vy : f.vy + lg.vy;
               if (lg.vy > 1) f.grounded = false;
@@ -875,6 +885,12 @@ export function stepSimulation(
         }
 
         if (f.stateFrame >= skill.totalFrames) {
+          // Batch 33: an air dash/lunge hands back one jump + a soft float
+          // so using it offstage is a recovery tool, not a death sentence.
+          if (!f.grounded && skill.lunges.some((lg) => Math.abs(lg.vx) >= 10)) {
+            f.jumpsRemaining = Math.max(f.jumpsRemaining, 1);
+            f.vy = Math.max(f.vy, -5);
+          }
           f.state = f.grounded ? 'idle' : 'fall';
           f.stateFrame = 0;
           f.activeSkillId = null;
@@ -981,14 +997,23 @@ export function stepSimulation(
         if (Math.abs(f.vx) <= drop) f.vx = 0;
         else f.vx -= Math.sign(f.vx) * drop;
       } else if (f.state === 'attack') {
-        const drop = GROUND_FRICTION * 0.2 * FIXED_DT;
+        const drop = GROUND_FRICTION * 0.6 * FIXED_DT; // batch 33 dash braking (was 0.2: ice-skate offstage)
         if (Math.abs(f.vx) <= drop) f.vx = 0;
         else f.vx -= Math.sign(f.vx) * drop;
       }
     } else {
-      const drag = (f.state === 'hitstun' ? HITSTUN_DRAG : AIR_DRAG) * FIXED_DT;
+      const drag = (f.state === 'hitstun' ? HITSTUN_DRAG : f.state === 'attack' ? 16 : AIR_DRAG) * FIXED_DT; // batch 33 air-lunge braking
       if (Math.abs(f.vx) <= drag) f.vx = 0;
       else f.vx -= Math.sign(f.vx) * drag;
+    }
+
+    // Batch 33 ledge brake: a grounded attack slide stops at the main
+    // platform edge instead of carrying you off (running off on purpose
+    // in idle/run state still works).
+    if (f.grounded && f.state === 'attack' && !f.onPassThrough) {
+      const ledge = stage.mainWidth * 0.5 + 0.25;
+      if (f.x > ledge - 1.0 && f.vx > 0) f.vx = Math.min(f.vx, Math.max(0, (ledge - f.x) * 8));
+      else if (f.x < -ledge + 1.0 && f.vx < 0) f.vx = Math.max(f.vx, Math.min(0, (-ledge - f.x) * 8));
     }
 
     f.x += f.vx * FIXED_DT;
