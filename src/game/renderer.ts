@@ -828,7 +828,7 @@ export class GameSceneManager {
     const evs = this.state.events;
     if (evs.length === 0) return;
 
-    this.vfx.handleEvents(evs);
+    this.vfx.handleEvents(evs, this.state.fighters);
 
     if (this.state.phase === 'attract') return;
 
