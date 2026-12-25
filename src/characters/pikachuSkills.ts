@@ -28,10 +28,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_orb',
     sfxKey: 'electric_static_hop',
     fxColor: '#ffca28',
-    lunges: [
-      { frame: 4, vx: -1.4 },
-      { frame: 11, vx: -2.8, vy: 2.2, overrideY: true },
-    ],
+    lunges: [{ frame: 11, vx: -2.8, vy: 2.2, overrideY: true }],
     hitboxes: [
       { id: 'p1_cheek_spark', offsetX: 0.92, offsetY: 1.05, radius: 0.78, activeStart: 10, activeEnd: 15, damage: 5, knockbackBase: 5.2, knockbackScaling: 0.42, angleDeg: 32, hitstun: 11, hitstop: 3, shieldDamage: 6, fxColor: '#ffd54f', impact: 'light' },
     ],
@@ -80,12 +77,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_dash',
     sfxKey: 'electric_zigzag',
     fxColor: '#fef08a',
-    lunges: [
-      { frame: 3, vx: 19, vy: 5.5, overrideY: true },
-      { frame: 9, vx: 8, vy: -8.5, overrideY: true },
-      { frame: 15, vx: 21, vy: 4.2, overrideY: true },
-      { frame: 21, vx: 3 },
-    ],
+    lunges: [{ frame: 3, vx: 19, vy: 5.5, overrideY: true }, { frame: 9, vx: 8, vy: -8.5, overrideY: true }, { frame: 15, vx: 21, vy: 4.2, overrideY: true }],
     hitboxes: [
       { id: 'p2_z1', offsetX: 0.9, offsetY: 0.95, radius: 1.0, activeStart: 4, activeEnd: 10, damage: 4, knockbackBase: 5.2, knockbackScaling: 0.35, angleDeg: 42, hitstun: 11, hitstop: 2, shieldDamage: 5, fxColor: '#fef08a', impact: 'light' },
       { id: 'p2_z2', offsetX: 1.05, offsetY: 0.85, radius: 1.1, activeStart: 12, activeEnd: 19, damage: 6, knockbackBase: 8.6, knockbackScaling: 0.68, angleDeg: 34, hitstun: 16, hitstop: 4, shieldDamage: 7, fxColor: '#7dd3fc', impact: 'medium' },
@@ -138,11 +130,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_spark_blink',
     sfxKey: 'electric_merge',
     fxColor: '#22d3ee',
-    lunges: [
-      { frame: 4, vx: -1.8 },
-      { frame: 14, vx: 25, vy: 2.0, overrideY: true, blinkX: 2.6 },
-      { frame: 24, vx: 3.5 },
-    ],
+    lunges: [{ frame: 14, vx: 25, vy: 2.0, overrideY: true, blinkX: 2.6 }],
     hitboxes: [
       { id: 'p12_merge', offsetX: 1.25, offsetY: 1.0, radius: 1.4, activeStart: 14, activeEnd: 22, damage: 13, knockbackBase: 11.9, knockbackScaling: 0.98, angleDeg: 38, hitstun: 22, hitstop: 7, shieldDamage: 13, fxColor: '#22d3ee', impact: 'heavy' },
     ],
@@ -170,10 +158,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_rebound_arc',
     sfxKey: 'electric_capacitor',
     fxColor: '#60a5fa',
-    lunges: [
-      { frame: 3, vx: -15.5, vy: 6.8, overrideY: true },
-      { frame: 15, vx: 5.5, vy: -1.5, overrideY: true },
-    ],
+    lunges: [{ frame: 3, vx: -15.5, vy: 6.8, overrideY: true }, { frame: 15, vx: 5.5, vy: -1.5, overrideY: true }],
     hitboxes: [
       { id: 'p21_kick', offsetX: 1.15, offsetY: 0.9, radius: 1.28, activeStart: 10, activeEnd: 18, damage: 8, knockbackBase: 7.6, knockbackScaling: 0.6, angleDeg: 40, hitstun: 16, hitstop: 4, shieldDamage: 9, fxColor: '#60a5fa', impact: 'medium' },
     ],
@@ -201,7 +186,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_thunder_pillar',
     sfxKey: 'electric_pillar',
     fxColor: '#38bdf8',
-    lunges: [{ frame: 4, vx: -2.2 }],
+    lunges: [],
     hitboxes: [
       { id: 'p13_bridge', offsetX: 2.1, offsetY: 1.0, radius: 1.35, activeStart: 16, activeEnd: 30, damage: 7, knockbackBase: 4.5, knockbackScaling: 0.25, angleDeg: 65, hitstun: 14, hitstop: 3, shieldDamage: 8, fxColor: '#fde047', impact: 'light' },
       { id: 'p13_strike_low', offsetX: 3.8, offsetY: 1.25, radius: 1.85, activeStart: 32, activeEnd: 42, damage: 16, knockbackBase: 13.4, knockbackScaling: 1.12, angleDeg: 82, hitstun: 28, hitstop: 9, shieldDamage: 20, fxColor: '#38bdf8', impact: 'heavy' },
@@ -228,7 +213,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_tail_whip',
     sfxKey: 'electric_ironwhip',
     fxColor: '#fb923c',
-    lunges: [{ frame: 9, vx: 7.2 }],
+    lunges: [],
     hitboxes: [
       { id: 'p31_front', offsetX: 1.85, offsetY: 1.0, radius: 1.48, activeStart: 9, activeEnd: 15, damage: 9, knockbackBase: 6.8, knockbackScaling: 0.45, angleDeg: 45, hitstun: 16, hitstop: 4, shieldDamage: 10, fxColor: '#fb923c', impact: 'medium' },
       { id: 'p31_back', offsetX: -1.75, offsetY: 1.05, radius: 1.52, activeStart: 16, activeEnd: 23, damage: 11, knockbackBase: 10.6, knockbackScaling: 0.9, angleDeg: 132, hitstun: 20, hitstop: 6, shieldDamage: 12, fxColor: '#e2e8f0', impact: 'heavy' },
@@ -255,10 +240,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_volt_upper',
     sfxKey: 'electric_lorentz',
     fxColor: '#34d399',
-    lunges: [
-      { frame: 5, vx: 8.8, vy: 21.8, overrideY: true },
-      { frame: 19, vx: 2.0, vy: 2.0, overrideY: true },
-    ],
+    lunges: [{ frame: 5, vx: 8.8, vy: 21.8, overrideY: true }, { frame: 19, vx: 2.0, vy: 2.0, overrideY: true }],
     hitboxes: [
       { id: 'p23_up1', offsetX: 0.72, offsetY: 1.32, radius: 1.45, activeStart: 5, activeEnd: 11, damage: 7, knockbackBase: 9.0, knockbackScaling: 0.55, angleDeg: 80, hitstun: 17, hitstop: 4, shieldDamage: 9, fxColor: '#34d399', impact: 'medium' },
       { id: 'p23_up2', offsetX: 0.88, offsetY: 1.68, radius: 1.65, activeStart: 12, activeEnd: 21, damage: 11, knockbackBase: 12.2, knockbackScaling: 1.05, angleDeg: 78, hitstun: 23, hitstop: 7, shieldDamage: 14, fxColor: '#fef08a', impact: 'heavy' },
@@ -285,11 +267,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_comet_slam',
     sfxKey: 'electric_ballslam',
     fxColor: '#fb923c',
-    lunges: [
-      { frame: 3, vx: 0, vy: 13.5, overrideY: true },
-      { frame: 14, vx: 17.5, vy: -19.5, overrideY: true },
-      { frame: 26, vx: 0, vy: 0, overrideY: true },
-    ],
+    lunges: [{ frame: 3, vx: 0, vy: 13.5, overrideY: true }, { frame: 14, vx: 17.5, vy: -19.5, overrideY: true }, { frame: 26, vx: 0, vy: 0, overrideY: true }],
     hitboxes: [
       { id: 'p32_dive', offsetX: 0.65, offsetY: 0.72, radius: 1.38, activeStart: 14, activeEnd: 22, damage: 10, knockbackBase: 8.8, knockbackScaling: 0.75, angleDeg: 295, hitstun: 20, hitstop: 5, shieldDamage: 12, fxColor: '#fde047', impact: 'medium' },
       { id: 'p32_roll', offsetX: 1.4, offsetY: 0.62, radius: 2.65, activeStart: 23, activeEnd: 31, damage: 14, knockbackBase: 12.6, knockbackScaling: 1.08, angleDeg: 64, hitstun: 25, hitstop: 8, shieldDamage: 19, fxColor: '#fb923c', impact: 'heavy' },
@@ -317,10 +295,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_sky_judgment',
     sfxKey: 'electric_faraday',
     fxColor: '#22d3ee',
-    lunges: [
-      { frame: 5, vx: 0, vy: 11.2, overrideY: true },
-      { frame: 20, vx: 0, vy: 0, overrideY: true },
-    ],
+    lunges: [{ frame: 5, vx: 0, vy: 11.2, overrideY: true }, { frame: 20, vx: 0, vy: 0, overrideY: true }],
     hitboxes: [
       { id: 'p123_cage_lock', offsetX: 3.6, offsetY: 1.6, radius: 2.45, activeStart: 18, activeEnd: 30, damage: 15, knockbackBase: 14.5, knockbackScaling: 1.24, angleDeg: 74, hitstun: 30, hitstop: 9, shieldDamage: 24, fxColor: '#22d3ee', impact: 'heavy' },
       { id: 'p123_pinch', offsetX: 3.6, offsetY: 2.4, radius: 2.6, activeStart: 31, activeEnd: 38, damage: 19, knockbackBase: 16.0, knockbackScaling: 1.38, angleDeg: 78, hitstun: 34, hitstop: 12, shieldDamage: 28, fxColor: '#c084fc', impact: 'super' },
@@ -349,11 +324,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_plasma_lance',
     sfxKey: 'electric_railgun',
     fxColor: '#60a5fa',
-    lunges: [
-      { frame: 4, vx: -4.2, vy: 12.5, overrideY: true },
-      { frame: 15, vx: 30, vy: -3.2, overrideY: true },
-      { frame: 29, vx: 3, vy: 0, overrideY: true },
-    ],
+    lunges: [{ frame: 4, vx: -4.2, vy: 12.5, overrideY: true }, { frame: 15, vx: 30, vy: -3.2, overrideY: true }, { frame: 29, vx: 3, vy: 0, overrideY: true }],
     hitboxes: [
       { id: 'p132_mach', offsetX: 2.2, offsetY: 1.25, radius: 2.1, activeStart: 15, activeEnd: 28, damage: 21, knockbackBase: 15.4, knockbackScaling: 1.35, angleDeg: 28, hitstun: 31, hitstop: 11, shieldDamage: 26, fxColor: '#60a5fa', impact: 'super' },
     ],
@@ -379,11 +350,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_volt_tornado',
     sfxKey: 'electric_aurora',
     fxColor: '#2dd4bf',
-    lunges: [
-      { frame: 5, vx: 16, vy: 1.5, overrideY: true },
-      { frame: 14, vx: -16, vy: 2.5, overrideY: true },
-      { frame: 23, vx: 12, vy: 4.5, overrideY: true },
-    ],
+    lunges: [{ frame: 5, vx: 16, vy: 1.5, overrideY: true }, { frame: 14, vx: -16, vy: 2.5, overrideY: true }, { frame: 23, vx: 12, vy: 4.5, overrideY: true }],
     hitboxes: [
       { id: 'p213_w1', offsetX: 0, offsetY: 1.3, radius: 2.45, activeStart: 6, activeEnd: 14, damage: 7, knockbackBase: 4.5, knockbackScaling: 0.25, angleDeg: 75, hitstun: 14, hitstop: 3, shieldDamage: 8, fxColor: '#2dd4bf', impact: 'medium' },
       { id: 'p213_w2', offsetX: 0, offsetY: 1.8, radius: 2.75, activeStart: 15, activeEnd: 23, damage: 7, knockbackBase: 5.0, knockbackScaling: 0.3, angleDeg: 85, hitstun: 15, hitstop: 3, shieldDamage: 8, fxColor: '#f472b6', impact: 'medium' },
@@ -441,11 +408,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_plasma_cross',
     sfxKey: 'electric_scope',
     fxColor: '#f472b6',
-    lunges: [
-      { frame: 7, vx: 20, vy: 4.5, overrideY: true },
-      { frame: 17, vx: -18, vy: -3.2, overrideY: true },
-      { frame: 26, vx: 0, vy: 0, overrideY: true },
-    ],
+    lunges: [{ frame: 7, vx: 20, vy: 4.5, overrideY: true }, { frame: 17, vx: -18, vy: -3.2, overrideY: true }, { frame: 26, vx: 0, vy: 0, overrideY: true }],
     hitboxes: [
       { id: 'p312_hw', offsetX: 1.8, offsetY: 1.3, radius: 1.9, activeStart: 8, activeEnd: 15, damage: 9, knockbackBase: 5.5, knockbackScaling: 0.3, angleDeg: 45, hitstun: 19, hitstop: 5, shieldDamage: 10, fxColor: '#22d3ee', impact: 'medium' },
       { id: 'p312_vw', offsetX: 1.8, offsetY: 1.3, radius: 1.95, activeStart: 17, activeEnd: 24, damage: 10, knockbackBase: 6.2, knockbackScaling: 0.35, angleDeg: 135, hitstun: 20, hitstop: 6, shieldDamage: 12, fxColor: '#f472b6', impact: 'heavy' },
@@ -473,7 +436,7 @@ export const PIKACHU_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     vfxStyle: 'pika_super_volt_ball',
     sfxKey: 'electric_emp',
     fxColor: '#fde047',
-    lunges: [{ frame: 19, vx: -5 }],
+    lunges: [],
     hitboxes: [
       { id: 'p321_siphon', offsetX: 0, offsetY: 1.4, radius: 2.05, activeStart: 8, activeEnd: 18, damage: 6, knockbackBase: 4.0, knockbackScaling: 0.2, angleDeg: 75, hitstun: 14, hitstop: 3, shieldDamage: 8, fxColor: '#fde047', impact: 'light' },
       { id: 'p321_emp', offsetX: 0, offsetY: 1.45, radius: 3.95, activeStart: 20, activeEnd: 34, damage: 22, knockbackBase: 17.4, knockbackScaling: 1.48, angleDeg: 55, hitstun: 36, hitstop: 13, shieldDamage: 34, fxColor: '#fde047', impact: 'super' },

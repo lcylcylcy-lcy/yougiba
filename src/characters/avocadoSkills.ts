@@ -68,7 +68,7 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/13.png`, attackType: '中距鞭擊', rangeLabel: '遠距離',
     category: 'double', totalFrames: 34, cooldownFrames: 68, energyGain: 15,
     animId: 'avo_13_vine', vfxStyle: 'avo_vine_whip', sfxKey: 'avo_vine_crack', qualityStatus: 'needs_rework', designNote: '螺旋藤鞭橫掃+鞭梢果核', fxColor: '#4ade80',
-    lunges: [{ frame: 8, vx: 6 }],
+    lunges: [],
     hitboxes: [{ id: 'a13_v', offsetX: 2.5, offsetY: 1.25, radius: 1.9, activeStart: 9, activeEnd: 20, damage: 14, knockbackBase: 11.8, knockbackScaling: 0.96, angleDeg: 44, hitstun: 22, hitstop: 6, shieldDamage: 15, fxColor: '#4ade80', impact: 'heavy' }],
     projectiles: [],
   },
@@ -149,7 +149,7 @@ export const AVOCADO_SKILLS: Record<SkillSequenceId, IndependentSkillDef> = {
     iconUrl: `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/skills/avocado/231.png`, attackType: '連發重砲', rangeLabel: '全距離',
     category: 'triple', totalFrames: 46, cooldownFrames: 162, energyGain: 21,
     animId: 'avo_231_cannon', vfxStyle: 'avo_triple_cannon', sfxKey: 'avo_triple_cannon', qualityStatus: 'needs_rework', designNote: '三段砲口環錯拍連射', fxColor: '#92400e',
-    lunges: [{ frame: 8, vx: -4 }],
+    lunges: [],
     hitboxes: [],
     projectiles: [
       { spawnFrame: 9, offsetX: 1.2, offsetY: 1.4, speedX: 15, speedY: 6.5, radius: 0.68, lifeFrames: 75, damage: 10, knockbackBase: 9.8, knockbackScaling: 0.85, angleDeg: 45, hitstun: 19, hitstop: 5, color: '#78350f', shape: 'pit' },
