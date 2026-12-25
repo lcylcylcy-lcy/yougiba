@@ -271,3 +271,46 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .mobile-skill-3 { right: 0; bottom: 0.55rem; }
   .mobile-skill-label { display: none; }
 }
+
+/* ── Batch 29: stage select + results fit one short-landscape screen ──
+   li: 選關卡一屏看全部不滑動；GAME 後結算/排名一屏看完。 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .stage-select {
+    padding: max(0.4rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right))
+             max(0.4rem, env(safe-area-inset-bottom)) max(0.7rem, env(safe-area-inset-left));
+    overflow: hidden; justify-content: flex-start;
+  }
+  .stage-select > div:first-child button { padding: 0.32rem 0.8rem; font-size: 0.78rem; }
+  .stage-select h2 { font-size: 1rem; line-height: 1.2; }
+  .stage-main {
+    grid-template-columns: 1.3fr 0.95fr; gap: 0.7rem; margin: 0.45rem auto 0;
+    align-items: stretch; flex: 1 1 auto; min-height: 0; width: 100%;
+  }
+  .stage-left { gap: 0.45rem; min-height: 0; }
+  .stage-preview { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
+  .stage-preview-info { padding: 0.6rem 0.8rem; }
+  .stage-preview-info h3 { font-size: 1.35rem; line-height: 1.1; }
+  .stage-preview-info p {
+    font-size: 0.66rem; line-height: 1.3; margin-top: 0.15rem;
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .stage-thumbs { gap: 0.45rem; flex-shrink: 0; }
+  .stage-thumb { aspect-ratio: auto; height: 52px; }
+  .stage-rules { padding: 0.6rem 0.75rem; gap: 0.5rem; overflow: hidden; justify-content: space-between; }
+  .stage-rules button { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  .stage-rules > div > div:first-child { margin-bottom: 0.3rem; }
+  .stage-rules > button:last-child { padding-top: 0.55rem; padding-bottom: 0.55rem; font-size: 1.15rem; }
+
+  .results-screen {
+    padding: max(0.45rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right))
+             max(0.45rem, env(safe-area-inset-bottom)) max(0.7rem, env(safe-area-inset-left));
+    overflow: hidden; gap: 0.45rem;
+  }
+  .results-banner { padding: 0.35rem 1rem; }
+  .results-banner .text-2xl { font-size: 1.25rem; line-height: 1.15; }
+  .results-bottom { gap: 0.5rem; }
+  .results-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
+  .results-stats { padding: 0.4rem 0.55rem; font-size: 10px; gap: 0.15rem 0.5rem; }
+  .results-actions { gap: 0.5rem; flex-wrap: nowrap; }
+  .results-actions button { padding: 0.45rem 0.9rem; font-size: 0.8rem; white-space: nowrap; }
+}
