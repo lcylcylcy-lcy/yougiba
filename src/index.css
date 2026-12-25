@@ -256,11 +256,12 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   /* Touch controls: smaller, lower, skill name strip removed (it clipped
      inside the round button) — number badge + icon carry the meaning. */
   .mobile-controls {
-    padding-bottom: max(3.4rem, calc(env(safe-area-inset-bottom) + 2.9rem));
+    padding-bottom: max(0.7rem, calc(env(safe-area-inset-bottom) + 0.4rem)); /* batch 33: thumb-low, was floating 3.4rem up */
     padding-left: max(0.7rem, env(safe-area-inset-left));
     padding-right: max(0.7rem, env(safe-area-inset-right));
   }
-  .mobile-joystick { width: 5.6rem; height: 5.6rem; }
+  .mobile-joystick { width: 12.25rem; height: 11rem; } /* batch 33 hit zone (was 5.6rem: tiny, dropped touch) */
+  .mobile-joystick-base { width: 8.5rem; height: 8.5rem; }
   .mobile-right { gap: 0.35rem; }
   .mobile-combo { padding: 0.2rem 0.55rem; }
   .mobile-cluster { width: 11rem; height: 7.2rem; }
