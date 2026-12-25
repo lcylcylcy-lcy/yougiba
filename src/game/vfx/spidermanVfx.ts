@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject, pooledBasicMaterial } from './pikaVfxHelpers';
 
 /**
  * 蜘蛛人專屬 VFX 模組（第三批，比照大耳狗第二批規格）。
@@ -27,11 +27,7 @@ const DEEPRED = '#dc2626';
 const BLUE = '#3b82f6';
 
 function mat(color: string, opacity: number, additive = false): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, depthWrite: false,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    side: THREE.DoubleSide,
-  });
+  return pooledBasicMaterial(color, opacity, additive);
 }
 
 class SpideyEffect implements BespokeVfxEffect {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject, pooledBasicMaterial } from './pikaVfxHelpers';
 
 /**
  * 酪梨專屬 VFX 模組（第四批，比照大耳狗/蜘蛛人規格）。
@@ -33,11 +33,7 @@ const AMBER = '#f59e0b';
 const ROCK = '#57534e';
 
 function mat(color: string, opacity: number, additive = false): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, depthWrite: false,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    side: THREE.DoubleSide,
-  });
+  return pooledBasicMaterial(color, opacity, additive);
 }
 
 class AvoEffect implements BespokeVfxEffect {

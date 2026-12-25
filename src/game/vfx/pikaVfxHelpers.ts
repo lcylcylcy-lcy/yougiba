@@ -128,6 +128,36 @@ export function cachedGeometry<T extends THREE.BufferGeometry>(key: string, fact
   }
   return geo;
 }
+/** Batch 29 material pool: bespoke effects built dozens of identical
+ *  MeshBasicMaterials per cast and disposed them seconds later. Pooled
+ *  instances are distinct while alive (per-part opacity fades still work)
+ *  and returned here on dispose instead of GPU program churn. Opacity is
+ *  boosted at creation (li: effects thicker/more obvious). */
+const basicMatPool = new Map<string, THREE.MeshBasicMaterial[]>();
+export function pooledBasicMaterial(color: string, opacity: number, additive = false): THREE.MeshBasicMaterial {
+  const boosted = Math.min(1, opacity * 1.3 + 0.06);
+  const key = `${color}|${boosted.toFixed(3)}|${additive ? 1 : 0}`;
+  const bucket = basicMatPool.get(key);
+  const mat = bucket?.pop();
+  if (mat) { mat.opacity = boosted; return mat; }
+  const fresh = new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity: boosted, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    side: THREE.DoubleSide,
+  });
+  fresh.userData.pooledBasicKey = key;
+  return fresh;
+}
+function releaseBasicMaterial(mat: THREE.Material): boolean {
+  const key = mat.userData.pooledBasicKey as string | undefined;
+  if (!key) return false;
+  let bucket = basicMatPool.get(key);
+  if (!bucket) { bucket = []; basicMatPool.set(key, bucket); }
+  if (bucket.length < 96) bucket.push(mat as THREE.MeshBasicMaterial);
+  else mat.dispose();
+  return true;
+}
+
 export function disposeEffectObject(root: THREE.Object3D): void {
   const seenGeo = new Set<THREE.BufferGeometry>();
   const seenMat = new Set<THREE.Material>();
@@ -139,7 +169,7 @@ export function disposeEffectObject(root: THREE.Object3D): void {
       }
       const mats = Array.isArray(n.material) ? n.material : [n.material];
       for (const m of mats) {
-        if (!seenMat.has(m)) { seenMat.add(m); m.dispose(); }
+        if (!seenMat.has(m)) { seenMat.add(m); if (!releaseBasicMaterial(m)) m.dispose(); }
       }
     }
   });

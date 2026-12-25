@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BespokeVfxEffect, cachedGeometry, disposeEffectObject } from './pikaVfxHelpers';
+import { BespokeVfxEffect, cachedGeometry, disposeEffectObject, pooledBasicMaterial } from './pikaVfxHelpers';
 
 /**
  * 大耳狗專屬 VFX 模組（比照皮卡丘專屬模組結構）。
@@ -26,11 +26,7 @@ const PINK = '#f9a8d4';
 const GOLD = '#fde68a';
 
 function mat(color: string, opacity: number, additive = false): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, depthWrite: false,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    side: THREE.DoubleSide,
-  });
+  return pooledBasicMaterial(color, opacity, additive);
 }
 
 class CinnaEffect implements BespokeVfxEffect {
