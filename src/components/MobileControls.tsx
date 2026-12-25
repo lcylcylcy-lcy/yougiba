@@ -24,6 +24,11 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
   const jumpTimerRef = useRef<number | null>(null);
 
   const [knob, setKnob] = useState({ x: 0, y: 0 });
+  // Floating origin (batch 33, li: joystick drops touch / too small):
+  // the base spawns under the thumb wherever it lands in the hit zone and
+  // follows if the thumb slides far, so control never breaks mid-slide.
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const originRef = useRef({ x: 0, y: 0 });
   const [jumpPulse, setJumpPulse] = useState(false);
   const [activeBtn, setActiveBtn] = useState<Record<string, boolean>>({});
 
@@ -61,16 +66,30 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
     }, 85);
   };
 
+  const STICK_MAX_R = 50;
   const updateStick = (clientX: number, clientY: number) => {
     const el = padRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const maxR = rect.width * 0.36;
+    const cx = rect.left + rect.width / 2 + originRef.current.x;
+    const cy = rect.top + rect.height / 2 + originRef.current.y;
+    const maxR = STICK_MAX_R;
     let dx = clientX - cx;
     let dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
+    let dist = Math.hypot(dx, dy);
+    // Thumb slid far past the rim: drag the base along instead of
+    // saturating/dropping, keeping the same direction held.
+    if (dist > maxR + 36 && dist > 0) {
+      const pull = dist - (maxR + 36);
+      originRef.current = {
+        x: Math.max(-56, Math.min(56, originRef.current.x + (dx / dist) * pull)),
+        y: Math.max(-56, Math.min(56, originRef.current.y + (dy / dist) * pull)),
+      };
+      setOrigin(originRef.current);
+      dx = clientX - (rect.left + rect.width / 2 + originRef.current.x);
+      dy = clientY - (rect.top + rect.height / 2 + originRef.current.y);
+      dist = Math.hypot(dx, dy);
+    }
     if (dist > maxR && dist > 0) {
       dx = (dx / dist) * maxR;
       dy = (dy / dist) * maxR;
@@ -104,9 +123,9 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
       }
     }
 
-    const moveX: -1 | 0 | 1 = normX < -0.26 ? -1 : normX > 0.26 ? 1 : 0;
+    const moveX: -1 | 0 | 1 = normX < -0.18 ? -1 : normX > 0.18 ? 1 : 0; // smaller deadzone, drift-safe with floating origin
     const moveY: -1 | 0 | 1 = normY > 0.42 ? -1 : 0;
-    onPatchInput({ moveX, moveY, dash: Math.abs(normX) > 0.78 });
+    onPatchInput({ moveX, moveY, dash: Math.abs(normX) > 0.82 });
   };
 
   const resetStick = () => {
@@ -114,6 +133,8 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
     swipeSamplesRef.current = [];
     jumpFiredInFlickRef.current = false;
     setKnob({ x: 0, y: 0 });
+    originRef.current = { x: 0, y: 0 };
+    setOrigin(originRef.current);
     onPatchInput({ moveX: 0, moveY: 0, dash: false });
   };
 
@@ -157,7 +178,7 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
   }, [def]);
 
   return (
-    <div className="mobile-controls pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-7 [-webkit-touch-callout:none] pb-[max(4.6rem,calc(env(safe-area-inset-bottom)+3.8rem))] select-none" onContextMenu={(e) => e.preventDefault()}>
+    <div className="mobile-controls pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-7 [-webkit-touch-callout:none] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.6rem))] select-none" onContextMenu={(e) => e.preventDefault()}>
       {/* LEFT: 360° Virtual Joystick with Integrated Fast Swipe-Up Jump */}
       <div
         ref={padRef}
@@ -168,6 +189,12 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           swipeSamplesRef.current = [{ y: e.clientY, t: performance.now() }];
           jumpFiredInFlickRef.current = false;
           e.currentTarget.setPointerCapture(e.pointerId);
+          const rect = e.currentTarget.getBoundingClientRect();
+          originRef.current = {
+            x: Math.max(-40, Math.min(40, e.clientX - (rect.left + rect.width / 2))),
+            y: Math.max(-40, Math.min(40, e.clientY - (rect.top + rect.height / 2))),
+          };
+          setOrigin(originRef.current);
           updateStick(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => {
@@ -184,14 +211,25 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
           if (stickPointerId.current !== e.pointerId) return;
           resetStick();
         }}
-        className={`mobile-joystick pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-[#090f1d]/60 border-2 touch-none flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.48)] transition-colors ${
+        onLostPointerCapture={(e) => {
+          if (stickPointerId.current !== e.pointerId) return;
+          resetStick();
+        }}
+        className={`mobile-joystick pointer-events-auto relative w-[196px] h-[196px] rounded-full touch-none flex items-center justify-center ${
           jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
         }`}
       >
-        {/* Inner Deadzone & Up-Swipe Jump Affordance */}
-        <div className="w-16 h-16 rounded-full border border-white/15" />
+        {/* Visual base (148px) floats to the thumb inside the 196px hit zone */}
+        <div
+          className={`mobile-joystick-base absolute w-[148px] h-[148px] rounded-full bg-[#090f1d]/55 border-2 shadow-[0_8px_24px_rgba(0,0,0,0.48)] flex items-center justify-center transition-colors ${
+            jumpPulse ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.65)]' : 'border-white/25'
+          }`}
+          style={{ transform: `translate(${origin.x}px, ${origin.y}px)` }}
+        >
+          <div className="w-20 h-20 rounded-full border border-white/15" />
+        </div>
         <ChevronUp
-          className={`absolute top-1.5 w-4 h-4 transition-all ${
+          className={`absolute top-[18px] w-5 h-5 transition-all ${
             jumpPulse ? 'text-emerald-300 -translate-y-1 scale-125' : 'text-white/55'
           }`}
           strokeWidth={3}
@@ -199,12 +237,12 @@ export function MobileControls({ player, onPatchInput }: MobileControlsProps) {
 
         {/* Thumbstick Knob */}
         <div
-          className="absolute w-12 h-12 rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] will-change-transform"
-          style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
+          className="absolute w-16 h-16 rounded-full bg-gradient-to-br from-white/95 to-slate-300/90 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.45)] will-change-transform"
+          style={{ transform: `translate(${origin.x + knob.x}px, ${origin.y + knob.y}px)` }}
         />
 
         <span
-          className={`absolute -top-5 text-[10px] font-black tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+          className={`absolute top-0 text-[10px] font-black tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
             jumpPulse ? 'text-emerald-300' : 'text-white/80'
           }`}
         >
