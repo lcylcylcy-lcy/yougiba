@@ -11,6 +11,7 @@ import {
   AIR_TURN_ACCEL,
   APEX_GRAVITY,
   COMBO_RESET_FRAMES,
+  DASH_BURST,
   DAMAGE_SCALE,
   DODGE_FRAMES,
   DODGE_INVULN,
@@ -1016,10 +1017,21 @@ export function stepSimulation(
               state.events.push({ type: 'skid', x: f.x, y: f.y + 0.12, dir: input.moveX });
             }
             f.facing = input.moveX;
-            const targetSpd = (f.grounded ? def.stats.runSpeed : def.stats.airSpeed) * spdBuff;
-            const accel = f.grounded
+            // Smash two-stage ground speed: light tilt walks, full tilt
+            // (dash flag) runs. Fresh full-tilt press gets the initial
+            // dash burst, then eases into run speed.
+            if (f.grounded && input.dash && f.prevInput.moveX !== input.moveX && Math.abs(f.vx) < def.stats.walkSpeed) {
+              f.vx = input.moveX * Math.max(Math.abs(f.vx), DASH_BURST);
+              state.events.push({ type: 'skid', x: f.x, y: f.y + 0.12, dir: input.moveX });
+            }
+            const groundSpd = input.dash ? def.stats.runSpeed : Math.max(def.stats.walkSpeed, def.stats.runSpeed * 0.62);
+            const targetSpd = (f.grounded ? groundSpd : def.stats.airSpeed) * spdBuff;
+            const baseAccel = f.grounded
               ? reversing ? GROUND_TURN_ACCEL : GROUND_ACCEL
               : reversing ? AIR_TURN_ACCEL : AIR_ACCEL;
+            // Ease-out curve: strong first step, gentler near top speed,
+            // so movement reads as acceleration, not displacement.
+            const accel = baseAccel * (1 - 0.45 * Math.min(1, Math.abs(f.vx) / Math.max(1, targetSpd)));
             const targetVx = input.moveX * targetSpd;
             // Preserve run momentum into the air (Smash): steering the same
             // way never brakes you down to airSpeed, only drag bleeds it.

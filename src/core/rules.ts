@@ -2,15 +2,16 @@ import { ItemFrequency } from './types';
 
 export const FIXED_DT = 1 / 60;
 export const GRAVITY = -36;
-export const GROUND_FRICTION = 68;
+export const GROUND_FRICTION = 42; // Smash: stop with a short slide, not instant halt
 export const AIR_DRAG = 7;
 export const HITSTUN_DRAG = 4.6; // launch air-friction: arcs decelerate, no instant blast-zone trips
 /** Smash-feel movement (batch 31): snappy ground accel/turnaround, strong
  *  air control that preserves run momentum, variable jump height. */
-export const GROUND_ACCEL = 150;
-export const GROUND_TURN_ACCEL = 220;
-export const AIR_ACCEL = 58;
-export const AIR_TURN_ACCEL = 82;
+export const GROUND_ACCEL = 72; // Smash: ~0.2s ease-in to run speed, not 6-frame teleport
+export const DASH_BURST = 5.2; // initial dash burst on fresh direction press
+export const GROUND_TURN_ACCEL = 96; // turnaround skid: momentum bleeds before reversing
+export const AIR_ACCEL = 46;
+export const AIR_TURN_ACCEL = 62;
 export const JUMP_HELD_GRAVITY = 0.8; // full hop: floatier rise while held
 export const JUMP_CUT_GRAVITY = 1.45; // short hop: release early = drop fast
 export const APEX_GRAVITY = 0.68; // hang time near jump apex
