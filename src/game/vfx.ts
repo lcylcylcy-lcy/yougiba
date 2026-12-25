@@ -400,6 +400,54 @@ function makeCloudClusterGroup(mat: THREE.Material): THREE.Group {
   return g;
 }
 
+
+/** Batch 29 (li feedback): every skill effect reads thicker / more
+ *  saturated. Central boost applied once per material at spawn: push
+ *  saturation toward full, lift additive colors above 1 so ACES tone
+ *  mapping keeps them vivid, raise base opacity, strengthen emissive.
+ *  Near-white/grey colors stay near-white (saturation boost is
+ *  proportional), so web/cloud whites don't turn neon. */
+const _hsl = { h: 0, s: 0, l: 0 };
+function boostColor(c: THREE.Color, lift: number): void {
+  c.getHSL(_hsl);
+  if (_hsl.s > 0.04) {
+    c.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.5 + 0.18), Math.min(0.72, Math.max(0.34, _hsl.l)));
+  }
+  c.multiplyScalar(lift);
+}
+export function boostVfxObject(root: THREE.Object3D): void {
+  const seen = new Set<THREE.Material>();
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh && !(node as THREE.Line).isLine && !(node as THREE.Points).isPoints) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of mats) {
+      if (!mat || seen.has(mat) || mat.userData.vfxBoosted) continue;
+      seen.add(mat);
+      mat.userData.vfxBoosted = true;
+      const m = mat as THREE.MeshStandardMaterial & { uniforms?: Record<string, { value: unknown }> };
+      const additive = mat.blending === THREE.AdditiveBlending;
+      if (m.color) boostColor(m.color, additive ? 1.45 : 1.18);
+      if (m.emissive) {
+        boostColor(m.emissive, 1.3);
+        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(2.6, m.emissiveIntensity * 1.6 + 0.25);
+      }
+      if (mat.transparent && typeof m.opacity === 'number' && m.opacity > 0) {
+        m.opacity = Math.min(1, m.opacity * 1.35 + 0.08);
+        if (typeof mat.userData.baseOpacity === 'number') mat.userData.baseOpacity = m.opacity;
+      }
+      if (m.uniforms) {
+        for (const key of ['uColor', 'uColorA', 'uColorB']) {
+          const u = m.uniforms[key];
+          if (u && u.value instanceof THREE.Color) boostColor(u.value, 1.5);
+        }
+        const uo = m.uniforms.uOpacity;
+        if (uo && typeof uo.value === 'number') uo.value = Math.min(1, (uo.value as number) * 1.3 + 0.1);
+      }
+    }
+  });
+}
+
 const PREWARM_STYLES: SkillVfxStyle[] = ['pika_orb', 'pika_dash', 'pika_ring', 'pika_spark_blink', 'pika_rebound_arc', 'pika_thunder_pillar', 'pika_tail_whip', 'pika_volt_upper', 'pika_comet_slam', 'pika_sky_judgment', 'pika_plasma_lance', 'pika_volt_tornado', 'pika_thunder_rain', 'pika_plasma_cross', 'pika_super_volt_ball', 'cinna_cloud', 'cinna_whirl', 'cinna_sweet', 'cinna_wing_glide', 'cinna_rainbow_bounce', 'cinna_cumulus_pillar', 'cinna_moon_swirl', 'cinna_feather_updraft', 'cinna_sugar_meteor', 'cinna_aurora_pillar', 'cinna_ribbon_cyclone', 'cinna_bubble_shield', 'cinna_heart_shower', 'cinna_gust_cross', 'cinna_cloud_crown', 'spidey_web_shot', 'spidey_web_swing', 'spidey_web_net', 'spidey_twin_stream', 'spidey_web_lasso', 'spidey_anchor_drop', 'spidey_web_shock', 'spidey_web_tornado', 'spidey_spider_sense', 'spidey_web_blades', 'spidey_grapple_upper', 'spidey_cocoon_dome', 'spidey_dart_volley', 'spidey_web_crater', 'spidey_spider_nova', 'avo_pit_toss', 'avo_spin_crash', 'avo_shell_counter', 'avo_earth_stomp', 'avo_orbit_pits', 'avo_vine_whip', 'avo_emerald_slam', 'avo_root_upper', 'avo_meteor_drop', 'avo_guac_vortex', 'avo_seed_shrapnel', 'avo_botanical_dome', 'avo_triple_cannon', 'avo_fissure_cross', 'avo_titan_burst'];
 
 export class VFXManager {
@@ -409,6 +457,7 @@ export class VFXManager {
   private staticHopVfx = new PikachuStaticHopVfxManager();
   private bespokeEffects: BespokeVfxEffect[] = [];
   private bespokeProjMgr = new PikachuBespokeProjectileManager();
+  private boostTick = 0;
 
   constructor() {
     this.group.add(this.staticHopVfx.group);
@@ -416,6 +465,7 @@ export class VFXManager {
   }
 
   private spawnBespoke(fx: BespokeVfxEffect): void {
+    boostVfxObject(fx.group);
     if (this.prewarming) { this.prewarmGroup.add(fx.group); return; }
     this.group.add(fx.group);
     this.bespokeEffects.push(fx);
@@ -546,6 +596,7 @@ export class VFXManager {
   private static readonly MAX_PARTICLES = 480;
 
   private pushParticle(p: Particle): void {
+    boostVfxObject(p.obj);
     if (this.particles.length >= VFXManager.MAX_PARTICLES) {
       // Drop oldest (usually faint dust) to make room for the new effect.
       const old = this.particles.shift()!;
@@ -869,7 +920,7 @@ export class VFXManager {
         // ★ Gold-Standard Benchmark: 100% bespoke multi-stage 3D module (ZERO shared primitives!)
         const dipole = new PikachuDipoleArcVfx(x, y, facing);
         if (this.prewarming) { this.prewarmGroup.add(dipole.group); }
-        else { this.group.add(dipole.group); this.dipoleInstances.push(dipole); }
+        else { boostVfxObject(dipole.group); this.group.add(dipole.group); this.dipoleInstances.push(dipole); }
         break;
       }
       case 'pika_tail_whip':
@@ -1137,7 +1188,7 @@ export class VFXManager {
         } else if (p.kind === 'helix') {
           p.obj.scale.setScalar(sc * (1 + progress * 0.8));
         }
-        const opacity = p.kind === 'dust' ? ratio * 0.48 : p.kind === 'cloud' ? ratio * 0.92 : ratio * 0.95;
+        const opacity = p.kind === 'dust' ? ratio * 0.62 : p.kind === 'cloud' ? Math.min(1, ratio * 1.05) : Math.min(1, ratio * 1.08);
         if (p.fadeMats) for (const e of p.fadeMats) if (e.fade) (e.mat as THREE.MeshBasicMaterial).opacity = opacity;
       }
       this.particles[write++] = p;
@@ -1160,6 +1211,12 @@ export class VFXManager {
     // Update standalone bespoke Pikachu '1' Static Hop VFX module (cast, live bouncing fuzz balls, decals, pops)
     this.staticHopVfx.syncProjectiles(projectiles, getGroundY, dt, timeSec);
     this.staticHopVfx.update(dt, timeSec);
+    // Dynamically-created benchmark/proj materials get the same boost;
+    // flagged materials skip, traverse is small. Every ~0.25s is enough.
+    if ((this.boostTick = (this.boostTick + 1) % 15) === 0) {
+      boostVfxObject(this.staticHopVfx.group);
+      boostVfxObject(this.bespokeProjMgr.group);
+    }
 
     // Update all 13 bespoke Pikachu standalone VFX modules + bespoke projectile visuals
     const aliveBespoke: BespokeVfxEffect[] = [];
@@ -1210,6 +1267,7 @@ export class VFXManager {
           }));
           obj = new THREE.Mesh(geo, mat);
         }
+        boostVfxObject(obj);
         this.projMeshes.set(proj.id, obj);
         this.group.add(obj);
       }
@@ -1260,6 +1318,7 @@ export class VFXManager {
         );
         ring.rotation.x = Math.PI * 0.5;
         g.add(ring);
+        boostVfxObject(g);
         this.itemMeshes.set(it.id, g);
         this.group.add(g);
       }

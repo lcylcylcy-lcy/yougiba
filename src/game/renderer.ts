@@ -878,6 +878,10 @@ export class GameSceneManager {
           else if (ev.phase === 'match_over') {
             this.audio.playBell();
             this.setSceneViewMode('podium');
+            // Batch 29: emit immediately — the tick-end HUD emit only runs
+            // in battle view, so switching to podium first meant App never
+            // received match_over and the results screen never appeared.
+            this.emitHud();
           }
           break;
       }
@@ -1077,7 +1081,16 @@ export class GameSceneManager {
 
     if (this.viewMode === 'battle' && !this.paused) {
       this.accumulator = Math.min(0.1, this.accumulator + scaledDt);
+      // Batch 29 anti-hitch: after a stall, catching up 6 sim steps in one
+      // frame makes the next frame late too (spiral). Local play caps at 3
+      // steps and drops the backlog (brief slow-mo); online keeps full
+      // catch-up so input packets stay in sync.
+      let stepsThisFrame = 0;
       while (this.accumulator >= FIXED_DT) {
+        if (!this.onlineSession && ++stepsThisFrame > 3) {
+          this.accumulator = 0;
+          break;
+        }
         if (this.onlineSession && this.state.phase !== 'attract') {
           // Online: one local input per fixed step; remote inputs are
           // predicted/confirmed inside RollbackSession. Events from
