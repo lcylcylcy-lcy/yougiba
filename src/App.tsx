@@ -314,13 +314,6 @@ export default function App() {
           <div className="title-hero flex flex-col lg:flex-row items-center lg:items-end justify-between gap-8 max-w-6xl w-full mx-auto mb-2 sm:mb-6 min-h-0">
             {/* Bold Original Game Logo */}
             <div className="title-brand text-center lg:text-left shrink min-w-0">
-              <div
-                className="inline-block px-3.5 py-1 bg-white/10 text-sky-200 text-xs sm:text-sm font-extrabold tracking-[0.28em] backdrop-blur border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] mb-2 title-badge"
-              >
-                <span className="inline-block">
-                  PARTY FIGHTER 3D
-                </span>
-              </div>
               <h1
                 className="game-logo font-black tracking-tight leading-[1.05] text-white"
                 style={{
@@ -329,9 +322,6 @@ export default function App() {
               >
                 優級吧！
               </h1>
-              <p className="title-subtitle mt-4 inline-block px-4 py-1.5 bg-white/10 text-sky-100 backdrop-blur text-xs sm:text-sm font-black tracking-wider border border-white/15 rounded-full">
-                皮卡丘・大耳狗・蜘蛛人・酪梨｜15 招獨立排列組合連招
-              </p>
             </div>
 
             {/* Slanted Mode Launcher Stack */}
@@ -380,7 +370,7 @@ export default function App() {
                 className="flex items-center justify-center gap-2 px-4 py-3 bg-[#f59e0b] hover:bg-[#ffb800] text-white border border-white/15 rounded-2xl shadow-[0_10px_24px_rgba(2,6,24,0.45)] font-black text-sm tracking-wide hover:-translate-y-0.5 transition-transform"
               >
                 <BookOpen className="w-4 h-4 text-sky-200" />
-                <span>角色圖鑑・八位鬥士全實裝（120 招）</span>
+                <span>角色圖鑑</span>
               </button>
 
               <button

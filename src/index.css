@@ -315,3 +315,16 @@ body { position: fixed; inset: 0; overscroll-behavior: none; }
   .results-actions { gap: 0.5rem; flex-wrap: nowrap; }
   .results-actions button { padding: 0.45rem 0.9rem; font-size: 0.8rem; white-space: nowrap; }
 }
+
+/* Encyclopedia mobile landscape: one screen, no cropped heads */
+@media (max-height: 520px) {
+  .enc-header { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+  .enc-card-info .text-\[10px\] { display: none; }
+  .enc-chip-name { display: none; }
+  .enc-side { width: 240px; }
+  .enc-inspector { width: 220px; }
+}
+@media (min-height: 521px) {
+  .enc-tagline { display: block; }
+  .enc-card-foot { display: flex; }
+}
