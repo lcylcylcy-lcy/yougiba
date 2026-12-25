@@ -1409,7 +1409,7 @@ export class VFXManager {
       }
       this.spawnBasic('slash', x, y, 0.43, dirX * 1.1, dirY * 1.1, 0, 0.55 + tier * 0.07,
         '#0a1f1c', 1.05 + tier * 0.38, ang, 0, { delay: 0.02, scaleY: 0.5 });
-      for (let i = 0; i < 2 + tier; i++) {
+      for (let i = 0; i < 4 + tier * 2; i++) {
         this.spawnBasic('dust', x + (i - 1) * 0.3, y - 0.25, 0.38,
           dirX * 0.8, -1.6 - i * 0.4, 0, 0.6, '#f7d038', 0.5 + tier * 0.1, 0, 0,
           { delay: 0.06 + i * 0.05, gravity: 7, scaleY: 1.7 });
@@ -1417,7 +1417,8 @@ export class VFXManager {
       return;
     }
     // Hit feedback is ONLY the attacker's signature shape (li: no shared spray).
-    this.spawnMotif(family, x, y, dirX, dirY, 0.8 + tier * 0.25, 0, tier >= 2 ? 2 : 1);
+    this.spawnMotif(family, x, y, dirX, dirY, 0.85 + tier * 0.28, 0, 2 + tier);
+    this.spawnMotif(family, x, y, dirX, dirY, 0.55 + tier * 0.2, 0.05, 1 + tier);
   }
 
   handleEvents(events: SimEvent[], fighters: FighterSnapshot[] = []): void {
