@@ -110,18 +110,18 @@ console.log('Hit / whiff / launch scaling');
   check('far victim whiffs (no damage)', !whiff.hitEvent && whiff.vic.damagePercent === 0);
 }
 
-console.log('Hitstop feel (batch 30: launches must not pause the match)');
+console.log('Hitstop feel (Smash: freeze attacker+victim only, never whole match)');
 {
-  check('light/medium authored hitstop -> no freeze',
-    [0, 2, 3, 4, 5].every((h) => effectiveHitstopFrames(h) === 0));
-  check('heavy authored hitstop -> 1 frame',
-    [6, 7, 8, 9].every((h) => effectiveHitstopFrames(h) === 1));
-  check('super authored hitstop -> capped at 2 frames',
-    [10, 11, 12, 13, 99].every((h) => effectiveHitstopFrames(h) === 2));
-  // Avocado '3' authors hitstop 8: in-sim freeze must be <=1 frame, not 8.
+  check('light authored hitstop -> 2-3f per-fighter freeze',
+    [0, 1].every((h) => effectiveHitstopFrames(h) === 2) && effectiveHitstopFrames(3) === 3);
+  check('heavy authored hitstop -> 5-6f per-fighter freeze',
+    effectiveHitstopFrames(6) === 5 && effectiveHitstopFrames(8) === 6);
+  check('super authored hitstop -> capped at 7f',
+    [10, 11, 12, 13, 99].every((h) => effectiveHitstopFrames(h) === 7));
+  // Avocado '3' authors hitstop 8: whole-match hitstop must stay 0.
   const heavy = forcedHit(0, 1.2);
-  check('heavy launch freezes at most 1 frame in sim',
-    heavy.hitEvent && heavy.maxHitstop <= 1, `maxHitstop=${heavy.maxHitstop}`);
+  check('heavy launch never freezes whole match',
+    heavy.hitEvent && heavy.maxHitstop === 0, `maxHitstop=${heavy.maxHitstop}`);
   const blockedHit = forcedHit(0, 1.2, undefined, () => ({ ...EMPTY_INPUT, shield: true }));
   check('shield block never freezes', blockedHit.blocked && blockedHit.maxHitstop === 0,
     `maxHitstop=${blockedHit.maxHitstop}`);
