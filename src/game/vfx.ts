@@ -1908,17 +1908,17 @@ export class VFXManager {
         obj.userData.eggBounceCount = proj.bounceCount ?? 0;
         obj.userData.eggBounceAge = bounceAge;
         const squash = bounceAge < 0.22 ? Math.sin((bounceAge / 0.22) * Math.PI) * 0.34 : 0;
-        const base = proj.radius * 0.88;
+        const base = proj.radius * 1.8;
         obj.scale.set(base * (1 + squash), base * (1 - squash), base);
         obj.rotation.z = Math.atan2(proj.vy, Math.abs(proj.vx)) * 0.35 * Math.sign(proj.vx || 1);
         obj.rotation.y = proj.vx >= 0 ? 0.35 : -0.35;
       } else if (proj.visualVariant === 'aooni_clone') {
-        const s = proj.radius * 1.35;
+        const s = proj.radius * 1.65;
         obj.scale.set(s, s, s);
         obj.rotation.z = (proj.vx >= 0 ? -1 : 1) * 0.45;
         obj.rotation.y = proj.vx >= 0 ? 0.3 : -0.3;
       } else if (proj.visualVariant === 'aooni_bolt') {
-        const s = proj.radius * 2.6;
+        const s = proj.radius * 1.45;
         obj.scale.set(s, s, s);
         obj.rotation.z = Math.atan2(proj.vy, proj.vx);
       } else if (proj.shape === 'bolt') {
