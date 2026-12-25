@@ -430,11 +430,253 @@ function drawAvocado(ctx: Ctx) {
   ellipse(ctx, 402, 338, 24, 14, 'rgba(249,168,212,0.8)', 0);
 }
 
+// ── 青鬼 (218FS) ───────────────────────────────────────────────────────────
+function drawAooni(ctx: Ctx) {
+  const HOOD = '#5b21b6'; const HOODD = '#3b1478'; const SKIN = '#f3c6b8';
+  // body: dark teal-purple robe
+  const body = () => {
+    ctx.moveTo(320, 430);
+    ctx.bezierCurveTo(430, 430, 478, 510, 470, 596);
+    ctx.lineTo(170, 596);
+    ctx.bezierCurveTo(162, 510, 210, 430, 320, 430);
+    ctx.closePath();
+  };
+  path(ctx, body, '#134e4a', 11); shade(ctx, body, '#0a2e2b');
+  limb(ctx, [[214, 478], [150, 540], [176, 584]], 42, HOOD);
+  limb(ctx, [[426, 478], [492, 528], [462, 578]], 42, HOOD);
+  // milk egg in right hand
+  ellipse(ctx, 470, 556, 40, 48, '#f7d038', 9);
+  ellipse(ctx, 456, 540, 9, 12, '#22c55e', 0); ellipse(ctx, 484, 540, 9, 12, '#22c55e', 0);
+  // huge hood head
+  const hood = () => {
+    ctx.moveTo(320, 58);
+    ctx.bezierCurveTo(452, 58, 522, 168, 514, 300);
+    ctx.bezierCurveTo(508, 428, 432, 500, 320, 500);
+    ctx.bezierCurveTo(208, 500, 132, 428, 126, 300);
+    ctx.bezierCurveTo(118, 168, 188, 58, 320, 58);
+    ctx.closePath();
+  };
+  path(ctx, hood, HOOD, 12); shade(ctx, hood, HOODD);
+  const face = () => {
+    ctx.moveTo(320, 104);
+    ctx.bezierCurveTo(428, 104, 478, 196, 472, 302);
+    ctx.bezierCurveTo(466, 404, 406, 462, 320, 462);
+    ctx.bezierCurveTo(234, 462, 174, 404, 168, 302);
+    ctx.bezierCurveTo(162, 196, 212, 104, 320, 104);
+    ctx.closePath();
+  };
+  path(ctx, face, SKIN, 8, 'rgba(38,32,43,0.4)');
+  // squinting evil-laugh eyes
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(320 + s * 96, 238);
+    ctx.quadraticCurveTo(320 + s * 58, 216, 320 + s * 22, 240);
+    ctx.lineWidth = 11; ctx.strokeStyle = OUTLINE; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  ellipse(ctx, 320, 282, 13, 20, '#e8a58f', 0);
+  // huge grin with teeth
+  path(ctx, () => {
+    ctx.moveTo(212, 330);
+    ctx.quadraticCurveTo(320, 372, 428, 330);
+    ctx.quadraticCurveTo(416, 438, 320, 444);
+    ctx.quadraticCurveTo(224, 438, 212, 330);
+    ctx.closePath();
+  }, '#3d0a14', 9);
+  path(ctx, () => { ctx.rect(238, 342, 164, 34); }, '#ffffff', 0);
+  ctx.strokeStyle = 'rgba(38,32,43,0.5)'; ctx.lineWidth = 4;
+  for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(238 + i * 27, 342); ctx.lineTo(238 + i * 27, 376); ctx.stroke(); }
+  ellipse(ctx, 320, 424, 52, 16, '#e2547a', 0);
+}
+
+// ── 大鋼門 (218FS) ─────────────────────────────────────────────────────────
+function drawSteelgate(ctx: Ctx) {
+  const RED = '#b91c1c'; const REDD = '#7f1d1d';
+  // stick legs + shoes
+  limb(ctx, [[262, 520], [252, 586]], 17, '#26202b');
+  limb(ctx, [[380, 520], [392, 586]], 17, '#26202b');
+  ellipse(ctx, 248, FEET_Y - 8, 34, 15, '#f59e0b', 8);
+  ellipse(ctx, 398, FEET_Y - 8, 34, 15, '#f59e0b', 8);
+  // boxy red armor body (steel gate)
+  const armor = () => {
+    const r = 46;
+    ctx.moveTo(196 + r, 300); ctx.lineTo(444 - r, 300); ctx.quadraticCurveTo(444, 300, 444, 300 + r);
+    ctx.lineTo(444, 500 - r); ctx.quadraticCurveTo(444, 500, 444 - r, 500);
+    ctx.lineTo(196 + r, 500); ctx.quadraticCurveTo(196, 500, 196, 500 - r);
+    ctx.lineTo(196, 300 + r); ctx.quadraticCurveTo(196, 300, 196 + r, 300);
+    ctx.closePath();
+  };
+  path(ctx, armor, RED, 12); shade(ctx, armor, REDD);
+  // armor panel lines + gold trim
+  ctx.strokeStyle = 'rgba(38,32,43,0.65)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(216, 392); ctx.lineTo(424, 392); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(320, 392); ctx.lineTo(320, 492); ctx.stroke();
+  for (const s of [-1, 1]) {
+    path(ctx, () => { ctx.rect(320 + s * 88 - 26, 412, 52, 16); }, '#f59e0b', 5);
+    path(ctx, () => { ctx.rect(320 + s * 88 - 26, 442, 52, 16); }, '#f59e0b', 5);
+  }
+  // cyan arc core
+  ellipse(ctx, 320, 348, 44, 44, '#164e63', 9);
+  ellipse(ctx, 320, 348, 30, 30, '#a5f3fc', 0);
+  ellipse(ctx, 320, 348, 17, 17, '#22d3ee', 0);
+  // stick arms with claw hands
+  limb(ctx, [[202, 380], [126, 436]], 16, '#26202b');
+  limb(ctx, [[438, 380], [514, 424]], 16, '#26202b');
+  for (const [hx, hy, s] of [[118, 442, -1], [522, 430, 1]] as const) {
+    for (const a of [-0.7, 0, 0.7]) limb(ctx, [[hx, hy], [hx + s * Math.cos(a) * 34, hy + Math.sin(a) * 34]], 11, '#26202b');
+  }
+  // wide grinning face squashed on top of armor
+  const face = () => {
+    ctx.moveTo(320, 150);
+    ctx.bezierCurveTo(448, 150, 512, 214, 500, 282);
+    ctx.bezierCurveTo(488, 344, 414, 372, 320, 372);
+    ctx.bezierCurveTo(226, 372, 152, 344, 140, 282);
+    ctx.bezierCurveTo(128, 214, 192, 150, 320, 150);
+    ctx.closePath();
+  };
+  path(ctx, face, '#f3c6b8', 11);
+  // closed happy eyes + round glasses
+  for (const s of [-1, 1]) {
+    ellipse(ctx, 320 + s * 78, 248, 62, 52, 'rgba(255,255,255,0.16)', 7, 0);
+    ctx.beginPath();
+    ctx.moveTo(320 + s * 112, 248);
+    ctx.quadraticCurveTo(320 + s * 78, 268, 320 + s * 44, 248);
+    ctx.lineWidth = 9; ctx.strokeStyle = OUTLINE; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(258, 240); ctx.lineTo(382, 240);
+  ctx.lineWidth = 7; ctx.strokeStyle = OUTLINE; ctx.stroke();
+  // toothy grin
+  path(ctx, () => {
+    ctx.moveTo(252, 308); ctx.quadraticCurveTo(320, 336, 388, 308);
+    ctx.quadraticCurveTo(378, 352, 320, 356); ctx.quadraticCurveTo(262, 352, 252, 308);
+    ctx.closePath();
+  }, '#ffffff', 8);
+  // sprout on head
+  limb(ctx, [[320, 152], [320, 108]], 13, '#26202b');
+  for (const s of [-1, 1]) {
+    path(ctx, () => {
+      ctx.moveTo(320, 110);
+      ctx.bezierCurveTo(320 + s * 44, 66, 320 + s * 88, 66, 320 + s * 92, 74);
+      ctx.bezierCurveTo(320 + s * 70, 116, 320 + s * 28, 124, 320, 110);
+      ctx.closePath();
+    }, '#4ade80', 8);
+  }
+}
+
+// ── 冬瓜哥哥 (218FS) ───────────────────────────────────────────────────────
+function drawDonggua(ctx: Ctx) {
+  const PINK = '#ec4899'; const PINKD = '#be185d'; const YEL = '#facc15';
+  // caterpillar segmented body curling right
+  const segs: [number, number, number][] = [[252, 548, 62], [340, 562, 58], [424, 540, 54], [452, 478, 50]];
+  for (const [x, y, r] of segs) {
+    ellipse(ctx, x, y, r, r * 0.92, PINK, 10);
+    ellipse(ctx, x + 6, y + 12, r * 0.52, r * 0.44, '#fde8d7', 0);
+  }
+  // yellow feet + hands
+  for (const [x, y] of [[228, 596], [330, 600], [428, 584], [486, 512], [398, 452], [292, 470]] as const) {
+    ellipse(ctx, x, y, 26, 18, YEL, 8, 0.4);
+  }
+  // tail ball
+  limb(ctx, [[206, 536], [150, 512]], 14, '#e7e5e4');
+  ellipse(ctx, 132, 502, 34, 34, YEL, 9);
+  // giant pink ring head
+  ellipse(ctx, 320, 268, 196, 196, PINK, 12);
+  shade(ctx, () => ctx.ellipse(320, 268, 196, 196, 0, 0, Math.PI * 2), PINKD, 60, 52);
+  ellipse(ctx, 320, 268, 138, 138, '#f3c6b8', 10);
+  // antennae with yellow balls
+  limb(ctx, [[176, 168], [104, 128]], 13, '#e7e5e4');
+  limb(ctx, [[464, 168], [540, 118]], 13, '#e7e5e4');
+  ellipse(ctx, 88, 118, 42, 42, YEL, 10);
+  ellipse(ctx, 556, 106, 46, 46, YEL, 10);
+  // red cheek discs on ring
+  ellipse(ctx, 178, 356, 40, 40, '#ef4444', 8);
+  ellipse(ctx, 470, 330, 36, 36, '#ef4444', 8);
+  // face: black glasses, side glance, tongue-out smirk
+  for (const s of [-1, 1]) {
+    path(ctx, () => { ctx.rect(320 + s * 74 - 52, 222, 104, 76); }, 'rgba(255,255,255,0.14)', 10);
+    ellipse(ctx, 320 + s * 74 + 20, 262, 11, 15, '#1d1a24', 0);
+  }
+  ctx.beginPath(); ctx.moveTo(272, 248); ctx.lineTo(368, 248);
+  ctx.lineWidth = 9; ctx.strokeStyle = OUTLINE; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(286, 344); ctx.quadraticCurveTo(330, 362, 368, 340);
+  ctx.lineWidth = 9; ctx.strokeStyle = OUTLINE; ctx.lineCap = 'round'; ctx.stroke();
+  ellipse(ctx, 352, 362, 22, 14, '#f472b6', 6, 0.3);
+}
+
+// ── 溪魚許 (218FS) ─────────────────────────────────────────────────────────
+function drawXiyuxu(ctx: Ctx) {
+  const HAIR = '#155e75'; const HAIRD = '#0c3a4a';
+  // long skirt
+  const skirt = () => {
+    ctx.moveTo(252, 452); ctx.lineTo(392, 452);
+    ctx.bezierCurveTo(470, 520, 520, 566, 548, 600);
+    ctx.lineTo(104, 600);
+    ctx.bezierCurveTo(140, 556, 196, 504, 252, 452);
+    ctx.closePath();
+  };
+  path(ctx, skirt, '#3b2438', 11); shade(ctx, skirt, '#241423');
+  ctx.strokeStyle = 'rgba(236,72,153,0.35)'; ctx.lineWidth = 6;
+  for (const dx of [-120, -60, 0, 60, 120]) {
+    ctx.beginPath(); ctx.moveTo(322 + dx * 0.4, 466); ctx.lineTo(322 + dx, 596); ctx.stroke();
+  }
+  // arms spread wide with tattoo swirls
+  limb(ctx, [[272, 330], [150, 306], [64, 322]], 46, '#f3c6b8');
+  limb(ctx, [[372, 330], [492, 300], [578, 282]], 46, '#f3c6b8');
+  ctx.strokeStyle = 'rgba(21,94,117,0.75)'; ctx.lineWidth = 7;
+  for (const [x, y] of [[150, 308], [196, 318], [486, 302]] as const) {
+    ctx.beginPath(); ctx.arc(x, y, 20, 0.4, 5.2); ctx.stroke();
+  }
+  // black crop top with tan cross lacing
+  const top = () => {
+    ctx.moveTo(258, 300); ctx.lineTo(388, 300);
+    ctx.bezierCurveTo(398, 368, 392, 420, 384, 458);
+    ctx.lineTo(262, 458);
+    ctx.bezierCurveTo(252, 420, 248, 364, 258, 300);
+    ctx.closePath();
+  };
+  path(ctx, top, '#1f1a24', 11);
+  limb(ctx, [[288, 338], [360, 402]], 15, '#d9a05b');
+  limb(ctx, [[360, 338], [288, 402]], 15, '#d9a05b');
+  path(ctx, () => { ctx.rect(252, 440, 142, 26); }, '#4a2c1a', 7);
+  ellipse(ctx, 322, 453, 17, 13, '#f59e0b', 6);
+  // face
+  ellipse(ctx, 322, 216, 88, 98, '#f3c6b8', 10);
+  eye(ctx, 288, 222, 14, 19); eye(ctx, 358, 222, 14, 19);
+  ctx.beginPath(); ctx.arc(322, 252, 26, Math.PI * 0.12, Math.PI * 0.88);
+  ctx.lineWidth = 8; ctx.strokeStyle = OUTLINE; ctx.lineCap = 'round'; ctx.stroke();
+  path(ctx, () => { ctx.rect(300, 262, 46, 15); }, '#ffffff', 0);
+  ellipse(ctx, 258, 258, 20, 12, 'rgba(249,168,212,0.85)', 0);
+  ellipse(ctx, 388, 258, 20, 12, 'rgba(249,168,212,0.85)', 0);
+  // teal hair cap + long braid down the right side
+  const hair = () => {
+    ctx.moveTo(322, 96);
+    ctx.bezierCurveTo(424, 96, 456, 170, 438, 248);
+    ctx.bezierCurveTo(428, 196, 398, 156, 352, 146);
+    ctx.bezierCurveTo(300, 134, 252, 158, 232, 214);
+    ctx.bezierCurveTo(214, 158, 244, 96, 322, 96);
+    ctx.closePath();
+  };
+  path(ctx, hair, HAIR, 11); shade(ctx, hair, HAIRD);
+  for (let i = 0; i < 6; i++) {
+    const bx = 428 + Math.sin(i * 1.9) * 22;
+    const by = 268 + i * 52;
+    ellipse(ctx, bx, by, 34 - i * 2, 30 - i * 2, i % 2 ? HAIRD : HAIR, 8, 0.5);
+  }
+  ellipse(ctx, 436, 592, 15, 20, '#d9a05b', 7);
+  // side lock left
+  limb(ctx, [[240, 190], [228, 300], [244, 392]], 34, HAIR);
+}
+
+
 const DRAWERS: Record<CharacterModelArchetype, (ctx: Ctx) => void> = {
   pikachu: drawPikachu,
   cinnamoroll: drawCinnamoroll,
   spiderman: drawSpiderman,
   avocado: drawAvocado,
+  aooni: drawAooni,
+  steelgate: drawSteelgate,
+  donggua: drawDonggua,
+  xiyuxu: drawXiyuxu,
 };
 
 const canvasCache = new Map<CharacterModelArchetype, HTMLCanvasElement>();
@@ -453,6 +695,10 @@ const IMAGE_ART: Partial<Record<CharacterModelArchetype, { file: string; targetH
   pikachu: { file: 'pikachu.png', targetH: 580 },
   cinnamoroll: { file: 'cinnamoroll.png', targetH: 460 },
   spiderman: { file: 'spiderman.png', targetH: 560 },
+  aooni: { file: 'aooni.png', targetH: 560 },
+  steelgate: { file: 'steelgate.png', targetH: 520 },
+  donggua: { file: 'donggua.png', targetH: 580 },
+  xiyuxu: { file: 'xiyuxu.png', targetH: 580 },
 };
 
 /** Canvas is wider for Cinnamoroll (long ears) so height stays comparable. */
@@ -461,6 +707,10 @@ const CANVAS_W: Record<CharacterModelArchetype, number> = {
   cinnamoroll: 1024,
   spiderman: PAPER_CANVAS_SIZE,
   avocado: PAPER_CANVAS_SIZE,
+  aooni: PAPER_CANVAS_SIZE,
+  steelgate: PAPER_CANVAS_SIZE,
+  donggua: PAPER_CANVAS_SIZE,
+  xiyuxu: 768,
 };
 
 export function getPaperAspect(arch: CharacterModelArchetype): number {
