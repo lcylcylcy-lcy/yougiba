@@ -550,6 +550,12 @@ function spriteTexture(name: SpriteName): THREE.Texture {
   return tex;
 }
 
+/** 開局前把本場青鬼特效貼圖先載入快取，避免首放招才下載。 */
+export function preloadAooniVfxTextures(): void {
+  const names: SpriteName[] = ['claw', 'thunder', 'ghostfire', 'slime', 'eye', 'bloodmoon', 'laughwave', 'barrier', 'smoke'];
+  for (const name of names) spriteTexture(name);
+}
+
 interface SpriteUniforms {
   uMap: { value: THREE.Texture };
   uOpacity: { value: number };

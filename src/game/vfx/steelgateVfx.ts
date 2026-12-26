@@ -18,7 +18,7 @@ const gateTexCache = new Map<GatePart, THREE.Texture>();
 function gateTexture(name: GatePart): THREE.Texture {
   let tex = gateTexCache.get(name);
   if (!tex) {
-    const url = `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/vfx/steelgate-${name}.png`;
+    const url = `${import.meta.env?.BASE_URL ?? '/yougiba/'}assets/vfx/steelgate-${name}.webp`;
     tex = new THREE.TextureLoader().load(url);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -287,8 +287,37 @@ function gateComposite(style: string, facing: number): BespokeVfxEffect | null {
   return null;
 }
 
+/** 全部 60 張部件貼圖（15 招 × 4 部件），開局預載用。 */
+export const STEELGATE_VFX_PARTS: GatePart[] = [
+  'butt-core', 'butt-outer', 'butt-smoke', 'butt-sparks',
+  'cannon-large', 'cannon-medium', 'cannon-muzzle', 'cannon-small',
+  'clamp-door', 'clamp-imprint', 'clamp-lock', 'clamp-spark',
+  'cross-left', 'cross-right', 'cross-slash', 'cross-sparks',
+  'fortress-dome', 'fortress-panel', 'fortress-ripple', 'fortress-wheel',
+  'jet-core', 'jet-dust', 'jet-outer', 'jet-scorch',
+  'meteor-crater', 'meteor-door', 'meteor-rubble', 'meteor-tail',
+  'nuke-bomb', 'nuke-dust', 'nuke-mushroom', 'nuke-tail',
+  'orbit-bill', 'orbit-coin', 'orbit-glint', 'orbit-trail',
+  'scatter-bag', 'scatter-bill', 'scatter-burst', 'scatter-coin',
+  'shield-frame', 'shield-scatter', 'shield-stack', 'shield-wall',
+  'stomp-coins', 'stomp-crack', 'stomp-dust', 'stomp-slab',
+  'tornado-bills', 'tornado-burst', 'tornado-coins', 'tornado-funnel',
+  'vault-bars', 'vault-burst', 'vault-door', 'vault-fragment',
+  'whip-bundle', 'whip-slash', 'whip-tip', 'whip-whip',
+];
+/** 開局前把本場大鋼門特效貼圖先載入快取，避免首放招才下載造成卡頓/空白。 */
+export function preloadSteelgateVfxTextures(): void {
+  for (const name of STEELGATE_VFX_PARTS) gateTexture(name);
+}
+
 export function createSteelgateVfx(style: string, x: number, y: number, facing: number): BespokeVfxEffect | null {
-  const spr = gateComposite(style, facing); if (spr) return spr;
+  const spr = gateComposite(style, facing);
+  if (spr) {
+    // 部件軌跡是相對施放者錨點（skill_cast 原點在胸口 f.y+1.0，
+    // 地面部件 y≈-0.9 剛好貼地）；不套座標整組會留在舞台正中間 (0,0)。
+    spr.group.position.set(x, y, 0);
+    return spr;
+  }
   switch (style) {
     case 'gate_coin_scatter': return createFs218Vfx('gate', 'proj', x, y, facing); // 1 大撒幣
     case 'gate_gate_clamp': return createFs218Vfx('gate', 'dash', x, y, facing); // 2 夾緊鋼門
