@@ -606,6 +606,7 @@ export class GameSceneManager {
 
   /** Trigger an isolated real 3D skill + VFX + SFX preview without affecting match state. */
   playPreviewSkill(characterId: string, skillId: SkillSequenceId): void {
+    this.vfx.preloadCharacterVfx([characterId]);
     this.audio.unlock();
     this.setPreviewCharacter(characterId);
     const def = getCharacter(characterId);
@@ -638,6 +639,10 @@ export class GameSceneManager {
   }
 
   updateConfig(next: MatchConfig, restartAttract = false): void {
+    // 選角階段就預載出戰角色特效貼圖，開局時已在快取
+    this.vfx.preloadCharacterVfx(
+      next.slots.filter((s) => s.controller !== 'off').map((s) => s.characterId),
+    );
     const stageChanged = next.stageId !== this.config.stageId;
     const prevSlots = this.config.slots;
     this.config = cloneConfig(next);
@@ -749,6 +754,10 @@ export class GameSceneManager {
   }
 
   startMatch(): void {
+    // 開局預載本場出戰角色特效貼圖（選角 updateConfig 已先觸發，這裡兜底）
+    this.vfx.preloadCharacterVfx(
+      this.config.slots.filter((s) => s.controller !== 'off').map((s) => s.characterId),
+    );
     this.audio.unlock();
     this.audio.playBell();
     this.audio.startMusic();

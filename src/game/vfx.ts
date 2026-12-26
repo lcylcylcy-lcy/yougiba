@@ -5,8 +5,8 @@ import { PikachuDipoleArcVfx } from './vfx/pikachuDipoleArc';
 import { createCinnamorollVfx } from './vfx/cinnamorollVfx';
 import { createSpidermanVfx } from './vfx/spidermanVfx';
 import { createAvocadoVfx } from './vfx/avocadoVfx';
-import { createAooniVfx, createAooniHitVfx, makeAooniEggMesh, makeAooniCloneMesh, makeAooniBoltMesh } from './vfx/aooniVfx';
-import { createSteelgateVfx } from './vfx/steelgateVfx';
+import { createAooniVfx, createAooniHitVfx, makeAooniEggMesh, makeAooniCloneMesh, makeAooniBoltMesh, preloadAooniVfxTextures } from './vfx/aooniVfx';
+import { createSteelgateVfx, preloadSteelgateVfxTextures } from './vfx/steelgateVfx';
 import { createDongguaVfx } from './vfx/dongguaVfx';
 import { createXiyuxuVfx } from './vfx/xiyuxuVfx';
 import { PikachuStaticHopVfxManager } from './vfx/pikachuStaticHop';
@@ -635,6 +635,15 @@ export class VFXManager {
   constructor() {
     this.group.add(this.staticHopVfx.group);
     this.group.add(this.bespokeProjMgr.group);
+  }
+
+  /** 開局前預載本場出戰角色的貼圖特效（目前青鬼/大鋼門有貼圖部件，
+   *  其餘角色為程序建模無需預載）；重複呼叫走貼圖快取、無額外下載。 */
+  preloadCharacterVfx(characterIds: Iterable<string>): void {
+    for (const id of new Set(characterIds)) {
+      if (id === 'steelgate') preloadSteelgateVfxTextures();
+      else if (id === 'aooni') preloadAooniVfxTextures();
+    }
   }
 
   private spawnBespoke(fx: BespokeVfxEffect): void {
