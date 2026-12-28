@@ -425,6 +425,17 @@
                0 0 38px 7px rgba(255,201,60,.55);
   }
   #disc.cancel #discCenter { filter:grayscale(.65) brightness(.78); }
+  /* 貼身輕擊就緒：盤心亮青白環，點下去就是專屬輕擊（不寫字） */
+  #discCenter.lightReady {
+    border-color:rgba(190,255,240,.98);
+    box-shadow:inset 0 -8px 14px rgba(4,40,34,.4), inset 0 6px 12px rgba(255,255,255,.6),
+               0 6px 16px rgba(2,4,20,.4), 0 0 18px 4px rgba(94,234,212,.8),
+               0 0 34px 9px rgba(45,212,191,.4);
+    animation:chargeFullPulse .4s ease-in-out infinite alternate;
+  }
+  /* 連放加成窗口：選取弧轉橙金、盤緣呼吸，知道現在連放有加成 */
+  #discWrap.chain #selArc { filter:drop-shadow(0 0 13px rgba(255,150,60,1)); }
+  #discWrap.chain #selArc path { stroke:rgba(255,190,110,1); stroke-width:3.6; }
 
   /* 玻璃珠本體：半透明漸層＋高光＋內光暈＋底部折射，剪影圖案浮在珠內 */
   .orb {
@@ -1226,7 +1237,6 @@
   @media (prefers-reduced-motion: reduce) {
     .battleMenu.open .battleMenuPanel { animation:none; } }
   .bmRow { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
-  .bmChars { margin-top:11px; padding-top:11px; border-top:1px solid rgba(255,255,255,.13); }
   .battleMenuPanel button { font:inherit; cursor:pointer; color:rgba(243,246,255,.94);
     font-size:13px; font-weight:800; letter-spacing:.14em;
     padding:8px 16px; min-height:40px; border-radius:999px;
@@ -2758,13 +2768,6 @@
   @media (orientation: portrait) {
     #screenHub { padding-top:calc(84px + env(safe-area-inset-right,0px)); } }
   #screenTitle .lobbyBtn { width:54px; }
-  .hubTabs { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
-  .hubTab { font:inherit; cursor:pointer; color:rgba(226,232,255,.8);
-    font-size:15px; font-weight:900; letter-spacing:.18em; text-indent:.18em;
-    min-height:44px; padding:8px 22px; border-radius:999px; position:relative;
-    background:rgba(10,14,44,.6); border:1px solid rgba(255,255,255,.28); }
-  .hubTab.on { color:#2a1e05; background:linear-gradient(180deg,#f6dd9a,#d9b45c);
-    border-color:rgba(255,246,214,.95); }
   .hubBody { width:min(1060px,96%); margin:0 auto; }
   .growGrid { display:grid; grid-template-columns:repeat(6,1fr); gap:9px; }
   #screenHub .growTop { flex-direction:column; text-align:center; gap:5px; }
@@ -2824,8 +2827,11 @@
     letter-spacing:.08em; margin:5px 0 11px; line-height:1.55; }
   .annPanel { text-align:left; }
   .annVer { font-size:20px; font-weight:900; letter-spacing:.2em; color:#f0cd72; }
-  .annList { margin:12px 0 0; padding-left:22px; line-height:1.9;
-    font-size:15px; font-weight:700; color:rgba(240,243,255,.94); }
+  .annList { margin:10px 0 0; padding-left:20px; line-height:1.55;
+    font-size:13px; font-weight:700; color:rgba(240,243,255,.94);
+    columns:2; column-gap:28px; }
+  .annList li { break-inside:avoid; margin-bottom:5px; }
+  @media (max-width:640px) { .annList { columns:1; } }
   body[data-charskin="festival"] #pPortrait { filter:drop-shadow(0 0 9px rgba(255,140,60,.95)) saturate(1.25); }
   body[data-charskin="starry"] #pPortrait { filter:drop-shadow(0 0 9px rgba(124,140,255,.95)) brightness(1.08); }
   @media (max-height: 500px) and (orientation: landscape),
@@ -2879,7 +2885,6 @@
     .achMid .ct { margin-top:2px; font-size:11px; }
     .achClaim { padding:6px 8px; font-size:11.5px; }
     #screenHub { padding-top:calc(62px + env(safe-area-inset-top,0px)); }
-    .hubTab { min-height:36px; padding:5px 16px; font-size:13.5px; }
     .growGrid { gap:7px; }
     .growCard { padding:8px 7px 7px; border-radius:16px; }
     #screenHub .growTop { gap:2px; }
@@ -2917,6 +2922,698 @@
     .achCard { padding:5px 7px; }
     .achIco { width:28px; height:28px; }
   }
+
+  /* ================= 分類大廳：戰鬥／養成／活動／收藏／系統 =================
+     所有介面歸到五大分類：主畫面右上五顆分類鈕、戰鬥頁與大廳共用同一條
+     分類列、每個分類只放自己的入口卡，返回鍵回所屬分類不迷路。 */
+  .catTabs { display:flex; gap:8px; justify-content:center; flex-wrap:nowrap;
+    width:100%; }
+  .catTab { position:relative; font:inherit; cursor:pointer; flex:0 1 auto;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    color:rgba(226,232,255,.82); font-size:15px; font-weight:900;
+    letter-spacing:.22em; text-indent:.22em; white-space:nowrap;
+    min-height:44px; padding:8px 22px; border-radius:999px;
+    background:rgba(10,14,44,.62); border:1px solid rgba(255,255,255,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 10px 24px rgba(2,4,20,.4);
+    transition:background .15s, color .15s, border-color .15s, transform .13s; }
+  .catTab svg { width:19px; height:19px; display:block; flex:0 0 auto;
+    text-indent:0; }
+  .catTab:active { transform:translateY(1px) scale(.98); }
+  .catTab.on { color:#2a1e05; border-color:rgba(255,246,214,.95);
+    background:linear-gradient(180deg,#f6dd9a,#d9b45c);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 12px 28px rgba(2,4,20,.45),
+               0 0 22px rgba(240,205,114,.35); }
+  .catTab .redDot { top:2px; right:2px; }
+  /* 戰鬥頁：分類列在標題下、模式卡在下，一屏收完 */
+  #screenMode { justify-content:center; justify-content:safe center;
+    gap:calc(2.4 * var(--sh)); }
+  #screenMode .catTabs { margin-top:calc(1 * var(--sh)); }
+  .modeCard.rank { --acc:240,205,114; border-color:rgba(240,205,114,.55); }
+  /* 大廳分類入口卡 */
+  #screenHub { gap:calc(2.2 * var(--sh)); }
+  .hubBody.center { margin-top:auto; margin-bottom:auto; width:100%; }
+  .hubEntries { display:grid; gap:14px; justify-content:center;
+    grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));
+    width:min(calc(var(--cols,4) * 252px),96%); margin:0 auto;
+    padding-bottom:4px; }
+  .hubEntry { position:relative; font:inherit; color:#fff; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:9px; min-height:clamp(132px, calc(31 * var(--sh)), 186px);
+    padding:18px 12px 16px; border-radius:24px; overflow:hidden; isolation:isolate;
+    background:linear-gradient(165deg,rgba(52,58,120,.86),rgba(20,24,64,.9) 55%,
+               rgba(12,15,46,.94));
+    border:1px solid rgba(255,255,255,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 20px 44px rgba(2,4,20,.5);
+    transition:transform .14s, filter .14s, border-color .14s; }
+  .hubEntry::before { content:""; position:absolute; inset:0; z-index:-1;
+    background:radial-gradient(90% 62% at 50% 0%,
+      rgba(var(--acc,240,205,114),.32), rgba(0,0,0,0) 62%); }
+  .hubEntry:active { transform:translateY(2px) scale(.99); filter:brightness(1.14); }
+  .hubEntry .ic { width:clamp(50px, calc(10.5 * var(--sh)), 68px);
+    height:clamp(50px, calc(10.5 * var(--sh)), 68px); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; color:#fff;
+    background:radial-gradient(circle at 35% 26%, rgba(255,255,255,.34),
+      rgba(var(--acc,240,205,114),.3) 55%, rgba(10,14,44,.5));
+    border:1px solid rgba(var(--acc,240,205,114),.75);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 12px 26px rgba(2,4,20,.45),
+               0 0 24px rgba(var(--acc,240,205,114),.35); }
+  .hubEntry .ic svg { width:46%; height:46%; display:block; }
+  .hubEntry b { font-size:19px; font-weight:900; letter-spacing:.24em;
+    text-indent:.24em; line-height:1.2; white-space:nowrap; }
+  .hubEntry .tag { display:inline-flex; align-items:center; gap:6px;
+    padding:4px 13px; border-radius:999px; font-size:12.5px; font-weight:900;
+    letter-spacing:.1em; text-indent:.1em; color:#ffe9a8; white-space:nowrap;
+    max-width:100%;
+    background:rgba(8,10,36,.55); border:1px solid rgba(var(--acc,240,205,114),.6); }
+  .hubEntry .tag:empty { display:none; }
+  .hubEntry .redDot { top:10px; right:10px; }
+  /* 養成頁底部戰績條：只放數字 */
+  .hubStats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+    width:min(1060px,96%); margin:2px auto 0; }
+  .hubStat { display:inline-flex; align-items:baseline; gap:9px;
+    padding:8px 20px; border-radius:999px; font-weight:900;
+    background:rgba(10,14,44,.62); border:1px solid rgba(255,255,255,.24); }
+  .hubStat .lb { font-size:13px; letter-spacing:.26em; text-indent:.26em;
+    color:rgba(226,232,255,.78); }
+  .hubStat .vl { font-size:18px; color:#f0cd72;
+    font-variant-numeric:tabular-nums; }
+
+  /* ---------- 多比例防裁切 ----------
+     置中畫面內容比舞台高時改靠上捲動（safe center），頂部不被切掉；
+     窄舞台（小手機橫屏／直屏旋轉後）縮小大廳列與分類列，不橫向溢出。 */
+  #screenCpu, #screenDaily, #screenMini, #screenMap, #screenReward,
+  #screenTutorial, #screenStage, #screenMulti {
+    justify-content:safe center; }
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    #screenHub { padding-top:calc(60px + env(safe-area-inset-top,0px));
+      gap:calc(1.8 * var(--sh)); }
+    .catTab { min-height:38px; padding:6px 16px; font-size:13.5px; }
+    .catTab svg { width:16px; height:16px; }
+    .hubEntries { gap:10px; }
+    .hubEntry { min-height:clamp(112px, calc(34 * var(--sh)), 150px);
+      padding:12px 8px 11px; gap:6px; border-radius:20px; }
+    .hubEntry b { font-size:16.5px; letter-spacing:.16em; text-indent:.16em; }
+    .hubEntry .tag { font-size:11.5px; padding:3px 10px; }
+    .hubStat { padding:6px 15px; }
+    .hubStat .vl { font-size:16px; }
+    #screenMode { gap:calc(1.8 * var(--sh)); }
+  }
+  @media (orientation: portrait) and (max-width: 500px) {
+    #screenHub { padding-top:calc(60px + env(safe-area-inset-right,0px)); } }
+  /* 窄舞台寬（≤740）：主畫面大廳列＋分類鈕縮小，名牌／魂幣／五鈕不擠出界 */
+  @media (max-width: 740px) and (orientation: landscape),
+         (max-height: 740px) and (orientation: portrait) {
+    .lobbyBar { left:calc(10px + env(safe-area-inset-left,0px));
+      right:calc(10px + env(safe-area-inset-right,0px)); gap:8px; }
+    .lobbyLeft { gap:7px; flex-wrap:nowrap; min-width:0; }
+    .profileChip { padding:4px 12px 4px 4px; gap:8px; }
+    .profileChip .avatar { width:36px; height:36px; }
+    .profileChip .nm { font-size:14px; letter-spacing:.1em; }
+    .profileChip .lv { font-size:10.5px; }
+    .coinChip { padding:4px 11px 4px 5px; font-size:13.5px; gap:5px; }
+    .coinIco { width:18px; height:18px; font-size:10px; }
+    .streakChip { display:none !important; }
+    .lobbyBtns { gap:7px; }
+    #screenTitle .lobbyBtn { width:47px; padding:6px 0 4px; border-radius:15px; }
+    .lobbyBtn svg { width:20px; height:20px; }
+    .lobbyBtn span { font-size:10.5px; letter-spacing:.14em; text-indent:.14em; }
+    .catTabs { gap:6px; }
+    .catTab { padding:6px 13px; font-size:13px; letter-spacing:.14em;
+      text-indent:.14em; gap:5px; }
+    .catTab svg { width:15px; height:15px; }
+    .headChip .coinChip { font-size:13px; }
+  }
+  @media (orientation: portrait) and (max-height: 740px) {
+    .lobbyBar { left:calc(10px + env(safe-area-inset-top,0px));
+      right:calc(10px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px))); } }
+  /* 極窄舞台寬（≤600）：分類列只留圖示＋兩字、入口卡兩欄、標題不壓住按鈕 */
+  @media (max-width: 600px) and (orientation: landscape),
+         (max-height: 600px) and (orientation: portrait) {
+    #screenTitle .lobbyBtn { width:43px; }
+    .profileChip .nm { max-width:76px; overflow:hidden;
+      text-overflow:ellipsis; }
+    .catTab svg { display:none; }
+    .catTab { padding:6px 12px; }
+    .screenHead h2 { font-size:clamp(19px, calc(4.6 * var(--sw)), 25px);
+      letter-spacing:.22em; text-indent:.22em; }
+    .hubEntries { grid-template-columns:repeat(2,minmax(0,1fr));
+      width:min(520px,96%); }
+    .hubEntry b { font-size:15.5px; }
+    .growGrid { grid-template-columns:repeat(3,1fr); }
+    .eventGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .eventCard { padding:10px 7px 11px; }
+    .eventCard .nm { font-size:14.5px; letter-spacing:.08em; }
+    .eventCard .sub { font-size:11px; }
+    .rewardGrid { gap:7px; }
+    .rewardDay .amt { font-size:17px; }
+    .mapZones { gap:7px; }
+    .zoneChip { padding:5px 12px; font-size:13px; letter-spacing:.14em;
+      text-indent:.14em; }
+  }
+  /* 窄舞台主畫面：標題縮小下移，不被分類鈕與名牌壓住 */
+  @media (max-width: 740px) and (orientation: landscape),
+         (max-height: 740px) and (orientation: portrait) {
+    #screenTitle .titleTop { top:calc(19 * var(--sh)); }
+    .gameLogo { font-size:clamp(38px, calc(12.5 * var(--sh)), 64px); }
+  }
+  /* 矮舞台分類入口卡收緊：收藏四卡（兩列）一屏看完不切邊 */
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    .hubEntry { min-height:clamp(90px, calc(27 * var(--sh)), 134px);
+      padding:9px 8px; gap:5px; }
+    .hubEntry .ic { width:clamp(38px, calc(9.5 * var(--sh)), 54px);
+      height:clamp(38px, calc(9.5 * var(--sh)), 54px); }
+  }
+
+  /* ---------- 戰鬥選單：打開即暫停、選項放大好按 ---------- */
+  #btnBattleMenu { min-height:46px; padding:0 24px; font-size:14.5px; }
+  .battleMenuPanel { width:min(460px,94vw); padding:16px 16px 18px;
+    max-height:calc(100dvh - 116px); overflow-y:auto; touch-action:pan-y; }
+  .battleMenu.open .battleMenuPanel {
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 26px 60px rgba(2,4,20,.58),
+               0 0 0 200vmax rgba(5,7,26,.48); }
+  .bmTitle { text-align:center; font-size:21px; font-weight:900;
+    letter-spacing:.42em; text-indent:.42em; color:#f0cd72; margin:2px 0 13px; }
+  .bmGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .battleMenuPanel .bmGrid button { min-height:58px; padding:10px 12px;
+    font-size:17px; letter-spacing:.22em; text-indent:.22em; border-radius:18px; }
+  .battleMenuPanel .bmGrid .bmResume { grid-column:1 / -1; min-height:62px;
+    font-size:19px; color:#2a1e05; border-color:rgba(255,246,214,.95);
+    background:linear-gradient(180deg,#f6dd9a,#d9b45c);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 12px 28px rgba(2,4,20,.45),
+               0 0 24px rgba(240,205,114,.35); }
+  .battleMenuPanel .bmGrid #btnDev { grid-column:1 / -1; }
+  .battleMenuPanel .bmGrid #btnDev.unlocked { display:block; }
+  @media (orientation: portrait) {
+    .battleMenuPanel { width:min(460px,94dvh);
+      max-height:calc(100dvw - 116px); } }
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    .battleMenuPanel { padding:12px 13px 13px; }
+    .bmTitle { font-size:18px; margin-bottom:9px; }
+    .bmGrid { gap:8px; }
+    .battleMenuPanel .bmGrid button { min-height:50px; font-size:15.5px; }
+    .battleMenuPanel .bmGrid .bmResume { min-height:54px; font-size:17px; }
+  }
+  /* 極矮舞台（568×320／320×568）：整排選項一屏收完，不捲動不裁切 */
+  @media (max-height: 360px) and (orientation: landscape),
+         (max-width: 360px) and (orientation: portrait) {
+    .battleMenu { top:62px; }
+    .battleMenuPanel { padding:9px 12px 10px; }
+    .bmTitle { font-size:16px; margin:0 0 6px; }
+    .bmGrid { gap:7px; }
+    .battleMenuPanel .bmGrid button { min-height:41px; font-size:15px; padding:6px 10px; }
+    .battleMenuPanel .bmGrid .bmResume { min-height:45px; font-size:16.5px; }
+    /* 分類入口卡再收：收藏四卡兩列一屏看完 */
+    .hubEntry { min-height:0; padding:7px 8px; gap:3px; }
+    .hubEntry .ic { width:30px; height:30px; }
+    .hubEntry b { font-size:14.5px; }
+    .hubEntry .tag { padding:2px 9px; font-size:11px; }
+  }
+
+  /* ================= 留白重排：主畫面分三區、逐畫面同標準 =================
+     主畫面：左上小名牌＋魂幣、右上小設定（上列）／標題（上）／開始（中）／
+     五分類底部一列小圖示（底）。背景壓暗退後，不跟介面搶。
+     其他畫面：標題、分類列、卡片、確認鈕同比例縮小，四周留白。 */
+  #titleBg { filter:brightness(.78) saturate(.82); }
+  #screenTitle { padding:0; overflow:hidden;
+    background:
+      radial-gradient(72% 58% at 50% 44%, rgba(6,8,28,0) 40%, rgba(4,6,22,.42) 100%),
+      linear-gradient(180deg, rgba(6,8,28,.34), rgba(6,8,28,.08) 30%,
+        rgba(6,8,28,.2) 58%, rgba(4,6,22,.62)); }
+  /* 上列：小名牌＋魂幣靠左，設定靠右 */
+  #screenTitle .lobbyBar { top:calc(12px + env(safe-area-inset-top,0px));
+    left:calc(16px + env(safe-area-inset-left,0px));
+    right:calc(16px + env(safe-area-inset-right,0px));
+    align-items:center; }
+  @media (orientation: portrait) {
+    #screenTitle .lobbyBar {
+      left:calc(16px + env(safe-area-inset-top,0px));
+      right:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      top:calc(12px + env(safe-area-inset-right,0px)); } }
+  #screenTitle .lobbyLeft { gap:8px; flex-wrap:nowrap; }
+  #screenTitle .profileChip { padding:3px 13px 3px 3px; gap:8px;
+    background:rgba(13,16,48,.72); border-color:rgba(240,205,114,.4);
+    box-shadow:0 8px 20px rgba(2,4,20,.42); }
+  #screenTitle .profileChip .avatar { width:34px; height:34px; border-width:1.5px; }
+  #screenTitle .profileChip .lv { font-size:10.5px; letter-spacing:.1em; }
+  #screenTitle .profileChip .nm { font-size:14px; letter-spacing:.14em; }
+  #screenTitle .coinChip { padding:4px 12px 4px 5px; font-size:13.5px; gap:6px;
+    background:rgba(13,16,48,.72); border-color:rgba(240,205,114,.4);
+    box-shadow:0 8px 20px rgba(2,4,20,.42); }
+  #screenTitle .coinIco { width:18px; height:18px; font-size:10px; }
+  #screenTitle .streakChip { padding:5px 12px; font-size:13px; }
+  #screenTitle .settingsBtn { position:static; width:40px; height:40px; flex:0 0 auto;
+    background:rgba(13,16,48,.72); border-color:rgba(255,255,255,.26);
+    box-shadow:0 8px 20px rgba(2,4,20,.42); }
+  #screenTitle .settingsBtn svg { width:19px; height:19px; }
+  /* 標題（上）：縮小，與上列、開始各留一段空白 */
+  #screenTitle .titleTop { top:calc(15 * var(--sh)); }
+  #screenTitle .gameLogo { font-size:clamp(40px, calc(10.5 * var(--sh)), 76px);
+    letter-spacing:.1em; text-indent:.1em; }
+  /* 開始（中）：字珠／按鈕縮小置中，不再壓滿畫面 */
+  #screenTitle .startRow, #screenTitle .startBtn { top:52%; }
+  #screenTitle .startRow { width:min(calc(44 * var(--sw)), calc(88 * var(--sh)), 448px); }
+  #screenTitle .startOrb { font-size:clamp(26px, calc(7.6 * var(--sh)), 46px); }
+  #screenTitle .startBtn { font-size:clamp(19px, calc(5.2 * var(--sh)), 25px);
+    min-height:clamp(50px, calc(12 * var(--sh)), 62px);
+    padding:0 clamp(42px, calc(13 * var(--sh)), 66px); }
+  /* 分類（底）：一列小圖示膠囊置中，不再五張大卡擠右上 */
+  #screenTitle .titleDock { position:absolute; z-index:4; left:50%;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateX(-50%);
+    display:flex; gap:2px; padding:5px; border-radius:999px;
+    background:rgba(10,13,40,.66); border:1px solid rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 14px 32px rgba(2,4,20,.48);
+    -webkit-backdrop-filter:blur(12px) saturate(1.3);
+    backdrop-filter:blur(12px) saturate(1.3); }
+  @media (orientation: portrait) {
+    #screenTitle .titleDock {
+      bottom:calc(14px + env(safe-area-inset-left,0px)); } }
+  #screenTitle .titleDock .lobbyBtn { width:66px; padding:6px 0 5px; gap:2px;
+    border-radius:999px; background:transparent; border-color:transparent;
+    box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  #screenTitle .titleDock .lobbyBtn:active { background:rgba(255,255,255,.14);
+    transform:scale(.96); }
+  #screenTitle .titleDock .lobbyBtn svg { width:21px; height:21px; }
+  #screenTitle .titleDock .lobbyBtn span { font-size:11px; letter-spacing:.2em;
+    text-indent:.2em; color:rgba(240,243,255,.92); }
+  #screenTitle .titleDock .redDot { top:3px; right:9px; width:9px; height:9px; }
+  /* 矮／窄舞台：三區再收，彼此不相碰 */
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    #screenTitle .titleTop { top:calc(13.5 * var(--sh)); }
+    #screenTitle .gameLogo { font-size:clamp(32px, calc(9.6 * var(--sh)), 50px); }
+    #screenTitle .startRow { width:min(calc(40 * var(--sw)), calc(73 * var(--sh)), 380px); }
+    #screenTitle .titleDock .lobbyBtn { width:54px; padding:5px 0 4px; }
+    #screenTitle .titleDock .lobbyBtn svg { width:19px; height:19px; }
+    #screenTitle .settingsBtn { width:36px; height:36px; }
+    #screenTitle .profileChip .avatar { width:30px; height:30px; }
+  }
+  @media (max-width: 640px) and (orientation: landscape),
+         (max-height: 640px) and (orientation: portrait) {
+    #screenTitle .titleDock .lobbyBtn { width:52px; }
+    #screenTitle .streakChip { display:none !important; }
+  }
+
+  /* ---------- 其他畫面同標準：小標題、小分類列、小卡片、留白 ---------- */
+  .screenHead h2 { font-size:clamp(20px, calc(3 * var(--sw)), 25px);
+    letter-spacing:.3em; text-indent:.3em; padding-bottom:7px; }
+  .backBtn { width:38px; height:38px; font-size:17px; }
+  .headChip .coinChip { padding:4px 12px 4px 5px; font-size:13.5px; }
+  .catTabs { gap:6px; }
+  .catTab { min-height:37px; padding:6px 17px; font-size:13.5px;
+    letter-spacing:.18em; text-indent:.18em; gap:6px; }
+  .catTab svg { width:16px; height:16px; }
+  .confirmBtn { min-height:50px; padding:11px 46px; font-size:17px;
+    letter-spacing:.28em; text-indent:.28em; }
+  /* 戰鬥模式卡 */
+  #screenMode { gap:calc(2 * var(--sh));
+    padding-top:calc(76px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  @media (orientation: portrait) {
+    #screenMode { padding-top:calc(76px + env(safe-area-inset-right,0px)); } }
+  #screenMode .modeGrid { width:min(980px,93%); gap:12px; }
+  #screenMode .modeCard { height:clamp(128px, calc(34 * var(--sh)), 178px);
+    padding:16px 7px 13px; gap:8px; border-radius:18px; }
+  #screenMode .modeCard .ic { width:50px; height:50px; min-width:50px;
+    min-height:50px; max-width:50px; max-height:50px; }
+  #screenMode .modeCard .ic svg { width:25px; height:25px; }
+  #screenMode .modeCard b { font-size:16.5px; letter-spacing:.16em; text-indent:.16em; }
+  #screenMode .modeTag { font-size:11.5px; padding:4px 8px; }
+  /* 分類入口卡 */
+  #screenHub { gap:calc(1.9 * var(--sh));
+    padding-top:calc(76px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  @media (orientation: portrait) {
+    #screenHub { padding-top:calc(76px + env(safe-area-inset-right,0px)); } }
+  .hubEntries { gap:12px; width:min(calc(var(--cols,4) * 232px),94%); }
+  .hubEntry { height:clamp(112px, calc(29 * var(--sh)), 158px); min-height:0;
+    padding:14px 10px 12px; gap:7px; border-radius:20px; }
+  .hubEntry .ic { width:clamp(44px, calc(9.5 * var(--sh)), 58px);
+    height:clamp(44px, calc(9.5 * var(--sh)), 58px); }
+  .hubEntry b { font-size:17px; letter-spacing:.2em; text-indent:.2em; }
+  .hubEntry .tag { font-size:11.5px; padding:3px 10px; }
+  .hubStat { padding:6px 16px; }
+  .hubStat .vl { font-size:16px; }
+  /* 選角／選場地／對手 */
+  .charLayout { grid-template-columns:minmax(102px,14.5%) 1fr minmax(110px,16%);
+    gap:calc(3 * var(--sw)); }
+  #charGrid.charGrid { gap:8px; }
+  .vsPanel { gap:calc(2 * var(--sh)); }
+  .vsAvatar { width:clamp(44px, calc(11 * var(--sh)), 64px); }
+  .vsMark { font-size:clamp(20px, calc(5 * var(--sh)), 30px); }
+  .vsPanel .confirmBtn { min-height:clamp(46px, calc(11.5 * var(--sh)), 56px);
+    font-size:clamp(15px, calc(3.8 * var(--sh)), 18px); }
+  .pickGrid { width:min(980px,92%); }
+  .stageGrid { gap:12px; }
+  .stageCard { padding:8px 8px 10px; }
+  .pickCard .nm { font-size:15px; margin-top:7px; }
+  .cpuGrid { width:min(680px,90%); gap:10px; }
+  .diffRow .segBtn { min-width:94px; min-height:42px; font-size:15.5px; }
+  #screenCpu, #screenStage { gap:calc(2.2 * var(--sh)); }
+  /* 多人／每日／教學 */
+  .mpPanel { width:min(820px,94%); padding:16px 20px; gap:12px; }
+  .mpCode { font-size:36px; }
+  .mpSlot { min-height:64px; padding:8px 12px; }
+  .mpSlot img { width:46px; height:46px; }
+  .mpBtn { min-height:46px; padding:10px 24px; font-size:15.5px; }
+  .mpInput { width:190px; font-size:20px; padding:10px 10px 10px 16px; }
+  .dailyPanel { width:min(760px,94%); gap:calc(1.7 * var(--sh));
+    padding:calc(2.3 * var(--sh)) 22px; }
+  .dailySide .vsAvatar { width:clamp(52px, calc(13 * var(--sh)), 78px); }
+  .dailyChip { font-size:14px; padding:6px 16px; }
+  .tutCard { width:min(840px,94%); padding:calc(2.6 * var(--sh)) 26px; }
+  /* 拼分／地圖 */
+  .miniBoardWrap { width:min(calc(50 * var(--sw)), calc(74 * var(--sh)), 560px); }
+  .miniSide { width:min(218px,28%); }
+  .miniStat .vl { font-size:clamp(22px, calc(5.4 * var(--sh)), 33px); }
+  .mapBoard { height:calc(54 * var(--sh)); width:min(1020px,94%); }
+  .zoneChip { padding:5px 15px; font-size:13.5px; }
+  /* 成就／獎勵／商店 */
+  .achGrid, .rewardGrid { width:min(960px,94%); gap:10px; }
+  .shopGrid { width:min(980px,94%); gap:12px; }
+  .shopCard { padding:13px 10px 12px; gap:8px; }
+  .shopTab { min-height:40px; padding:7px 20px; font-size:14px; }
+  /* 彈窗 */
+  .modalCard { width:min(540px,94%); }
+  /* 戰鬥 HUD：頭像與血條略收，中央選單鈕縮小（暫停選項維持大） */
+  .fighter .plate, .fighter.right .plate { grid-template-rows:48px auto; }
+  .portrait { width:62px; height:48px; }
+  .fighter .plate { grid-template-columns:62px 1fr; }
+  .fighter.right .plate { grid-template-columns:1fr 62px; }
+  .bar { height:17px; }
+  .fighter .name { font-size:14.5px; }
+  #btnBattleMenu { min-height:40px; padding:0 20px; font-size:13.5px; }
+  .battleMenu { top:calc(82px + env(safe-area-inset-top,0px)); }
+  @media (orientation: portrait) { .battleMenu { top:82px; } }
+
+  /* ================= 大廳鬆綁 =================
+     主頁標題與開始維持原本大小，不放大。
+     大廳：入口卡間距加大、分類列往下離開標題一段距離；
+     卡片高度恢復正常比例，圖示鎖正圓不被 flex 壓成橢圓。 */
+  /* 分類列不貼標題：整頁往下讓，列與卡之間也留一段 */
+  #screenHub, #screenMode { gap:calc(3.2 * var(--sh));
+    padding-top:calc(92px + env(safe-area-inset-top,0px)); }
+  @media (orientation: portrait) {
+    #screenHub, #screenMode {
+      padding-top:calc(92px + env(safe-area-inset-right,0px)); } }
+  #screenMode .catTabs { margin-top:0; }
+  .catTabs { gap:8px; }
+  /* 入口卡：間距與四周留白保留，高度恢復正常比例不壓扁 */
+  .hubEntries { gap:18px; width:min(calc(var(--cols,4) * 202px),90%); }
+  .hubEntry { height:clamp(142px, calc(38 * var(--sh)), 188px);
+    padding:15px 10px 14px; gap:8px; border-radius:20px; }
+  .hubEntry .ic { width:clamp(48px, calc(11.5 * var(--sh)), 62px);
+    height:clamp(48px, calc(11.5 * var(--sh)), 62px);
+    min-width:48px; min-height:48px; aspect-ratio:1; flex:0 0 auto; }
+  .hubEntry b { font-size:16.5px; letter-spacing:.18em; text-indent:.18em;
+    flex:0 0 auto; }
+  .hubEntry .tag { font-size:11.5px; padding:3px 10px; flex:0 0 auto; }
+  #screenMode .modeGrid { width:min(880px,90%); gap:18px; }
+  #screenMode .modeCard { height:clamp(142px, calc(38 * var(--sh)), 188px);
+    padding:15px 7px 14px; gap:8px; border-radius:19px; }
+  #screenMode .modeCard .ic { width:50px; height:50px; min-width:50px;
+    min-height:50px; max-width:50px; max-height:50px;
+    aspect-ratio:1; flex:0 0 auto; }
+  #screenMode .modeCard .ic svg { width:22px; height:22px; }
+  #screenMode .modeCard b { font-size:16px; letter-spacing:.14em; text-indent:.14em; }
+  #screenMode .modeTag { font-size:11px; padding:3px 8px; }
+  /* 子頁卡片同標準鬆綁：間距加大、寬度收一點 */
+  .growGrid { gap:14px; }
+  .eventGrid { gap:16px; }
+  .achGrid, .rewardGrid { width:min(920px,92%); gap:14px; }
+  .shopGrid { width:min(940px,92%); gap:16px; }
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    #screenHub, #screenMode { gap:calc(2.8 * var(--sh));
+      padding-top:calc(84px + env(safe-area-inset-top,0px)); }
+    .hubEntries { gap:18px; }
+    .hubEntry { height:clamp(138px, calc(37 * var(--sh)), 172px);
+      padding:14px 10px 13px; gap:7px; }
+    .hubEntry .ic { width:clamp(46px, calc(11 * var(--sh)), 56px);
+      height:clamp(46px, calc(11 * var(--sh)), 56px);
+      min-width:46px; min-height:46px; }
+    #screenMode .modeGrid { gap:16px; }
+    #screenMode .modeCard { height:clamp(138px, calc(37 * var(--sh)), 172px); }
+  }
+  @media (orientation: portrait) and (max-width: 500px) {
+    #screenHub, #screenMode {
+      padding-top:calc(84px + env(safe-area-inset-right,0px)); } }
+  @media (max-height: 360px) and (orientation: landscape),
+         (max-width: 360px) and (orientation: portrait) {
+    .hubEntry { height:clamp(112px, calc(35 * var(--sh)), 138px);
+      padding:11px 8px 10px; gap:5px; }
+    .hubEntry .ic { width:40px; height:40px; min-width:40px; min-height:40px; }
+    #screenMode .modeCard { height:clamp(112px, calc(35 * var(--sh)), 138px); }
+    #screenMode .modeCard .ic { width:42px; height:42px; min-width:42px;
+      min-height:42px; max-width:42px; max-height:42px; }
+  }
+
+  /* ================= 主頁大小：最一開始加選單那版 =================
+     不是留白重排的縮小版。標題與開始恢復加選單當時的原始尺寸與位置：
+     標題 clamp(56px,15sh,112px)、top 13.5sh；開始 top 66%，
+     字珠列 min(58sw,106sh,620px)、字 clamp(34px,11sh,60px)；
+     按鈕模式字 clamp(22px,6.4sh,30px)、高 clamp(58px,15sh,76px)、
+     左右 padding clamp(52px,16sh,84px)。
+     分類仍只在大廳裡，主頁維持名字／魂幣／設定，不帶回分類鈕。 */
+  #screenTitle .titleTop { top:calc(13.5 * var(--sh)); }
+  #screenTitle .gameLogo { font-size:clamp(56px, calc(15 * var(--sh)), 112px);
+    letter-spacing:.14em; text-indent:.14em; }
+  #screenTitle .startRow, #screenTitle .startBtn { top:66%; }
+  #screenTitle .startRow { width:min(calc(58 * var(--sw)), calc(106 * var(--sh)), 620px); }
+  #screenTitle .startOrb { font-size:clamp(34px, calc(11 * var(--sh)), 60px); }
+  #screenTitle .startBtn { font-size:clamp(22px, calc(6.4 * var(--sh)), 30px);
+    min-height:clamp(58px, calc(15 * var(--sh)), 76px);
+    padding:0 clamp(52px, calc(16 * var(--sh)), 84px); }
+  /* 分類已移入大廳、主頁只剩小名牌與設定，窄舞台也不再縮標題，
+     免得在 App 內嵌高度下又變回縮小版。 */
+
+  /* ================= 轉珠拼分：形狀盤面／障礙／特殊珠 =================
+     格子本身拼出盤面形狀（十字／心形／缺角／窄道／環形／菱形），
+     盤外不畫格；果凍是格底凝膠，冰／鎖／炸彈疊在珠上，
+     條紋／包裝／彩虹一眼可辨，魂果出口在底列發金光。 */
+  #miniBoard { background:radial-gradient(72% 72% at 50% 50%,
+      rgba(30,34,84,.62), rgba(10,12,40,.18) 78%, rgba(10,12,40,0));
+    border:none; box-shadow:none; overflow:visible; }
+  #miniBoard::before { display:none; }
+  .miniCellLayer { position:absolute; inset:0; z-index:1; pointer-events:none; }
+  .miniCell { position:absolute; width:16.666%; height:20%; }
+  .miniCell::before { content:""; position:absolute; inset:2.5px; border-radius:24%;
+    background:linear-gradient(165deg, rgba(74,82,150,.78), rgba(22,26,70,.88));
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),
+               inset 0 -8px 14px rgba(3,5,24,.45), 0 6px 14px rgba(2,4,20,.4); }
+  .miniCell.jelly1::before {
+    background:radial-gradient(circle at 36% 26%, rgba(255,205,230,.95),
+        rgba(255,120,180,.82) 52%, rgba(214,51,132,.9));
+    border-color:rgba(255,220,240,.95);
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.75),
+               inset 0 -9px 14px rgba(140,10,80,.5), 0 0 16px rgba(255,120,180,.55); }
+  .miniCell.jelly2::before {
+    background:radial-gradient(circle at 36% 26%, rgba(255,190,225,.98),
+        rgba(240,70,160,.95) 48%, rgba(168,20,105,.98));
+    border:2px solid rgba(255,235,248,.98);
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.4),
+               inset 0 -10px 15px rgba(110,5,65,.6), 0 0 22px rgba(255,90,175,.8); }
+  .miniCell.exit::after { content:""; position:absolute; left:50%; bottom:5%;
+    width:34%; aspect-ratio:1.5; transform:translateX(-50%);
+    background:linear-gradient(180deg,#ffe9a8,#f0b93c);
+    clip-path:polygon(50% 100%, 0 18%, 22% 18%, 22% 0, 78% 0, 78% 18%, 100% 18%);
+    filter:drop-shadow(0 0 7px rgba(255,205,80,.95));
+    animation:miniExitPulse .8s ease-in-out infinite alternate; }
+  @keyframes miniExitPulse {
+    from { opacity:.65; transform:translateX(-50%) translateY(-2px); }
+    to { opacity:1; transform:translateX(-50%) translateY(2px); } }
+  .miniOrb .ball { overflow:hidden; }
+  .miniOrb .orbIco { position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; }
+  .miniOrb .orbIco svg { width:58%; height:58%; display:block;
+    filter:drop-shadow(0 2px 3px rgba(2,4,20,.45)); }
+  .miniOrb.is-empty { opacity:0; }
+  /* 條紋珠：白紋方向＝清除方向 */
+  .miniOrb .fxStripe, .miniOrb .fxWrap, .miniOrb .fxIce, .miniOrb .fxChain {
+    position:absolute; inset:0; display:none; pointer-events:none; }
+  .miniOrb.sp-row .fxStripe, .miniOrb.sp-col .fxStripe { display:block; }
+  .miniOrb.sp-row .fxStripe {
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.92) 0 13%,
+      rgba(255,255,255,0) 13% 30%); }
+  .miniOrb.sp-col .fxStripe {
+    background:repeating-linear-gradient(90deg, rgba(255,255,255,.92) 0 13%,
+      rgba(255,255,255,0) 13% 30%); }
+  /* 包裝珠：金色包裝環＋呼吸光 */
+  .miniOrb.sp-wrap .fxWrap { display:block; border-radius:50%;
+    border:3px dashed rgba(255,240,190,.98);
+    box-shadow:inset 0 0 0 3px rgba(240,180,60,.55),
+               inset 0 0 18px rgba(255,217,61,.65);
+    animation:miniWrapPulse .7s ease-in-out infinite alternate; }
+  @keyframes miniWrapPulse {
+    from { filter:brightness(1); } to { filter:brightness(1.45); } }
+  /* 彩虹珠 */
+  .miniOrb.sp-rainbow .ball {
+    background:conic-gradient(#ff5f6d,#ffb03a,#ffd93d,#5eead4,#4cc9f0,
+      #9b5de5,#ff6fa5,#ff5f6d);
+    border:2px solid rgba(255,255,255,.98);
+    box-shadow:inset 0 -8px 13px rgba(0,0,0,.28),
+      inset 0 7px 10px rgba(255,255,255,.55), 0 8px 16px rgba(3,5,24,.42),
+      0 0 26px 5px rgba(255,150,220,.75);
+    animation:miniRainbow 2.6s linear infinite; }
+  @keyframes miniRainbow { to { filter:hue-rotate(360deg); } }
+  .miniOrb.sp-rainbow .orbIco svg { width:52%; height:52%;
+    filter:drop-shadow(0 2px 4px rgba(60,10,90,.7)); }
+  /* 冰塊：霧面冰殼＋裂紋，雙層更厚 */
+  .miniOrb.ice1 .fxIce, .miniOrb.ice2 .fxIce { display:block;
+    inset:-4%; border-radius:26%;
+    background:linear-gradient(140deg, rgba(230,250,255,.82),
+      rgba(160,220,255,.48) 55%, rgba(210,245,255,.72));
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,.9),
+               inset 0 -10px 16px rgba(70,150,220,.45),
+               0 0 16px rgba(150,220,255,.55); }
+  .miniOrb.ice2 .fxIce {
+    background:linear-gradient(140deg, rgba(240,253,255,.96),
+      rgba(170,228,255,.78) 55%, rgba(225,250,255,.92));
+    border-width:3px;
+    box-shadow:inset 0 2px 5px rgba(255,255,255,1),
+               inset 0 0 0 4px rgba(190,235,255,.65),
+               inset 0 -12px 18px rgba(60,140,220,.55),
+               0 0 22px rgba(150,220,255,.8); }
+  .miniOrb .fxIce svg { width:100%; height:100%; display:block; opacity:.85; }
+  /* 鎖鏈 */
+  .miniOrb.is-chain .fxChain { display:block; inset:-3%;
+    filter:drop-shadow(0 3px 4px rgba(2,4,20,.65)); }
+  .miniOrb .fxChain svg { width:100%; height:100%; display:block; }
+  .miniOrb.is-chain .ball { filter:saturate(.72) brightness(.86); }
+  /* 炸彈：暗珠＋紅色倒數牌，剩 3 步閃爍 */
+  .miniOrb.is-bomb .ball { filter:brightness(.62) saturate(.8); }
+  .miniOrb .fxBomb { display:none; }
+  .miniOrb.is-bomb .fxBomb { display:flex; position:absolute; z-index:3;
+    top:1%; right:1%; width:44%; aspect-ratio:1; border-radius:50%;
+    align-items:center; justify-content:center;
+    font-size:clamp(11px, calc(2.6 * var(--sh)), 17px); font-weight:900;
+    color:#fff; background:radial-gradient(circle at 35% 28%, #ffb3a3, #e8321e 72%);
+    border:1.5px solid #fff; box-shadow:0 4px 10px rgba(2,4,20,.55),
+      0 0 12px rgba(244,63,46,.7); font-variant-numeric:tabular-nums; }
+  .miniOrb.bomb-low .fxBomb { animation:dotPulse .4s ease-in-out infinite alternate; }
+  /* 魂果（收集物）：粉紅果實，輕輕浮動 */
+  .miniOrb.is-drop .ball {
+    background:radial-gradient(circle at 36% 26%, #ffe3f0, #ff8fbe 48%,
+      #e84393 82%, #b51f6e);
+    border:1.5px solid rgba(255,235,248,.98);
+    box-shadow:inset 0 -8px 13px rgba(120,10,70,.4),
+      inset 0 7px 10px rgba(255,255,255,.55), 0 8px 16px rgba(3,5,24,.42),
+      0 0 24px 4px rgba(255,120,190,.7);
+    animation:miniDropBob 1s ease-in-out infinite alternate; }
+  @keyframes miniDropBob {
+    from { transform:translateY(-3%) scale(1); }
+    to { transform:translateY(3%) scale(1.05); } }
+  .miniOrb.is-drop .orbIco svg { width:76%; height:76%; }
+  /* 墨團：深褐墨塊，邊緣不規則 */
+  .miniOrb.is-choc .ball { border-radius:40% 46% 42% 48% / 46% 40% 48% 42%;
+    background:
+      radial-gradient(circle at 32% 30%, rgba(190,130,90,.85) 0 12%, rgba(0,0,0,0) 13%),
+      radial-gradient(circle at 68% 62%, rgba(160,105,70,.8) 0 10%, rgba(0,0,0,0) 11%),
+      radial-gradient(circle at 42% 74%, rgba(200,145,100,.7) 0 8%, rgba(0,0,0,0) 9%),
+      linear-gradient(150deg, #5a3421, #33200f 70%);
+    border:1.5px solid rgba(230,190,150,.55);
+    box-shadow:inset 0 -9px 14px rgba(0,0,0,.55),
+      inset 0 6px 10px rgba(255,220,190,.22), 0 8px 16px rgba(3,5,24,.5); }
+  /* 條紋光束／包裝爆炸環 */
+  .miniBeam { position:absolute; z-index:7; pointer-events:none;
+    border-radius:999px; animation:miniBeamFx .42s ease-out forwards; }
+  .miniBeam.beamH { left:-2%; right:-2%; height:11%;
+    transform:translateY(-50%);
+    background:linear-gradient(180deg, rgba(255,255,255,0),
+      rgba(255,244,200,.95) 42%, #fff 50%, rgba(255,244,200,.95) 58%,
+      rgba(255,255,255,0));
+    box-shadow:0 0 26px 6px rgba(255,217,61,.75); }
+  .miniBeam.beamV { top:-2%; bottom:-2%; width:9.5%;
+    transform:translateX(-50%);
+    background:linear-gradient(90deg, rgba(255,255,255,0),
+      rgba(255,244,200,.95) 42%, #fff 50%, rgba(255,244,200,.95) 58%,
+      rgba(255,255,255,0));
+    box-shadow:0 0 26px 6px rgba(255,217,61,.75); }
+  @keyframes miniBeamFx {
+    0% { opacity:0; filter:brightness(2); }
+    25% { opacity:1; }
+    100% { opacity:0; filter:brightness(1); } }
+  .miniBoom { position:absolute; z-index:7; width:52%; aspect-ratio:1;
+    border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%);
+    border:5px solid rgba(255,225,150,.95);
+    box-shadow:0 0 34px 8px rgba(255,170,60,.75),
+               inset 0 0 34px rgba(255,170,60,.6);
+    animation:miniBoomFx .46s ease-out forwards; }
+  @keyframes miniBoomFx {
+    0% { opacity:1; scale:.3; }
+    100% { opacity:0; scale:1.15; } }
+  #miniBoard.shake { animation:miniShake .42s ease-in-out; }
+  @keyframes miniShake {
+    0%,100% { transform:translate(0,0); }
+    20% { transform:translate(-7px,3px); }
+    40% { transform:translate(6px,-4px); }
+    60% { transform:translate(-5px,-2px); }
+    80% { transform:translate(4px,3px); } }
+  /* 目標 chips：果凍／冰塊／鎖鏈／魂果剩餘數 */
+  .miniGoals { display:flex; flex-wrap:wrap; gap:5px; justify-content:center;
+    margin-top:7px; }
+  .miniGoals:empty { display:none; }
+  .miniGoal { display:inline-flex; align-items:center; gap:5px;
+    padding:3px 10px 3px 6px; border-radius:999px;
+    font-size:13px; font-weight:900; letter-spacing:.1em; color:#fff;
+    background:rgba(10,14,44,.55); border:1px solid rgba(255,255,255,.32);
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .miniGoal.done { color:#2a1e05; border-color:rgba(255,243,196,.95);
+    background:linear-gradient(180deg,#f6dd9a,#d9b45c); }
+  .miniGoal .gIco { width:15px; height:15px; flex:0 0 auto; position:relative; }
+  .miniGoal .g-jelly { border-radius:38%;
+    background:radial-gradient(circle at 36% 26%, #ffd3ea, #ff78b4 60%, #d63384);
+    border:1px solid rgba(255,235,248,.95); }
+  .miniGoal .g-ice { border-radius:26%;
+    background:linear-gradient(140deg,#eafaff,#9fdcff);
+    border:1.5px solid #fff; }
+  .miniGoal .g-chain { border-radius:50%;
+    border:3px solid #aab4e8; box-shadow:inset 0 0 0 2px rgba(10,14,44,.6); }
+  .miniGoal .g-drop { border-radius:50% 50% 46% 46%;
+    background:radial-gradient(circle at 36% 26%, #ffe3f0, #ff8fbe 55%, #d63384);
+    border:1px solid rgba(255,235,248,.95); }
+  /* 關卡地圖節點徽章：本關主要障礙 */
+  .lvlNode .lvlBadge { position:absolute; top:-5px; right:-5px; z-index:3;
+    width:21px; height:21px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11.5px; font-weight:900; color:#2a1e05;
+    background:radial-gradient(circle at 35% 28%, #fff6cf, #ffd93d 62%, #d99a16);
+    border:1.5px solid #fff3c4; box-shadow:0 4px 10px rgba(2,4,20,.5); }
+  .lvlNode.locked .lvlBadge { filter:saturate(.4) brightness(.8); }
+
+  #miniTargetLb { margin-top:6px; }
+  /* 矮螢幕（手機橫屏／直屏旋轉）：側欄緊湊，目標 chips 不撐爆 */
+  @media (max-height: 500px) and (orientation: landscape),
+         (max-width: 500px) and (orientation: portrait) {
+    #screenMini { padding-top:calc(54px + env(safe-area-inset-top,0px)); }
+    @media (orientation: portrait) {
+      #screenMini { padding-top:calc(54px + env(safe-area-inset-right,0px)); } }
+    .miniBoardWrap { width:min(calc(47 * var(--sw)), calc(70 * var(--sh)), 560px); }
+    .miniSide { gap:5px; width:min(232px,31%); }
+    .miniStat { padding:5px 6px 6px; border-radius:14px; }
+    .miniStat .lb { font-size:11.5px; }
+    .miniStat .vl { font-size:20px; }
+    .miniTargetBar { height:10px; margin-top:5px; }
+    #miniTargetLb { margin-top:3px; }
+    .miniGoals { margin-top:5px; gap:4px; flex-wrap:nowrap; }
+    .miniGoal { font-size:11.5px; padding:2px 6px 2px 4px; gap:3px;
+      letter-spacing:.02em; }
+    .miniGoal .gIco { width:12px; height:12px; }
+    .miniSide .confirmBtn, .miniSide .miniGhostBtn { min-height:36px;
+      font-size:15px; }
+    .miniItemBtn { min-height:34px; font-size:13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .miniCell.exit::after, .miniOrb.sp-wrap .fxWrap,
+    .miniOrb.sp-rainbow .ball, .miniOrb.is-drop .ball,
+    .miniOrb.bomb-low .fxBomb, #miniBoard.shake { animation:none; } }
 </style>
 </head>
 <body>
@@ -2964,26 +3661,20 @@
   </div>
 </div>
 
-<!-- 戰鬥選單：平常只有一顆按鈕，點開才展開全部功能（展開時暫停戰鬥） -->
+<!-- 戰鬥選單：打開即暫停，大按鈕好按；遊玩中不能換角色（選角在進場前） -->
 <div class="battleMenu" id="battleMenu">
   <button id="btnBattleMenu" type="button" aria-label="選單" aria-expanded="false" aria-controls="battleMenuPanel">
-    <span class="bmIcon" aria-hidden="true"><span></span><span></span><span></span></span>選單
+    <span class="bmIcon" aria-hidden="true"><span></span><span></span><span></span></span><span id="bmBtnLabel">選單</span>
   </button>
-  <div class="battleMenuPanel" id="battleMenuPanel">
-    <div class="bmRow">
+  <div class="battleMenuPanel" id="battleMenuPanel" role="dialog" aria-label="暫停選單">
+    <div class="bmTitle">暫停</div>
+    <div class="bmGrid">
+      <button id="btnResume" class="bmResume" type="button">繼續戰鬥</button>
       <button id="btnHome" type="button" aria-label="回主畫面">主畫面</button>
       <button id="btnMoves" type="button">招表</button>
       <button id="btnSound" type="button">音效 開</button>
       <button id="btnReset" type="button">重置</button>
       <button id="btnDev" type="button" aria-label="開發者模式">⚙ DEV</button>
-    </div>
-    <div class="bmRow bmChars">
-      <button id="btnCharAooni" class="charBtn on" type="button">青鬼</button>
-      <button id="btnCharDong" class="charBtn" type="button">冬瓜哥哥</button>
-      <button id="btnCharSteel" class="charBtn" type="button">大鋼門</button>
-      <button id="btnCharSana" class="charBtn" type="button">sa娜</button>
-      <button id="btnCharBigyan" class="charBtn" type="button">大皮炎</button>
-      <button id="btnCharPartner" class="charBtn" type="button">大伙伴</button>
     </div>
   </div>
 </div>
@@ -3091,12 +3782,6 @@
   <div class="menuShade" aria-hidden="true"></div>
 
   <section class="screen active" id="screenTitle">
-    <span class="lanternGlow" style="left:7%;top:16%;width:calc(17 * var(--sh))" aria-hidden="true"></span>
-    <span class="lanternGlow" style="left:18%;top:34%;width:calc(12 * var(--sh));animation-delay:.7s" aria-hidden="true"></span>
-    <span class="lanternGlow" style="left:84%;top:14%;width:calc(15 * var(--sh));animation-delay:1.2s" aria-hidden="true"></span>
-    <span class="lanternGlow" style="left:93%;top:36%;width:calc(12 * var(--sh));animation-delay:.4s" aria-hidden="true"></span>
-    <span class="lanternGlow" style="left:68%;top:9%;width:calc(11 * var(--sh));animation-delay:1.7s" aria-hidden="true"></span>
-    <span class="lanternGlow" style="left:30%;top:10%;width:calc(10 * var(--sh));animation-delay:2.1s" aria-hidden="true"></span>
 
     <div class="lobbyBar">
       <div class="lobbyLeft">
@@ -3110,28 +3795,9 @@
           <span id="lobbyStreakN">0</span> 連勝
         </span>
       </div>
-      <div class="lobbyBtns">
-        <button class="lobbyBtn" id="btnLobbyHub" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M5 18l-1.2-9L9 12l3-6 3 6 5.2-3L19 18Z"/></svg>
-          <span>旗艦</span><i class="redDot"></i>
-        </button>
-        <button class="lobbyBtn" id="btnLobbyShop" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6Z"/><path d="M8.8 10.5V6.8a3.2 3.2 0 0 1 6.4 0v3.7"/></svg>
-          <span>商店</span>
-        </button>
-        <button class="lobbyBtn" id="btnLobbyTutorial" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
-          <span>教學</span><i class="redDot"></i>
-        </button>
-        <button class="lobbyBtn" id="btnLobbyAchieve" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg>
-          <span>成就</span><i class="redDot"></i>
-        </button>
-        <button class="lobbyBtn" id="btnLobbyReward" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="10" width="17.2" height="10.6" rx="1.8"/><path d="M2.6 6.8h18.8v3.6H2.6Z"/><path d="M12 6.8v13.8M12 6.6C9.9 6.6 7.8 5.2 7.8 3.7 7.8 2.3 9 1.6 10.1 2 11.6 2.5 12 4.3 12 6.6Zm0 0c2.1 0 4.2-1.4 4.2-2.9 0-1.4-1.2-2.1-2.3-1.7C12.4 2.5 12 4.3 12 6.6Z"/></svg>
-          <span>獎勵</span><i class="redDot"></i>
-        </button>
-      </div>
+      <button class="settingsBtn" id="btnSettings" type="button" aria-label="設定">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
     </div>
 
     <div class="titleTop">
@@ -3146,16 +3812,15 @@
     </div>
     <button class="startBtn" id="btnStartGame" type="button">開始遊戲</button>
 
-    <button class="settingsBtn" id="btnSettings" type="button" aria-label="設定">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
+
   </section>
 
-  <section class="screen" id="screenMode">
+  <section class="screen" id="screenMode" aria-label="戰鬥">
     <div class="screenHead">
       <button class="backBtn" id="btnModeBack" type="button" aria-label="返回主畫面">‹</button>
-      <h2>開始遊戲</h2>
+      <h2>戰鬥</h2>
     </div>
+    <nav class="catTabs" aria-label="分類"></nav>
     <div class="modeGrid">
       <button class="modeCard primary" id="btnModeSingle" type="button">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5v15l13-7.5Z" fill="#fff" stroke="none"/></svg></span>
@@ -3167,10 +3832,10 @@
         <b>練習模式</b>
         <span class="modeTag" id="tagPractice"></span>
       </button>
-      <button class="modeCard daily" id="btnModeDaily" type="button">
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></span>
-        <b>每日挑戰</b>
-        <span class="modeTag" id="tagDaily"></span>
+      <button class="modeCard rank" id="btnModeRank" type="button">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg></span>
+        <b>排位賽季</b>
+        <span class="modeTag" id="tagRank"></span>
       </button>
       <button class="modeCard mini" id="btnModeMini" type="button">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="3.4"/><circle cx="17" cy="7" r="3.4"/><circle cx="7" cy="17" r="3.4"/><circle cx="17" cy="17" r="3.4"/><path d="M10.6 7h2.8M7 10.6v2.8M17 10.6v2.8M10.6 17h2.8"/></svg></span>
@@ -3188,7 +3853,7 @@
 
   <section class="screen" id="screenMulti" aria-label="多人連線">
     <div class="screenHead">
-      <button class="backBtn" id="btnMultiBack" type="button" aria-label="返回開始遊戲">‹</button>
+      <button class="backBtn" id="btnMultiBack" type="button" aria-label="返回戰鬥">‹</button>
       <h2>多人連線</h2>
     </div>
     <div class="mpPanel">
@@ -3221,7 +3886,7 @@
 
   <section class="screen" id="screenChar" aria-label="選擇角色">
     <div class="screenHead">
-      <button class="backBtn" id="btnCharBack" type="button" aria-label="返回開始遊戲">‹</button>
+      <button class="backBtn" id="btnCharBack" type="button" aria-label="返回戰鬥">‹</button>
       <h2>選擇角色</h2>
     </div>
     <div class="charLayout">
@@ -3278,7 +3943,7 @@
 
   <section class="screen" id="screenDaily" aria-label="每日挑戰">
     <div class="screenHead">
-      <button class="backBtn" id="btnDailyBack" type="button" aria-label="返回開始遊戲">‹</button>
+      <button class="backBtn" id="btnDailyBack" type="button" aria-label="返回活動">‹</button>
       <h2>每日挑戰</h2>
     </div>
     <div class="dailyPanel">
@@ -3307,7 +3972,7 @@
 
   <section class="screen" id="screenMini" aria-label="轉珠拼分">
     <div class="screenHead">
-      <button class="backBtn" id="btnMiniBack" type="button" aria-label="返回開始遊戲">‹</button>
+      <button class="backBtn" id="btnMiniBack" type="button" aria-label="返回關卡地圖">‹</button>
       <h2>轉珠拼分</h2>
     </div>
     <div class="miniLayout">
@@ -3325,7 +3990,8 @@
             <span class="starMark" id="miniStar2">★</span>
             <span class="starMark" id="miniStar3">★</span>
           </div>
-          <div class="lb" id="miniTargetLb" style="margin-top:6px">目標 0</div>
+          <div class="lb" id="miniTargetLb">目標 0</div>
+          <div class="miniGoals" id="miniGoals"></div>
         </div>
         <div class="miniStat"><div class="lb">步數</div><div class="vl" id="miniMoves">12</div></div>
         <div class="miniStat"><div class="lb">本關最佳</div><div class="vl" id="miniBest">0</div></div>
@@ -3341,7 +4007,7 @@
 
   <section class="screen" id="screenMap" aria-label="關卡地圖">
     <div class="screenHead">
-      <button class="backBtn" id="btnMapBack" type="button" aria-label="返回開始遊戲">‹</button>
+      <button class="backBtn" id="btnMapBack" type="button" aria-label="返回戰鬥">‹</button>
       <h2>轉珠拼分</h2>
       <div class="headChip">
         <span class="coinChip"><span style="color:#ffd93d">★</span><span id="mapStars">0 / 90</span></span>
@@ -3354,7 +4020,7 @@
 
   <section class="screen" id="screenAchieve" aria-label="成就">
     <div class="screenHead">
-      <button class="backBtn" id="btnAchieveBack" type="button" aria-label="返回主畫面">‹</button>
+      <button class="backBtn" id="btnAchieveBack" type="button" aria-label="返回養成">‹</button>
       <h2>成就</h2>
       <div class="headChip">
         <span class="coinChip"><span class="coinIco">魂</span><span class="coinVal">0</span></span>
@@ -3365,7 +4031,7 @@
 
   <section class="screen" id="screenReward" aria-label="每日獎勵">
     <div class="screenHead">
-      <button class="backBtn" id="btnRewardBack" type="button" aria-label="返回主畫面">‹</button>
+      <button class="backBtn" id="btnRewardBack" type="button" aria-label="返回活動">‹</button>
       <h2>每日獎勵</h2>
       <div class="headChip">
         <span class="coinChip"><span class="coinIco">魂</span><span class="coinVal">0</span></span>
@@ -3377,7 +4043,7 @@
 
   <section class="screen" id="screenTutorial" aria-label="教學">
     <div class="screenHead">
-      <button class="backBtn" id="btnTutorialBack" type="button" aria-label="返回主畫面">‹</button>
+      <button class="backBtn" id="btnTutorialBack" type="button" aria-label="返回系統">‹</button>
       <h2>教學</h2>
     </div>
     <div class="tutCard">
@@ -3396,7 +4062,7 @@
 
   <section class="screen" id="screenShop" aria-label="魂幣商店">
     <div class="screenHead">
-      <button class="backBtn" id="btnShopBack" type="button" aria-label="返回主畫面">‹</button>
+      <button class="backBtn" id="btnShopBack" type="button" aria-label="返回收藏">‹</button>
       <h2>商店</h2>
       <div class="headChip">
         <span class="coinChip"><span class="coinIco">魂</span><span class="coinVal">0</span></span>
@@ -3408,13 +4074,13 @@
 
   <section class="screen" id="screenHub" aria-label="旗艦大廳">
     <div class="screenHead">
-      <button class="backBtn" id="btnHubBack" type="button" aria-label="返回主畫面">‹</button>
-      <h2>旗艦大廳</h2>
+      <button class="backBtn" id="btnHubBack" type="button" aria-label="返回">‹</button>
+      <h2 id="hubTitle">養成</h2>
       <div class="headChip">
         <span class="coinChip"><span class="coinIco">魂</span><span class="coinVal">0</span></span>
       </div>
     </div>
-    <div class="hubTabs" id="hubTabs" role="group" aria-label="旗艦分頁"></div>
+    <nav class="catTabs" aria-label="分類"></nav>
     <div class="hubBody" id="hubBody"></div>
   </section>
 
@@ -3557,6 +4223,8 @@ var SETTINGS_KEY = "yougiba.settings";
 var savedSettings = {};
 try { savedSettings = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || "{}") || {}; } catch (err) {}
 if (savedSettings.shake === false) shakeOn = false;
+else if (savedSettings.shake !== true && window.matchMedia &&
+         window.matchMedia("(prefers-reduced-motion: reduce)").matches) shakeOn = false;
 if (savedSettings.quality === false) qualityHigh = false;
 function saveSettings() {
   try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
@@ -3855,9 +4523,16 @@ function castSeq(seq, charge) {
 }
 
 /* ---------- 音效（合成，無檔案） ---------- */
-var AC = null, soundOn = savedSettings.sound !== false;
+var AC = null, AC_MASTER = null, soundOn = savedSettings.sound !== false;
 function audio() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)();
+    /* 主輸出壓限：多招同時命中不爆音、不削波 */
+    var comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 8;
+    comp.attack.value = 0.003; comp.release.value = 0.18;
+    AC_MASTER = AC.createGain(); AC_MASTER.gain.value = 0.92;
+    AC_MASTER.connect(comp); comp.connect(AC.destination);
+  } catch (e) { AC = null; AC_MASTER = null; } }
   if (AC && AC.state === "suspended") AC.resume();
   if (AC && typeof bgmStart === "function") bgmStart();
   return AC;
@@ -3871,7 +4546,7 @@ function tone(f0, f1, dur, type, vol, delay) {
   o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   g.gain.setValueAtTime(vol || 0.12, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AC.destination);
+  o.connect(g); g.connect(AC_MASTER || AC.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
 function noiseS(dur, freq, vol, delay, q) {
@@ -3885,7 +4560,7 @@ function noiseS(dur, freq, vol, delay, q) {
   var f = AC.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q || 0.8;
   var g = AC.createGain(); g.gain.setValueAtTime(vol || 0.12, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  src.connect(f); f.connect(g); g.connect(AC.destination);
+  src.connect(f); f.connect(g); g.connect(AC_MASTER || AC.destination);
   src.start(t);
 }
 function sfxCast(orbId) {
@@ -3949,7 +4624,7 @@ function bgmNote(freq, t, dur, type, vol) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(f); f.connect(g); g.connect(AC.destination);
+  o.connect(f); f.connect(g); g.connect(AC_MASTER || AC.destination);
   o.start(t); o.stop(t + dur + 0.05);
 }
 function bgmSchedule() {
@@ -4054,6 +4729,7 @@ var cinePcardBase = 0;
 var player, dummy, projs, parts, texts, rings, slashes, portals, pillars, beams, delays, ghosts, zones;
 var shake = 0, hitstop = 0, slowmo = 0, timeNow = 0;
 var comboHits = 0, comboDmg = 0, comboTimer = 0;
+var battleStats = { dealt: 0, taken: 0, maxCombo: 0, perfect: 0 };
 var pWins = 0, dWins = 0, paused = true;   /* 開場先停在標題主畫面 */
 /* 開發者模式開關（⚙ DEV 面板）：測試用，預設全關 */
 var dev = { dummyNoAtk: false, dummyInfHp: false, playerInfHp: false, noCool: false };
@@ -4089,14 +4765,16 @@ function newPlayer() {
     hp: 1000, maxHp: 1000, grounded: true,
     castT: 0, castKind: "", coolT: 0,
     hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, dead: false, deadT: 0, shieldT: 0,
+    burstT: 0, burstDir: 1, burstCdT: 0, rollT: 0, rollDir: 1, rollCdT: 0, iframeT: 0, lightCdT: 0,
     /* 連線交換上下文時當 dummy 用到的欄位 */
     wobble: 0, wobbleV: 0, flash: 0, counterT: 0, telegraph: 0, armT: 0, fall: 0,
     stunT: 0, bleedT: 0, bleedTick: 0, jamT: 0, trapT: 0, dazzleT: 0, liftT: 0,
     freezeT: 0, cuteT: 0, controlT: 0, controlDur: 0, pcardT: 0, flatT: 0, kuangT: 0,
     frameOX: 0, frameOY: 0, frameRot: 0, frameScale: 1, frameSquash: 0, stuckCards: [],
     /* 連線交換上下文時當 player 用到的欄位 */
-    vx: 0, vy: 0, facing: -1, grounded: true, castT: 0, castKind: "", coolT: 0,
-    hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, shieldT: 0
+    vx: 0, vy: 0, facing: 1, grounded: true, castT: 0, castKind: "", coolT: 0,
+    hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, shieldT: 0,
+    burstT: 0, burstDir: 1, burstCdT: 0, rollT: 0, rollDir: 1, rollCdT: 0, iframeT: 0, lightCdT: 0
   };
 }
 function newDummy() {
@@ -4111,7 +4789,8 @@ function newDummy() {
     frameOX: 0, frameOY: 0, frameRot: 0, frameScale: 1, frameSquash: 0, stuckCards: [],
     /* CPU 當角色用的欄位（與 player 同一套） */
     y: groundY, vx: 0, vy: 0, facing: -1, grounded: true, castT: 0, castKind: "",
-    coolT: 0, hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, shieldT: 0
+    coolT: 0, hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, shieldT: 0,
+    burstT: 0, burstDir: 1, burstCdT: 0, rollT: 0, rollDir: 1, rollCdT: 0, iframeT: 0, lightCdT: 0
   };
 }
 function newCpu() {
@@ -4129,6 +4808,8 @@ function resetAll() {
   dummy = cpuMode ? newCpu() : newDummy();
   resetEntities();
   soul = 0; cpuSoul = 0;
+  chainUntil = 0; chainStacks = 0; joyDirState = 0; joyTapDir = 0; rollInputPrev = false;
+  battleStats = { dealt: 0, taken: 0, maxCombo: 0, perfect: 0 };
   if (typeof updateSoulUI === "function") updateSoulUI();
   if (typeof updateCpuSoulUI === "function") updateCpuSoulUI();
   updateBars(true); updatePips(); hideCombo();
@@ -4226,6 +4907,245 @@ function gainSoul(amount) {
     vibrate([24, 36, 44]);
     renderDisc();
   }
+}
+
+/* ================= 戰鬥手感：衝刺／翻滾／輕擊／平台／連放 =================
+   全部不加按鈕：搖桿同方向快速推兩下＝衝刺；下推＋左右＝翻滾閃避（無敵幀）；
+   貼身點靈魂盤心＝角色專屬輕擊；每場地三座浮空平台可站；
+   命中後短時間連放有加成；被打蓄力掉半、畫必殺手勢被打中斷且魂保留一半。 */
+var chainUntil = 0, chainStacks = 0, chargeLossCdT = 0;
+var joyDirState = 0, joyTapDir = 0, joyTapT = -9, rollInputPrev = false;
+var keyTapDir = 0, keyTapT = -9;
+function chainActive() { return timeNow < chainUntil; }
+function chainMulNow() { return 1 + 0.1 * Math.min(3, chainStacks); }
+/* 施法當下結算連放：窗口內連放疊層（最高 +30% 傷、冷卻 -20%），斷了歸零 */
+function chainCastMul() {
+  if (typeof cpuCtx !== "undefined" && cpuCtx) return 1;
+  if (typeof mpRemoteCtx !== "undefined" && mpRemoteCtx) return 1;
+  if (chainActive()) chainStacks = Math.min(3, chainStacks + 1);
+  else chainStacks = 0;
+  return chainMulNow();
+}
+function startBurstDash(dir) {
+  var p = player;
+  if (!p || p.dead || paused || menuOpen) return false;
+  if (p.burstCdT > 0 || p.rollT > 0 || p.dashT > 0 || p.hurtT > 0.12) return false;
+  if ((p.stunT > 0 || p.freezeT > 0 || p.controlT > 0 || p.flatT > 0 ||
+       p.trapT > 0 || p.cuteT > 0) && (cpuMode || (typeof mpMode !== "undefined" && mpMode))) return false;
+  p.burstT = 0.22; p.burstDir = dir; p.burstCdT = 0.9;
+  p.facing = dir; p.vx = dir * 900 * unit;
+  if (!p.grounded) p.vy = Math.min(p.vy, 40);
+  p.squash = -0.14;
+  noiseS(0.16, 1500, 0.09, 0, 1.2);
+  tone(520, 980, 0.14, "sine", 0.06);
+  burst(p.x - dir * 34 * unit, p.y - 70 * unit, "#bfe9ff", 10, 220, 0.32, 4, 0);
+  vibrate(12);
+  return true;
+}
+function startRoll(dir) {
+  var p = player;
+  if (!p || p.dead || paused || menuOpen) return false;
+  if (!p.grounded || p.rollCdT > 0 || p.rollT > 0 || p.burstT > 0 ||
+      p.dashT > 0 || p.hurtT > 0.12 || p.castT > 0.08) return false;
+  if ((p.stunT > 0 || p.freezeT > 0 || p.controlT > 0 || p.flatT > 0 ||
+       p.trapT > 0 || p.cuteT > 0) && (cpuMode || (typeof mpMode !== "undefined" && mpMode))) return false;
+  p.rollT = 0.38; p.rollDir = dir; p.rollCdT = 0.85;
+  p.iframeT = 0.3;                       /* 翻滾前 0.3 秒無敵幀 */
+  p.facing = dir; p.vx = dir * 780 * unit; p.guard = false;
+  p.squash = 0.2;
+  noiseS(0.2, 900, 0.1, 0, 0.9);
+  burst(p.x, p.y - 26 * unit, "#cfd6ff", 12, 240, 0.36, 4, 220);
+  ringFx(p.x, p.y - 80 * unit, "#8be9fd", 74 * unit, 6);
+  vibrate(16);
+  if (typeof mpMode !== "undefined" && mpMode && mpBattle) mpSendState();
+  return true;
+}
+/* 每角色專屬輕擊：貼身點盤心。傷害不高、冷卻短，附各自小效果 */
+var LIGHT_ATK = {
+  aooni:    { dmg: 34, knock: 3.2, color: "#c084fc", kind: "claw" },
+  donggua:  { dmg: 28, knock: 2.4, color: "#f2a93b", kind: "egg" },
+  steelgate:{ dmg: 44, knock: 5.2, color: "#fbbf24", kind: "gate" },
+  sana:     { dmg: 30, knock: 2.2, color: "#7dd3fc", kind: "crystal" },
+  bigyan:   { dmg: 36, knock: 3.4, color: "#ffe93d", kind: "lux" },
+  partner:  { dmg: 32, knock: 3.8, color: "#93c5fd", kind: "civics" }
+};
+function lightInRange() {
+  if (!player || !dummy || dummy.dead) return false;
+  return Math.abs(dummy.x - player.x) < 205 * unit &&
+         Math.abs((dummy.y || groundY) - player.y) < 150 * unit;
+}
+function tryLightAttack(remote) {
+  var p = player;
+  if (!p || p.dead || paused || menuOpen) return false;
+  if (!remote && (p.lightCdT > 0 || p.rollT > 0 || p.hurtT > 0.12)) return false;
+  if (!remote && (cpuMode || (typeof mpMode !== "undefined" && mpMode)) &&
+      (p.stunT > 0 || p.freezeT > 0 || p.controlT > 0 || p.flatT > 0 ||
+       p.trapT > 0 || p.cuteT > 0)) return false;
+  var la = LIGHT_ATK[curChar] || LIGHT_ATK.aooni;
+  p.facing = dummy.x >= p.x ? 1 : -1;
+  p.castT = Math.max(p.castT, 0.26); p.castKind = la.kind;
+  p.squash = -0.16; p.laugh = Math.max(p.laugh, 0.7);
+  var dc = dummyCenter();
+  slashFx(p.x + p.facing * 66 * unit, p.y - 108 * unit,
+          p.facing > 0 ? -0.25 : Math.PI + 0.25, la.color, 1.05, 0, la.kind);
+  noiseS(0.12, 2600, 0.11, 0, 1.4);
+  if (!lightInRange()) {                 /* 揮空：短冷卻，學距離 */
+    if (!remote) p.lightCdT = 0.34;
+    tone(700, 420, 0.1, "sine", 0.05);
+    return true;
+  }
+  if (!remote) {
+    p.lightCdT = 0.55;
+    if (typeof mpMode !== "undefined" && mpMode && !mpRemoteCtx)
+      mpSendEvent({ kind: "light", charId: curChar });
+  }
+  var mul = remote ? 1 : chainCastMul();
+  /* 專屬小效果（連線重播只做視覺，狀態不重複套） */
+  if (!remote || !(typeof mpVisual !== "undefined" && mpVisual)) {
+    if (curChar === "aooni") dummy.stunT = Math.max(dummy.stunT || 0, 0.35);
+    else if (curChar === "donggua") dummy.jamT = Math.max(dummy.jamT || 0, 0.8);
+    else if (curChar === "steelgate") p.shieldT = Math.max(p.shieldT || 0, 0.7);
+    else if (curChar === "sana") dummy.freezeT = Math.max(dummy.freezeT || 0, 0.45);
+    else if (curChar === "bigyan") dummy.dazzleT = Math.max(dummy.dazzleT || 0, 0.7);
+    else if (curChar === "partner") dummy.flatT = Math.max(dummy.flatT || 0, 0.5);
+  }
+  burst(dc.x, dc.y, la.color, 16, 320, 0.42, 5);
+  ringFx(dc.x, dc.y, la.color, 82 * unit, 6);
+  hitDummy(la.dmg * mul, dc.x, dc.y, la.knock, false);
+  vibrate(18);
+  return true;
+}
+/* 玩家真的被打中（格擋擋下不算）：蓄力掉半、連放中斷、衝刺中斷；
+   正在畫必殺手勢被打＝手勢中斷，魂保留一半 */
+function onPlayerDamaged() {
+  chainUntil = 0; chainStacks = 0;
+  if (player) player.burstT = 0;
+  if (typeof disc === "undefined" || !disc) return;
+  if (disc.dragging && disc.gestActive && soulFull() &&
+      (gestureAttempted() || disc.gestPhase > 0)) {
+    disc.dragging = false; disc.id = null; disc.dragOrb = -1;
+    disc.gestActive = false;
+    if (typeof resetGesture === "function") resetGesture();
+    if (discWrap) discWrap.classList.remove("gesturing");
+    soul = SOUL_MAX / 2; updateSoulUI();
+    soulGainLockT = timeNow + 0.6;   /* 這一下的受擊集魂不灌回來，剛好保留一半 */
+    var size = discEl.clientWidth || 170;
+    domRing(size / 2, size / 2, "255,138,122", size * 0.9);
+    domBurst(size / 2, size / 2, "255,201,60", 18, 90);
+    tone(880, 330, 0.3, "sawtooth", 0.09);
+    noiseS(0.24, 700, 0.12, 0, 0.9);
+    vibrate([40, 40, 60]);
+  }
+  if (disc.charge > 0 && timeNow >= chargeLossCdT) {
+    chargeLossCdT = timeNow + 0.5;       /* 多段連打也只每 0.5 秒掉一次半 */
+    disc.charge = Math.floor(disc.charge / 2);
+    if (typeof renderDisc === "function") renderDisc();
+  }
+}
+/* 浮空平台：每場地三座（左右低＋中央高），左右對稱、連線公平；
+   單向平台：由下往上穿過、落下站上，走出邊緣掉落 */
+var STAGE_PLATFORMS = {
+  festival: [{ cx: 0.20, w: 0.19, h: 118 }, { cx: 0.80, w: 0.19, h: 118 }, { cx: 0.50, w: 0.20, h: 208 }],
+  ice:      [{ cx: 0.19, w: 0.18, h: 132 }, { cx: 0.81, w: 0.18, h: 132 }, { cx: 0.50, w: 0.18, h: 222 }],
+  sakura:   [{ cx: 0.21, w: 0.20, h: 110 }, { cx: 0.79, w: 0.20, h: 110 }, { cx: 0.50, w: 0.21, h: 202 }],
+  beach:    [{ cx: 0.20, w: 0.22, h: 104 }, { cx: 0.80, w: 0.22, h: 104 }, { cx: 0.50, w: 0.22, h: 196 }],
+  rooftop:  [{ cx: 0.19, w: 0.17, h: 140 }, { cx: 0.81, w: 0.17, h: 140 }, { cx: 0.50, w: 0.18, h: 228 }]
+};
+function stagePlatforms() {
+  var defs = STAGE_PLATFORMS[curStage] || STAGE_PLATFORMS.festival;
+  return defs.map(function (d) {
+    return { x1: (d.cx - d.w / 2) * W, x2: (d.cx + d.w / 2) * W,
+             y: groundY - d.h * unit };
+  });
+}
+/* 落地判定：回傳站上的平台 y，沒站到回 null */
+function platformLanding(ent, prevY) {
+  if (ent.vy < 0) return null;
+  var plats = stagePlatforms();
+  for (var i = 0; i < plats.length; i++) {
+    var pl = plats[i];
+    if (ent.x >= pl.x1 - 14 * unit && ent.x <= pl.x2 + 14 * unit &&
+        prevY <= pl.y + 6 * unit && ent.y >= pl.y) return pl.y;
+  }
+  return null;
+}
+function onPlatform(ent) {
+  if (!ent.grounded || ent.y >= groundY - 4) return false;
+  var plats = stagePlatforms();
+  for (var i = 0; i < plats.length; i++) {
+    var pl = plats[i];
+    if (Math.abs(ent.y - pl.y) < 4 &&
+        ent.x >= pl.x1 - 14 * unit && ent.x <= pl.x2 + 14 * unit) return true;
+  }
+  return false;
+}
+function drawPlatforms() {
+  var plats = stagePlatforms(), u = unit;
+  var skin = {
+    festival: { top: "#8a4b2a", edge: "#ffb03a", body: "rgba(90,44,24,.92)" },
+    ice:      { top: "#dff6ff", edge: "#7dd3fc", body: "rgba(125,211,252,.5)" },
+    sakura:   { top: "#6b4232", edge: "#ffb7d5", body: "rgba(74,44,34,.94)" },
+    beach:    { top: "#a9743f", edge: "#ffd9a0", body: "rgba(110,74,40,.94)" },
+    rooftop:  { top: "#3d4666", edge: "#8be9fd", body: "rgba(30,36,60,.95)" }
+  }[curStage] || { top: "#8a4b2a", edge: "#ffb03a", body: "rgba(90,44,24,.92)" };
+  plats.forEach(function (pl, idx) {
+    var w = pl.x2 - pl.x1, th = 13 * u;
+    ctx.save();
+    /* 地面投影 */
+    ctx.globalAlpha = 0.2; ctx.fillStyle = "#0a0620";
+    ctx.beginPath();
+    ctx.ellipse((pl.x1 + pl.x2) / 2, groundY + 10 * u, w * 0.46, 9 * u, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    /* 板身 */
+    ctx.fillStyle = skin.body;
+    ctx.beginPath();
+    ctx.moveTo(pl.x1, pl.y);
+    ctx.lineTo(pl.x2, pl.y);
+    ctx.lineTo(pl.x2 - 10 * u, pl.y + th);
+    ctx.lineTo(pl.x1 + 10 * u, pl.y + th);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = skin.top;
+    ctx.fillRect(pl.x1, pl.y - 3.5 * u, w, 5 * u);
+    ctx.fillStyle = skin.edge;
+    ctx.fillRect(pl.x1, pl.y - 3.5 * u, w, 1.8 * u);
+    /* 場地小裝飾 */
+    if (curStage === "festival") {
+      [-0.32, 0.32].forEach(function (off) {
+        var lx = (pl.x1 + pl.x2) / 2 + off * w;
+        glow(lx, pl.y + 20 * u, 30 * u, "rgba(255,160,60,.55)", 0.8, 0.4);
+        ctx.fillStyle = "#ff7847";
+        ctx.beginPath(); ctx.ellipse(lx, pl.y + 20 * u, 7 * u, 9 * u, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = "rgba(90,44,24,.9)"; ctx.lineWidth = 1.6 * u;
+        ctx.beginPath(); ctx.moveTo(lx, pl.y + th); ctx.lineTo(lx, pl.y + 12 * u); ctx.stroke();
+      });
+    } else if (curStage === "ice") {
+      ctx.fillStyle = "rgba(220,246,255,.75)";
+      for (var ii = 0; ii < 4; ii++) {
+        var ix = pl.x1 + w * (0.16 + ii * 0.23);
+        ctx.beginPath();
+        ctx.moveTo(ix - 6 * u, pl.y + th); ctx.lineTo(ix, pl.y + th + (15 + (ii % 2) * 9) * u);
+        ctx.lineTo(ix + 6 * u, pl.y + th); ctx.closePath(); ctx.fill();
+      }
+    } else if (curStage === "sakura") {
+      ctx.fillStyle = "rgba(255,183,213,.9)";
+      for (var si = 0; si < 6; si++) {
+        var sx3 = pl.x1 + w * (0.1 + si * 0.16);
+        ctx.beginPath();
+        ctx.ellipse(sx3, pl.y - 5 * u, 6 * u, 3.6 * u, si * 0.7, 0, 6.2832); ctx.fill();
+      }
+    } else if (curStage === "beach") {
+      ctx.fillStyle = "rgba(90,60,32,.9)";
+      [0.14, 0.86].forEach(function (off) {
+        ctx.fillRect(pl.x1 + w * off - 3 * u, pl.y + th, 6 * u, 26 * u);
+      });
+    } else if (curStage === "rooftop") {
+      ctx.fillStyle = "rgba(139,233,253,.9)";
+      for (var ri = 0; ri < 3; ri++)
+        ctx.fillRect(pl.x1 + w * (0.22 + ri * 0.28), pl.y + th - 2 * u, 12 * u, 2.4 * u);
+    }
+    ctx.restore();
+  });
 }
 
 /* ---------- 特效基礎 ---------- */
@@ -4338,7 +5258,7 @@ function spawnProj(o) {
 }
 
 /* ---------- 傷害 ---------- */
-function dummyCenter() { return { x: dummy.x, y: groundY - 118 * unit }; }
+function dummyCenter() { return { x: dummy.x, y: (dummy.y || groundY) - 118 * unit }; }
 function playerCenter() { return { x: player.x, y: player.y - 105 * unit }; }
 
 function hitDummy(dmg, x, y, knock, big) {
@@ -4352,6 +5272,13 @@ function hitDummy(dmg, x, y, knock, big) {
     dmgText(x, y - 26 * unit, dmg, big ? "#ffd93d" : "#ffffff", big);
     burst(x, y, "#ffd9a0", big ? 16 : 9, big ? 300 : 220, 0.45, 5);
     if (big) shake = Math.max(shake, 5);
+    return;
+  }
+  if (typeof mpMode !== "undefined" && mpMode && mpOppIframe && dmg > 1) {
+    /* 對手翻滾無敵幀：整下揮空，不計傷害 */
+    ringFx(dummy.x, dummyCenter().y, "#8be9fd", 78 * unit, 6);
+    burst(dummy.x, dummyCenter().y, "#bfe9ff", 8, 200, 0.3, 4);
+    noiseS(0.1, 1800, 0.07, 0, 1.4);
     return;
   }
   if (typeof mpMode !== "undefined" && mpMode && mpOppGuard && dmg > 1) {
@@ -4371,6 +5298,8 @@ function hitDummy(dmg, x, y, knock, big) {
     ringFx(dummy.x, dummyCenter().y - 6 * unit, "#e11d48", 104 * unit, 8);
   }
   if (dummy.kuangT > 0 && dmg > 1) dmg *= 1.15;   /* 曠課詛咒：易傷 */
+  /* 連段傷害衰減：第 9 段起遞減至 55% 下限，防無限連鎖秒殺，保留連段價值 */
+  if (comboHits >= 8 && dmg > 1) dmg *= Math.max(0.55, 1 - (comboHits - 7) * 0.045);
   /* 傷害取整、保底 1：顯示數字＝實際扣血；0 蓄力連按每段就只跳 1，
      且不算重擊（不金字、不頓幀、擊退與震動都縮小） */
   dmg = Math.max(1, Math.round(dmg));
@@ -4381,6 +5310,9 @@ function hitDummy(dmg, x, y, knock, big) {
   dummy.flash = 0.14;
   dummy.wobbleV += (knock || 2.4) * (x < dummy.x ? 1 : -1);
   comboHits++; comboDmg += dmg; comboTimer = 2.6;
+  if (dmg > 1) chainUntil = timeNow + 2.4;   /* 命中開連放窗口 */
+  battleStats.dealt += dealt;
+  if (comboHits > battleStats.maxCombo) battleStats.maxCombo = comboHits;
   gainSoul(dealt * SOUL_PER_DMG_DEALT);   /* 純傷害比例：多段／單發同總傷＝同集氣 */
   if (cpuMode) {
     gainCpuSoul(dealt * SOUL_PER_DMG_TAKEN);   /* CPU 受擊也集魂放必殺 */
@@ -4426,17 +5358,26 @@ function dummyKO() {
 }
 function hitPlayer(dmg, fromX) {
   if (player.dead) return;
+  if (player.iframeT > 0) {   /* 翻滾無敵幀：揮空 */
+    var ipc = playerCenter();
+    ringFx(ipc.x, ipc.y, "#8be9fd", 78 * unit, 6);
+    noiseS(0.1, 1800, 0.07, 0, 1.4);
+    return;
+  }
   if (typeof ultCine !== "undefined" && ultCine.t >= 0) return;   /* 必殺演出中無敵 */
   var pc = playerCenter();
   if (player.guard && player.grounded) {
-    var chip = Math.round(dmg * 0.12);
+    var perfect = (player.guardAge || 9) <= 0.16;
+    var chip = perfect ? 0 : Math.round(dmg * 0.12);
+    if (perfect) { battleStats.perfect++; hitstop = Math.max(hitstop, 0.06);
+      ringFx(pc.x, pc.y, "#ffd93d", 96 * unit, 8); tone(1320, 1980, 0.16, "triangle", 0.1); }
     if (!dev.playerInfHp) player.hp = Math.max(1, player.hp - chip);
     player.vx += sign(player.x - fromX) * 150;
     dmgText(pc.x, pc.y - 60 * unit, "-" + chip, "#7bf1a8", true);   /* 格擋只留數字，盾光圈表示狀態 */
     ringFx(pc.x + sign(fromX - player.x) * 44 * unit, pc.y, "#7bf1a8", 62, 6);
     burst(pc.x + sign(fromX - player.x) * 44 * unit, pc.y, "#b8ffd2", 14, 260, 0.4, 4);
     sfxBlock(); vibrate(18); shake = Math.max(shake, 3);
-    gainSoul(dmg * SOUL_PER_DMG_BLOCKED);   /* 依擋下的傷害比例小量集 */
+    gainSoul(dmg * SOUL_PER_DMG_BLOCKED * (perfect ? 2.2 : 1));
     updateBars(false);
     return;
   }
@@ -4446,12 +5387,14 @@ function hitPlayer(dmg, fromX) {
     burst(pc.x, pc.y - 40 * unit, "#fb7185", 16, 280, 0.5, 5);
     tone(880, 1320, 0.18, "sine", 0.09);
   }
+  onPlayerDamaged();
   var taken = dev.playerInfHp ? dmg : Math.min(dmg, player.hp);   /* 實際承受的傷害才算 */
   if (!dev.playerInfHp) player.hp = Math.max(0, player.hp - dmg);
   player.hurtT = 0.38; player.castT = 0;
   player.vx += sign(player.x - fromX) * (dmg >= 60 ? 420 : 300);
   if (player.grounded) { player.vy = (dmg >= 60 ? -360 : -260) * Math.sqrt(unit); player.grounded = false; }
   if (dmg >= 60) hitstop = Math.max(hitstop, 0.045);   /* 受擊頓幀 */
+  battleStats.taken += taken;
   gainSoul(taken * SOUL_PER_DMG_TAKEN);   /* 依承受傷害比例，劣勢有翻盤機會 */
   dmgText(pc.x, pc.y - 60 * unit, "-" + Math.round(dmg), "#ff8a7a", true);
   burst(pc.x, pc.y, "#ff9db1", 18, 300, 0.5, 5);
@@ -4535,18 +5478,26 @@ function cpuSwapOut() {
 function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker) {
   defender = defender || dummy; attacker = attacker || player;
   if (defender.dead || !(dmg > 0) || matchOver || roundBusy) return;
+  if (defender.iframeT > 0) {   /* 翻滾無敵幀：揮空 */
+    ringFx(defender.x, (defender.y || groundY) - 105 * unit, "#8be9fd", 78 * unit, 6);
+    noiseS(0.1, 1800, 0.07, 0, 1.4);
+    return;
+  }
   if (ultCine.t >= 0 && !ultCine.mpChar) return;   /* 玩家必殺演出中無敵 */
   dmg = dmg * cpuCfg().dmgMul;
   var dcx = defender.x, dcy = (defender.y || groundY) - 105 * unit;
   if (defender.guard && defender.grounded && dmg > 1) {
-    var chip = Math.max(1, Math.round(dmg * 0.12));
+    var perfect = (defender.guardAge || 9) <= 0.16;  /* 完美格擋：抓準時機零傷害 */
+    var chip = perfect ? 0 : Math.max(1, Math.round(dmg * 0.12));
+    if (perfect) { battleStats.perfect++; hitstop = Math.max(hitstop, 0.06);
+      ringFx(dcx, dcy, "#ffd93d", 96 * unit, 8); tone(1320, 1980, 0.16, "triangle", 0.1); }
     if (!dev.playerInfHp) defender.hp = Math.max(1, defender.hp - chip);
     defender.vx += sign(defender.x - x) * 170;
     dmgText(dcx, dcy - 60 * unit, "-" + chip, "#7bf1a8", true);
     ringFx(dcx + sign(x - defender.x) * 44 * unit, dcy, "#7bf1a8", 62, 6);
     burst(dcx + sign(x - defender.x) * 44 * unit, dcy, "#b8ffd2", 13, 260, 0.4, 4);
     sfxBlock(); vibrate(16); shake = Math.max(shake, 3);
-    gainSoul(dmg * SOUL_PER_DMG_BLOCKED);
+    gainSoul(dmg * SOUL_PER_DMG_BLOCKED * (perfect ? 2.2 : 1));
     gainCpuSoul(chip * SOUL_PER_DMG_DEALT);
     updateBars(false); checkLowHp();
     return;
@@ -4557,6 +5508,7 @@ function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker) {
     burst(dcx, dcy - 40 * unit, "#fb7185", 14, 280, 0.5, 5);
   }
   if (defender.kuangT > 0 && dmg > 1) dmg *= 1.15;
+  onPlayerDamaged();
   dmg = Math.max(1, Math.round(dmg));
   if (dmg <= 1) { big = false; knock = Math.min(knock == null ? 2.4 : knock, 0.6); }
   var dealt = dev.playerInfHp ? dmg : Math.min(dmg, defender.hp);
@@ -4570,6 +5522,7 @@ function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker) {
     defender.vy = -350 * Math.sqrt(unit); defender.grounded = false;
   }
   if (dmg >= 60) hitstop = Math.max(hitstop, 0.05);   /* 受擊頓幀 */
+  battleStats.taken += dealt;
   gainSoul(dealt * SOUL_PER_DMG_TAKEN);
   gainCpuSoul(dealt * SOUL_PER_DMG_DEALT);
   dmgText(dcx, dcy - 60 * unit, "-" + dmg, big ? "#ff8a7a" : "#ffb3a0", true);
@@ -4739,14 +5692,22 @@ function updateCpu(dt) {
     d.vx = lerp(d.vx, want * spd, Math.min(1, dt * (d.grounded ? 12 : 5)));
   }
   d.x += d.vx * dt;
+  if (d.grounded && d.y < groundY - 4 && !onPlatform(d)) {
+    d.grounded = false; d.vy = Math.max(d.vy, 30);
+  }
   if (!d.grounded || d.vy < 0) {
+    var prevDY = d.y;
     d.vy += 2350 * unit * dt;
     d.y += d.vy * dt;
-    if (d.y >= groundY) {
+    var platDY = platformLanding(d, prevDY);
+    if (platDY != null && platDY < groundY) {
+      d.y = platDY; d.vy = 0; d.grounded = true; d.squash = 0.2;
+      burst(d.x, platDY, "#cfd6ff", 6, 110, 0.28, 4, 240);
+    } else if (d.y >= groundY) {
       d.y = groundY; d.vy = 0; d.grounded = true; d.squash = 0.22;
       burst(d.x, groundY, "#cfd6ff", 7, 120, 0.3, 4, 260);
     }
-  } else d.y = groundY;
+  } else if (d.y >= groundY - 4) d.y = groundY;
   d.x = clamp(d.x, 56, W - 56);
   if (d.hp <= d.maxHp * 0.3 && Math.random() < dt * 5)
     parts.push({ x: d.x + rand(-40, 40) * unit, y: groundY - rand(60, 190) * unit,
@@ -4853,6 +5814,9 @@ function showResult(playerWon) {
     rows += '<div class="resultRow"><span class="lb">難度</span><span class="vl">' + cpuCfg().name + "</span></div>";
     document.getElementById("btnResultAgain").textContent = "再來一場";
   }
+  rows += '<div class="resultRow"><span class="lb">最高連段</span><span class="vl">' + battleStats.maxCombo + " 段</span></div>";
+  rows += '<div class="resultRow"><span class="lb">造成傷害</span><span class="vl">' + battleStats.dealt + "</span></div>";
+  if (battleStats.perfect > 0) rows += '<div class="resultRow"><span class="lb">完美格擋</span><span class="vl">' + battleStats.perfect + " 次</span></div>";
   if (typeof metaResultRows === "function") rows += metaResultRows(playerWon);
   document.getElementById("resultRows").innerHTML = rows;
   document.getElementById("resultOverlay").classList.add("open");
@@ -5098,7 +6062,7 @@ function balanceOf(combo) {
 function mouthPos() {
   return { x: player.x + player.facing * 36 * unit, y: player.y - 148 * unit };
 }
-function castCombo(combo, charge) {
+function castCombo(combo, charge, chainMulOverride) {
   if (player.dead || paused) return false;
   if (ultCine.t >= 0 && ultCine.mpChar && !cpuCtx && !mpRemoteCtx) return false;
   if (((typeof mpMode !== "undefined" && mpMode) || cpuMode) && !mpRemoteCtx && !cpuCtx &&
@@ -5106,14 +6070,16 @@ function castCombo(combo, charge) {
        player.trapT > 0 || player.cuteT > 0)) return false;
   if (player.coolT > 0 && !dev.noCool) return false;
   var pw = chargePower(charge);
+  var cm = chainMulOverride != null ? chainMulOverride : chainCastMul();
+  if (cm > 1) { pw.mul *= cm; pw.fx *= 1 + (cm - 1) * 0.5; }
   player.facing = dummy.x >= player.x ? 1 : -1;
   player.castT = 0.5;
   player.castKind = ORBS[combo.start].id;
   var bal = balanceOf(combo);
-  player.coolT = dev.noCool ? 0 : (bal ? bal[1] : 0.7);   /* 冷卻依平衡表：控制/駐場招較長 */
+  player.coolT = dev.noCool ? 0 : (bal ? bal[1] : 0.7) * (cm > 1 ? 0.8 : 1);   /* 冷卻依平衡表；連放中再快 20% */
   if (typeof mpMode !== "undefined" && mpMode && !mpRemoteCtx)
     mpSendEvent({ kind: "combo", charId: curChar, start: combo.start, dir: combo.dir,
-                  orbs: combo.seq ? combo.seq.slice() : null, charge: charge || 0 });
+                  orbs: combo.seq ? combo.seq.slice() : null, charge: charge || 0, cm: cm });
   player.laugh = 1;
   player.squash = pw.full ? -0.24 : -0.16;
   player.dashMul = pw.mul; player.dashFx = pw.fx;
@@ -11932,11 +12898,17 @@ function discPoint(e, size) {
 }
 discEl.addEventListener("pointerdown", function (e) {
   audio();
-  if (disc.dragging) return;
+  if (paused || disc.dragging) return;
   var size = discEl.clientWidth || 170;
   ensureOrbPos(size);
   var pt = discPoint(e, size);
-  /* 按住一顆珠才開始拖：找離指尖最近的珠，盤心空位不算 */
+  /* 點盤心＝貼身專屬輕擊（盤心亮青白環時在射程內） */
+  if (pt.dist < Math.max(27, size * 0.16)) {
+    tryLightAttack(false);
+    e.preventDefault();
+    return;
+  }
+  /* 按住一顆珠才開始拖：找離指尖最近的珠 */
   var orbSize = orbEls[0].offsetWidth || 53;
   var best = -1, bestD = orbSize * 0.78;
   for (var oi = 0; oi < 6; oi++) {
@@ -11980,7 +12952,7 @@ discEl.addEventListener("pointerdown", function (e) {
   e.preventDefault();
 });
 discEl.addEventListener("pointermove", function (e) {
-  if (!disc.dragging || e.pointerId !== disc.id) return;
+  if (paused || !disc.dragging || e.pointerId !== disc.id) return;
   var size = discEl.clientWidth || 170;
   var pt = discPoint(e, size);
   var wasCancelling = disc.cancelling;
@@ -12028,6 +13000,7 @@ function discEnd(e, cancelled) {
   disc.gestActive = false;
   discWrap.classList.remove("gesturing");
   discEl.classList.remove("dragging");
+  if (paused) { resetGesture(); renderDisc(); return; }  /* 暫停中放開不施法，蓄力保留 */
   if (!wasCancelling && gestDone) {
     /* 手勢畫對放開：放拖的那顆珠的必殺，魂條與扇形蓄力一起清空 */
     if (castUlt(draggedOrb)) {
@@ -12070,6 +13043,14 @@ window.addEventListener("keydown", function (e) {
   if (e.repeat) return;
   keys[k] = true;
   audio();
+  /* 鍵盤左右連按兩下＝衝刺（與搖桿雙推同規則） */
+  var kdir = (k === "a" || k === "arrowleft") ? -1 :
+             (k === "d" || k === "arrowright") ? 1 : 0;
+  if (kdir !== 0 && !keys["s"] && !keys["arrowdown"]) {
+    if (kdir === keyTapDir && timeNow - keyTapT < 0.34) {
+      if (startBurstDash(kdir)) keyTapDir = 0;
+    } else { keyTapDir = kdir; keyTapT = timeNow; }
+  }
   if (k === "w" || k === "arrowup") tryJump();
   if (k === " ") {
     var spSeq = discSeq();
@@ -12078,12 +13059,7 @@ window.addEventListener("keydown", function (e) {
   }
   if (k === "q" || k === "e") shiftDisc(k === "e" ? 1 : -1);
   if (k === "u") fillSoulTest();   /* 桌面測試：直接集滿魂條 */
-  if (k === "1") switchCharacter("aooni");
-  if (k === "2") switchCharacter("donggua");
-  if (k === "3") switchCharacter("steelgate");
-  if (k === "4") switchCharacter("sana");
-  if (k === "5") switchCharacter("bigyan");
-  if (k === "6") switchCharacter("partner");
+  /* 遊玩中不能換角色：不提供數字鍵換角，選角在進場前完成 */
   if (k === "escape") { closeMoves(); if (typeof closeDev === "function") closeDev(); }
   if (k === "`" && typeof openDev === "function") {
     if (devPanelEl.classList.contains("open")) closeDev(); else openDev();
@@ -12093,17 +13069,19 @@ window.addEventListener("keyup", function (e) {
   var k = e.key.toLowerCase();
   keys[k] = false;
 });
+var jumpBufferT = 0, coyoteT = 0;
 function tryJump() {
   if (player.dead || paused) return;
   if (cpuMode && (player.stunT > 0 || player.freezeT > 0 || player.controlT > 0 ||
       player.flatT > 0 || player.trapT > 0 || player.cuteT > 0)) return;
-  if (player.grounded && !player.guard) {
+  if ((player.grounded || coyoteT > 0) && !player.guard) {
+    jumpBufferT = 0; coyoteT = 0;
     player.vy = -880 * Math.sqrt(unit);
     player.grounded = false;
     player.squash = -0.18;
     sfxJump();
     burst(player.x, groundY, "#cfd6ff", 8, 130, 0.35, 4, 300);
-  }
+  } else if (!player.grounded) jumpBufferT = 0.14;  /* 跳躍緩衝：落地前先按也跳 */
 }
 
 /* ---------- 按鈕 / 招表 ---------- */
@@ -12380,7 +13358,7 @@ function buildBalanceTable() {
     "必殺 430～540。硬控基礎 ≤1.4s、必殺 ≤1.7s；駐場基礎 ≤3.8s、必殺 ≤4.5s，水晶鏡 2.8s／追光 2.0s 最短。</div>";
   box.innerHTML = html;
 }
-/* ---------- 角色選擇（練習場可切換） ---------- */
+/* ---------- 套用進場角色（只在 startBattle 進場時呼叫，遊玩中不換角） ---------- */
 function switchCharacter(id) {
   if (typeof mpBattle !== "undefined" && mpBattle) return;
   if (cpuMode && !menuOpen) { if (typeof mpToast === "function") mpToast("對戰中不能換角色"); return; }
@@ -12388,18 +13366,18 @@ function switchCharacter(id) {
   curChar = id;
   var CHAR_DATA = {
     aooni:     { orbs: AOONI_ORBS, combos: AOONI_COMBOS, dirs: [1, -1],
-                 name: "青鬼", btn: "btnCharAooni", ring: "#9b5de5", burst: "#cdb4ff" },
+                 name: "青鬼", ring: "#9b5de5", burst: "#cdb4ff" },
     donggua:   { orbs: DONG_ORBS, combos: DONG_COMBOS, dirs: [-1, 1],
-                 name: "冬瓜哥哥", btn: "btnCharDong", ring: "#ff2e88", burst: "#ffd93d" },
+                 name: "冬瓜哥哥", ring: "#ff2e88", burst: "#ffd93d" },
     steelgate: { orbs: STEEL_ORBS, combos: STEEL_COMBOS, dirs: [1, 1],
-                 name: "大鋼門", btn: "btnCharSteel", ring: "#ff5733", burst: "#ffd93d" },
+                 name: "大鋼門", ring: "#ff5733", burst: "#ffd93d" },
     sana:      { orbs: SANA_ORBS, combos: SANA_COMBOS, dirs: [-1, -1],
-                 name: "sa娜", btn: "btnCharSana", ring: "#38bdf8", burst: "#f9a8d4" },
+                 name: "sa娜", ring: "#38bdf8", burst: "#f9a8d4" },
     bigyan: { orbs: BIGYAN_ORBS, combos: BIGYAN_COMBOS, dirs: [-1, 1], mode: "star",
-              name: "大皮炎", btn: "btnCharBigyan", ring: "#ffd93d",
+              name: "大皮炎", ring: "#ffd93d",
               burst: "#ffe27a" },
     partner: { orbs: PARTNER_ORBS, combos: PARTNER_COMBOS, dirs: [1, 1], mode: "cross",
-               name: "大伙伴", btn: "btnCharPartner", ring: "#ffd166",
+               name: "大伙伴", ring: "#ffd166",
                burst: "#fdba74" }
   };
   var cd = CHAR_DATA[id];
@@ -12410,9 +13388,6 @@ function switchCharacter(id) {
   GESTURE_FIRST = cd.dirs[0];
   document.getElementById("pName").innerHTML = cd.name;
   document.getElementById("pPortrait").src = "assets/" + id + ".png";
-  ["btnCharAooni", "btnCharDong", "btnCharSteel", "btnCharSana", "btnCharBigyan", "btnCharPartner"].forEach(function (bid) {
-    document.getElementById(bid).classList.toggle("on", bid === cd.btn);
-  });
   /* 靈魂盤換珠：圖案與顏色整組換，格位與蓄力重置 */
   orbEls.forEach(function (el, i) {
     el.style.setProperty("--rgb", ORBS[i].rgb);
@@ -12436,12 +13411,6 @@ function switchCharacter(id) {
   sfxCast(ORBS[0].id);
   vibrate([24, 36, 44]);
 }
-document.getElementById("btnCharAooni").addEventListener("click", function () { audio(); switchCharacter("aooni"); });
-document.getElementById("btnCharDong").addEventListener("click", function () { audio(); switchCharacter("donggua"); });
-document.getElementById("btnCharSteel").addEventListener("click", function () { audio(); switchCharacter("steelgate"); });
-document.getElementById("btnCharSana").addEventListener("click", function () { audio(); switchCharacter("sana"); });
-document.getElementById("btnCharBigyan").addEventListener("click", function () { audio(); switchCharacter("bigyan"); });
-document.getElementById("btnCharPartner").addEventListener("click", function () { audio(); switchCharacter("partner"); });
 document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
 /* ---------- 背景（預渲染）：祭典夜市／冰雪城堡／櫻花神社／海邊夕陽／星空天台 ---------- */
@@ -14081,6 +15050,16 @@ function update(dt) {
   if (p.castT > 0) p.castT -= dt;
   if (p.hurtT > 0) p.hurtT -= dt;
   if (p.shieldT > 0) p.shieldT -= dt;
+  if (p.burstCdT > 0) p.burstCdT -= dt;
+  if (p.rollCdT > 0) p.rollCdT -= dt;
+  if (p.lightCdT > 0) p.lightCdT -= dt;
+  if (p.iframeT > 0) p.iframeT -= dt;
+  /* 盤心輕擊就緒／連放窗口提示（不寫字，靠光） */
+  if (typeof discCenterEl !== "undefined" && discCenterEl)
+    discCenterEl.classList.toggle("lightReady",
+      !menuOpen && !p.dead && p.lightCdT <= 0 && lightInRange());
+  if (typeof discWrap !== "undefined" && discWrap)
+    discWrap.classList.toggle("chain", !menuOpen && chainActive() && chainStacks > 0);
   p.laugh = Math.max(0, p.laugh - dt * 1.6);
   p.squash = lerp(p.squash, 0, Math.min(1, dt * 11));
 
@@ -14108,15 +15087,51 @@ function update(dt) {
   if (keys["d"] || keys["arrowright"]) moveX = 1;
   var wantGuard = !mpControlled && ((joy.y > 0.55) || keys["s"] || keys["arrowdown"]);
   if (mpControlled) moveX = 0;
+  /* 搖桿同方向快速推兩下＝衝刺（推到底→回中→再推到底，0.34 秒內） */
+  var joyDir = joy.x > 0.62 ? 1 : joy.x < -0.62 ? -1 : 0;
+  if (joyDir !== 0 && joyDirState === 0 && !mpControlled) {
+    if (joyDir === joyTapDir && timeNow - joyTapT < 0.34) {
+      if (startBurstDash(joyDir)) joyTapDir = 0;
+    } else { joyTapDir = joyDir; joyTapT = timeNow; }
+  }
+  if (Math.abs(joy.x) < 0.35) joyDirState = 0;
+  else if (joyDir !== 0) joyDirState = joyDir;
+  /* 下推＋左右＝翻滾閃避（邊緣觸發，持續按住只翻一次） */
+  var rollInput = !mpControlled && wantGuard && Math.abs(moveX) > 0.45;
+  if (rollInput && !rollInputPrev) startRoll(sign(moveX));
+  rollInputPrev = rollInput;
   /* 搖桿上推跳（邊緣觸發） */
   if (joy.y < -0.58 && joy.prevY >= -0.58) tryJump();
   joy.prevY = joy.y;
 
-  p.guard = !!(wantGuard && p.grounded && p.castT <= 0 && p.hurtT <= 0 && !p.dead);
+  var wasGuard = p.guard;
+  p.guard = !!(wantGuard && p.grounded && p.castT <= 0 && p.hurtT <= 0 && !p.dead &&
+               p.rollT <= 0 && Math.abs(moveX) <= 0.45);
+  p.guardAge = p.guard ? (wasGuard ? (p.guardAge || 0) + dt : 0) : 9;
+  if (jumpBufferT > 0) jumpBufferT -= dt;
+  coyoteT = p.grounded ? 0.11 : Math.max(0, coyoteT - dt);
 
   if (p.dead) {
     p.deadT += dt;
     p.vx = lerp(p.vx, 0, dt * 6);
+  } else if (p.rollT > 0) {
+    p.rollT -= dt;
+    p.vx = p.rollDir * 780 * unit * (p.rollT > 0.12 ? 1 : 0.45);
+    var lastGhR = ghosts[ghosts.length - 1];
+    if (!lastGhR || Math.abs(p.x - lastGhR.x) > 36 * unit) {
+      ghosts.push({ x: p.x, y: p.y, facing: p.facing, life: 0.2 });
+      if (ghosts.length > 7) ghosts.shift();
+    }
+    burst(p.x, p.y - 30 * unit, "#8be9fd", 2, 140, 0.3, 3.5, 160);
+  } else if (p.burstT > 0) {
+    p.burstT -= dt;
+    p.vx = p.burstDir * 900 * unit;
+    var lastGhB = ghosts[ghosts.length - 1];
+    if (!lastGhB || Math.abs(p.x - lastGhB.x) > 40 * unit) {
+      ghosts.push({ x: p.x, y: p.y, facing: p.facing, life: 0.2 });
+      if (ghosts.length > 7) ghosts.shift();
+    }
+    burst(p.x - p.burstDir * 30 * unit, p.y - 80 * unit, "#bfe9ff", 2, 160, 0.26, 3.5, 0);
   } else if (p.dashT > 0) {
     p.dashT -= dt;
     /* 殘影只留間隔夠開的幾張：每幀都塞會疊成一條實心毛毛蟲，看起來像畫面沒清乾淨 */
@@ -14164,20 +15179,31 @@ function update(dt) {
   }
 
   p.x += p.vx * dt;
+  if (p.grounded && p.y < groundY - 4 && !onPlatform(p)) {
+    p.grounded = false; p.vy = Math.max(p.vy, 30);   /* 走出平台邊緣掉落 */
+  }
   if (!p.grounded || p.vy < 0) {
-    p.vy += 2350 * unit * dt;
+    var prevY = p.y;
+    p.vy += 2350 * unit * dt * (p.burstT > 0 ? 0.35 : 1);
     p.y += p.vy * dt;
-    if (p.y >= groundY) {
+    var platY = platformLanding(p, prevY);
+    if (platY != null && platY < groundY) {
+      p.y = platY; p.vy = 0; p.grounded = true; p.squash = 0.2;
+      burst(p.x, platY, "#cfd6ff", 6, 110, 0.28, 4, 240);
+      if (jumpBufferT > 0 && !p.dead) tryJump();
+    } else if (p.y >= groundY) {
       p.y = groundY; p.vy = 0; p.grounded = true;
       p.squash = 0.22;
+      if (jumpBufferT > 0 && !p.dead) tryJump();
       burst(p.x, groundY, "#cfd6ff", 7, 120, 0.3, 4, 260);
     }
-  } else {
+  } else if (p.y >= groundY - 4) {
     p.y = groundY;
   }
   p.x = clamp(p.x, 56, W - 56);
   /* 與木樁身體碰撞（突進可穿過） */
-  if (!dummy.dead && p.dashT <= 0 && Math.abs(p.y - groundY) < 60 * unit) {
+  if (!dummy.dead && p.dashT <= 0 && p.rollT <= 0 && p.burstT <= 0 &&
+      Math.abs(p.y - (dummy.y || groundY)) < 76 * unit) {
     var minGap = 74 * unit;
     if (Math.abs(p.x - dummy.x) < minGap) {
       if (cpuMode && dummy.dashT <= 0 && Math.abs((dummy.y || groundY) - groundY) < 60 * unit) {
@@ -15636,7 +16662,23 @@ function drawPlayer() {
     hoodLag: hoodLag, laugh: laugh, running: running, mouthPulse: p.castT > 0,
     flash: p.hurtT > 0.24
   };
-  if (ctrlFrame.t >= 0 && ctrlFrame.cpu && !p.dead) {
+  if (p.rollT > 0 && !p.dead) {
+    var rollProg = 1 - clamp(p.rollT / 0.38, 0, 1);
+    ctx.save();
+    ctx.translate(p.x, p.y - 92 * unit);
+    ctx.rotate(p.rollDir * rollProg * Math.PI * 2);
+    ctx.translate(-p.x, -(p.y - 92 * unit));
+    drawChar(p.x, p.y, p.facing, poseOpts);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = "#8be9fd"; ctx.lineWidth = 3 * unit; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - 92 * unit, 92 * unit,
+            rollProg * 6.28, rollProg * 6.28 + 4.2);
+    ctx.stroke();
+    ctx.restore();
+  } else if (ctrlFrame.t >= 0 && ctrlFrame.cpu && !p.dead) {
     ctx.save();
     ctx.translate(p.x + (p.frameOX || 0) * unit, p.y + (p.frameOY || 0) * unit);
     ctx.rotate(p.frameRot || 0);
@@ -17662,8 +18704,10 @@ function drawAmbient(par) {
 
 /* ---------- 主迴圈 ---------- */
 var lastTs = 0;
-function frame(ts) {
-  /* ---------- Android 觸控相容 ----------
+/* ---------- Android 觸控相容（只註冊一次）----------
+   【旗艦稽核 Top1】此橋接原本寫在 frame() 內，每幀重複註冊監聽器，
+   幾秒就累積數千個，安卓滑動越來越卡、甚至滑不動。移到主迴圈外。 */
+/* ---------- Android 觸控相容 ----------
    主力仍是 Pointer Events（touch-action:none 已設在 body/stage/搖桿/靈魂盤/轉珠盤）。
    部分安卓瀏覽器／WebView 的 pointer 事件不完整（滑動中斷、pointercancel 誤觸），
    這裡補 touch 事件橋接：若從沒收到真 pointerdown，就把 touch 轉成 pointer 事件
@@ -17717,7 +18761,8 @@ function frame(ts) {
   if (IS_ANDROID) document.body.classList.add("perfLow");
 })();
 
-requestAnimationFrame(frame);
+function frame(ts) {
+  requestAnimationFrame(frame);
   if (!lastTs) lastTs = ts;
   perfTick(ts - lastTs, ts);
   var rawDt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -17733,10 +18778,12 @@ requestAnimationFrame(frame);
       if (pending) pending();
     }
   }
-  else if (hitstop > 0) { hitstop -= rawDt; dt *= 0.08; }
-  else if (slowmo > 0) { slowmo -= rawDt; dt *= 0.32; }
+  else if (!paused && hitstop > 0) { hitstop -= rawDt; dt *= 0.08; }
+  else if (!paused && slowmo > 0) { slowmo -= rawDt; dt *= 0.32; }
   if (!paused) {
-    update(dt);
+    /* 物理子步：低幀率時拆步，避免高速投射物穿牆、碰撞漏判 */
+    var steps = dt > 0.034 ? 3 : dt > 0.022 ? 2 : 1;
+    for (var si = 0; si < steps; si++) update(dt / steps);
     if (cpuMode && !matchOver && !roundBusy && !menuOpen) {
       battleClock += rawDt;
       if (battleMode === "daily")
@@ -17782,6 +18829,7 @@ requestAnimationFrame(frame);
   drawAmbient(par);
 
   drawBloodMoon();
+  drawPlatforms();
   drawZones();
   drawCtrlFrameBack();
   drawDummy();
@@ -18327,7 +19375,7 @@ function goTitle() {
 var mpMode = false, mpBattle = false, mpRemoteCtx = false, mpVisual = false;
 var mpCode = "", mpSlot = -1, mpUid = "", mpToken = "", mpRefresh = "", mpTokenExp = 0;
 var mpRoom = null, mpES = null, mpOppChar = "aooni";
-var mpOppGuard = false, mpOppShield = false, mpReady = false;
+var mpOppGuard = false, mpOppShield = false, mpOppIframe = false, mpReady = false;
 var mpDmgDealt = 0, mpLastOppDmg = 0, mpEvSeq = 0, mpEvBuffer = [], mpSeenEv = {};
 var mpRemote = null, mpRemoteAt = 0, mpLastFrame = -1;
 var mpSyncAcc = 0, mpFrame = 0, mpStaleWarned = false, mpHeartbeatAcc = 0;
@@ -18697,6 +19745,7 @@ function mpSendState() {
     x: +(player.x / W).toFixed(4), y: +((groundY - player.y) / H).toFixed(4),
     vx: Math.round(player.vx), f: player.facing,
     g: player.guard ? 1 : 0, sh: player.shieldT > 0 ? 1 : 0,
+    iv: player.iframeT > 0 ? 1 : 0, rl: player.rollT > 0 ? player.rollDir : 0,
     cast: player.castT > 0 ? 1 : 0, hurt: player.hurtT > 0 ? 1 : 0,
     dead: player.dead ? 1 : 0, hp: Math.round(player.hp), charId: curChar,
     dmg: mpDmgDealt, evs: mpEvBuffer
@@ -18721,6 +19770,8 @@ function mpOnRemoteState(st) {
   mpRemoteAt = performance.now();
   mpOppGuard = !!st.g;
   mpOppShield = !!st.sh;
+  mpOppIframe = !!st.iv;
+  if (st.rl) { dummy.rollT = Math.max(dummy.rollT || 0, 0.3); dummy.rollDir = st.rl; }
   if (!mpBattle) return;
   var evs = st.evs;
   if (evs && !Array.isArray(evs)) evs = Object.keys(evs).map(function (k) { return evs[k]; });
@@ -18755,8 +19806,11 @@ function mpReplayEvent(ev, deferN) {
     mpSwapIn(caster);
     try {
       dummy.coolT = 0;
-      castCombo(combo, ev.charge || 0);
+      castCombo(combo, ev.charge || 0, ev.cm || 1);
     } finally { mpSwapOut(); }   /* 重播出錯也不能把 player/dummy 交換狀態卡住 */
+  } else if (ev.kind === "light") {
+    mpSwapIn(caster);
+    try { tryLightAttack(true); } finally { mpSwapOut(); }
   } else if (ev.kind === "ult") {
     /* 自己必殺演出中 castUlt 會被擋下；等演出結束再重播對手的，不要直接丟掉 */
     if (ultCine.t >= 0 && !ultCine.mpChar && (deferN || 0) < 24) {
@@ -18782,6 +19836,8 @@ function mpReplayEvent(ev, deferN) {
 }
 function mpApplyDamage(delta) {
   if (player.dead || delta <= 0) return;
+  if (player.iframeT > 0) return;   /* 翻滾無敵幀：這包傷害不算 */
+  onPlayerDamaged();
   if (ultCine.t >= 0 && !ultCine.mpChar) return;   /* 自己必殺演出中無敵 */
   player.hp = Math.max(0, player.hp - delta);
   gainSoul(delta * SOUL_PER_DMG_TAKEN);
@@ -18896,6 +19952,7 @@ function mpTick(dt) {
   if (mpSyncAcc >= (paused ? 1 : 0.1)) { mpSyncAcc = 0; mpSendState(); }
   if (dummy.coolT > 0) dummy.coolT -= dt;
   if (dummy.castT > 0) dummy.castT -= dt;
+  if (dummy.rollT > 0) dummy.rollT -= dt;
   if (!mpRemote) return;
   var age = (performance.now() - mpRemoteAt) / 1000;
   if (age > 6 && !mpStaleWarned) { mpStaleWarned = true; mpToast("對手連線中斷，等待重連…"); }
@@ -18948,14 +20005,17 @@ function drawRemoteFighter() {
   if (d.castT > 0) squash += Math.sin(clamp(1 - d.castT / 0.5, 0, 1) * Math.PI) * -0.12;
   var flatK = d.flatT > 0 ? clamp(d.flatT / 0.5, 0, 1) : 0;
   ctx.save();
-  ctx.translate(d.x + fox, feetY - liftPx + foy);
+  var rcY = feetY - liftPx + foy - (d.rollT > 0 && !d.dead ? 92 * u : 0);
+  ctx.translate(d.x + fox, rcY);
   if (d.dead) ctx.rotate((d.facing || -1) * Math.min(1.35, d.deadT * 3.4));
-  else {
+  else if (d.rollT > 0) {
+    ctx.rotate((d.rollDir || 1) * (1 - clamp(d.rollT / 0.38, 0, 1)) * Math.PI * 2);
+  } else {
     ctx.rotate((d.frameRot || 0) + clamp(d.wobble || 0, -0.3, 0.3));
     var fsc = d.frameScale || 1;
     ctx.scale(fsc * (1 + 0.34 * flatK), fsc * (1 - 0.42 * flatK));
   }
-  ctx.translate(-(d.x + fox), -(feetY - liftPx + foy));
+  ctx.translate(-(d.x + fox), -rcY);
   drawChar(d.x + fox, feetY - liftPx + foy, d.facing || -1, {
     squash: squash, laugh: d.castT > 0 ? 1 : 0,
     running: Math.abs(mpRemote ? mpRemote.vx : 0) > 60 && !d.guard,
@@ -19208,19 +20268,16 @@ document.getElementById("btnModePractice").addEventListener("click", function ()
   document.getElementById("btnFight").textContent = "開始練習";
   uiTone(784); showScreen("screenChar");
 });
-document.getElementById("btnModeDaily").addEventListener("click", function () {
-  if (typeof mpCode !== "undefined" && mpCode) mpLeaveRoom();
-  mpMode = false;
-  practiceMode = false;
-  setupDaily();
-  uiTone(880); showScreen("screenDaily");
+/* 排位歸戰鬥分類：點卡進大廳排位子頁，返回鍵回戰鬥頁 */
+document.getElementById("btnModeRank").addEventListener("click", function () {
+  uiTone(880); openHub("battle", "rank");
 });
 document.getElementById("btnModeMini").addEventListener("click", function () {
   uiTone(880);
   showScreen("screenMap");
 });
 document.getElementById("btnDailyBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenMode");
+  uiTone(520); openHub("activity");
 });
 document.getElementById("btnDailyStart").addEventListener("click", function () {
   audio();
@@ -19387,12 +20444,13 @@ redeemInput.addEventListener("keydown", function (e) {
 
 /* ---------- 設定 ---------- */
 var settingsModal = document.getElementById("settingsModal");
-document.getElementById("btnSettings").addEventListener("click", function () {
+function openSettings() {
   uiTone(880);
   redeemMsg.textContent = devUnlocked ? "開發者模式已解鎖。" : "";
   redeemMsg.className = "redeemMsg" + (devUnlocked ? " ok" : "");
   settingsModal.classList.add("open");
-});
+}
+document.getElementById("btnSettings").addEventListener("click", openSettings);
 function closeSettings() { settingsModal.classList.remove("open"); redeemInput.blur(); }
 document.getElementById("btnSettingsClose").addEventListener("click", function () { uiTone(520); closeSettings(); });
 settingsModal.addEventListener("pointerdown", function (e) { if (e.target === settingsModal) closeSettings(); });
@@ -19419,14 +20477,15 @@ wireSwitch("setQuality", function () { return qualityHigh; }, function (v) {
   renderStageThumbs();
 });
 
-/* ---------- 戰鬥選單：平常只有一顆按鈕，點開才展開（展開時暫停戰鬥） ---------- */
+/* ---------- 戰鬥選單：打開即暫停、選項放大、繼續戰鬥一顆大鈕 ---------- */
 var battleMenuEl = document.getElementById("battleMenu");
 var btnBattleMenu = document.getElementById("btnBattleMenu");
 function setBattleMenu(open) {
   battleMenuEl.classList.toggle("open", open);
   btnBattleMenu.setAttribute("aria-expanded", open ? "true" : "false");
+  document.getElementById("bmBtnLabel").textContent = open ? "暫停中" : "選單";
   if (open) {
-    if (!menuOpen) paused = true;
+    if (!menuOpen) paused = true;   /* 打開立刻暫停：update／計時／必殺演出全凍結 */
   } else if (!menuOpen &&
              !moveListEl.classList.contains("open") &&
              !devPanelEl.classList.contains("open")) {
@@ -19442,7 +20501,30 @@ btnBattleMenu.addEventListener("click", function () {
 document.getElementById("battleMenuPanel").addEventListener("click", function (e) {
   var b = e.target.closest ? e.target.closest("button") : null;
   if (!b || b.id === "btnSound") return;
+  if (b.id === "btnResume") uiTone(880);
   setBattleMenu(false);
+});
+/* 暫停中點面板外：關選單並吃掉這一下，不誤觸搖桿／靈魂盤／其他按鈕 */
+var bmSwallowClickT = 0;
+document.addEventListener("pointerdown", function (e) {
+  if (!battleMenuEl.classList.contains("open")) return;
+  if (e.target.closest && e.target.closest("#battleMenu")) return;
+  e.preventDefault(); e.stopPropagation();
+  bmSwallowClickT = performance.now() + 450;
+  uiTone(520); setBattleMenu(false);
+}, true);
+document.addEventListener("click", function (e) {
+  if (performance.now() < bmSwallowClickT &&
+      !(e.target.closest && e.target.closest("#battleMenu"))) {
+    e.preventDefault(); e.stopPropagation();
+  }
+}, true);
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape" || menuOpen) return;
+  if (moveListEl.classList.contains("open") ||
+      devPanelEl.classList.contains("open")) return;
+  uiTone(battleMenuEl.classList.contains("open") ? 520 : 880);
+  setBattleMenu(!battleMenuEl.classList.contains("open"));
 });
 
 
@@ -19483,124 +20565,680 @@ document.getElementById("battleMenuPanel").addEventListener("click", function (e
 })();
 /* ===== 全螢幕結束 ===== */
 
-/* ================= 轉珠拼分（神魔之塔式小遊戲） =================
-   6×5 盤面，拖住一顆珠自由移動、經過格子就交換（每次拖珠 5 秒），
-   放開結算：三顆以上同色相連消除，掉珠補位連鎖，60 秒拼高分。
-   珠子用目前選角的六顆靈魂珠圖案。 */
-var MINI_COLS = 6, MINI_ROWS = 5, MINI_TIME = 60, MINI_MOVE_TIME = 5;
-var mini = { board: [], els: [], playing: false, resolving: false, score: 0,
-             best: 0, level: 1, movesLeft: 12, moveLeft: 0, drag: null, raf: 0,
-             lastTs: 0, maxChain: 0, started: false, gen: 0 };
+/* ================= 轉珠拼分（糖果傳奇式關卡） =================
+   6×5 格子、不同形狀盤面（十字／心形／缺角／窄道／環形／菱形），
+   拖住一顆珠自由交換（每次拖珠 5 秒、不能穿過障礙），放開結算連鎖。
+   障礙：果凍（在珠下消除）、冰塊（凍住不能拖、敲碎層數）、
+   鎖鏈（鎖住不能拖、配對解開）、魂果（靠重力掉到出口收集）、
+   墨團（沒被打到就蔓延）、炸彈（倒數歸零爆炸扣步）。
+   特殊珠：4 連條紋（清整排／整列）、L／T 包裝（炸 3×3）、
+   5 連彩虹（拖去換色清全盤同色）。珠子用目前選角的六顆靈魂珠。
+   每關固定種子：初始盤面／障礙位置／補珠序列每次重打都一樣，不隨機。 */
+var MINI_COLS = 6, MINI_ROWS = 5, MINI_MOVE_TIME = 5;
+var MINI_SHAPES = {
+  full:    { name: "全盤", rows: ["XXXXXX", "XXXXXX", "XXXXXX", "XXXXXX", "XXXXXX"] },
+  corners: { name: "缺角", rows: [".XXXX.", "XXXXXX", "XXXXXX", "XXXXXX", ".XXXX."] },
+  cross:   { name: "十字", rows: ["..XX..", "..XX..", "XXXXXX", "XXXXXX", "..XX.."] },
+  heart:   { name: "心形", rows: ["XX..XX", "XXXXXX", "XXXXXX", ".XXXX.", "..XX.."] },
+  narrow:  { name: "窄道", rows: ["XXXX..", "XXXX..", ".XXXX.", "..XXXX", "..XXXX"] },
+  ring:    { name: "環形", rows: ["XXXXXX", "XX..XX", "XX..XX", "XX..XX", "XXXXXX"] },
+  diamond: { name: "菱形", rows: ["..XX..", ".XXXX.", "XXXXXX", ".XXXX.", "..XX.."] }
+};
+/* 30 關分配：j 果凍格、j2 其中雙層、ice 冰格、ice2 雙層冰、ch 鎖鏈、
+   dr 收集魂果、ck 墨團、bm 炸彈、bt 炸彈倒數、pre 開場特殊珠 */
+var MINI_LEVELS = [
+  { s: "full" },
+  { s: "full", j: 6 },
+  { s: "corners", pre: ["row"] },
+  { s: "full", ice: 6 },
+  { s: "cross", j: 7 },
+  { s: "full", ch: 5 },
+  { s: "heart", j: 9, j2: 3 },
+  { s: "corners", ice: 8, ice2: 2, pre: ["wrap"] },
+  { s: "full", dr: 1 },
+  { s: "diamond", j: 6, ice: 3 },
+  { s: "ring", j: 10, j2: 3 },
+  { s: "narrow", ch: 6 },
+  { s: "full", dr: 2 },
+  { s: "cross", ice: 7, ice2: 3 },
+  { s: "heart", ch: 6, j: 8 },
+  { s: "corners", ck: 3 },
+  { s: "diamond", ice: 5, ch: 3 },
+  { s: "narrow", j: 8, j2: 3 },
+  { s: "ring", dr: 2 },
+  { s: "heart", bm: 1, bt: 12, j: 8 },
+  { s: "cross", j: 9, j2: 4, ch: 3 },
+  { s: "narrow", ice: 7, ice2: 3 },
+  { s: "full", ck: 4, j: 8 },
+  { s: "ring", ch: 8, ice: 4 },
+  { s: "diamond", dr: 3 },
+  { s: "heart", ice: 8, ice2: 4 },
+  { s: "cross", ck: 3, j: 8 },
+  { s: "narrow", dr: 2, ch: 5 },
+  { s: "full", bm: 2, bt: 10, ice: 6 },
+  { s: "ring", j: 11, j2: 5, dr: 2, ch: 3 }
+];
+function miniShapeMask(id) {
+  var rows = (MINI_SHAPES[id] || MINI_SHAPES.full).rows, mask = [];
+  for (var r = 0; r < MINI_ROWS; r++)
+    for (var c = 0; c < MINI_COLS; c++) mask.push(rows[r].charAt(c) === "X");
+  return mask;
+}
+function miniShapeCells(id) {
+  return miniShapeMask(id).filter(Boolean).length;
+}
+/* 出口欄：整欄連通到底列、高度至少 3 的欄，取靠中間兩欄 */
+function miniExitCols(mask) {
+  var cols = [];
+  for (var c = 0; c < MINI_COLS; c++) {
+    var h = 0;
+    for (var r = MINI_ROWS - 1; r >= 0 && mask[r * MINI_COLS + c]; r--) h++;
+    if (h >= 3) cols.push(c);
+  }
+  cols.sort(function (a, b) { return Math.abs(a - 2.5) - Math.abs(b - 2.5); });
+  return cols.slice(0, 2).sort(function (a, b) { return a - b; });
+}
+function miniLevelDesign(n) {
+  var d = MINI_LEVELS[clamp(n || 1, 1, 30) - 1] || { s: "full" };
+  var goals = [];
+  if (d.j) goals.push({ key: "jelly", label: "果凍", count: d.j + (d.j2 || 0) });
+  if (d.ice) goals.push({ key: "ice", label: "冰塊", count: d.ice + (d.ice2 || 0) });
+  if (d.ch) goals.push({ key: "chain", label: "鎖鏈", count: d.ch });
+  if (d.dr) goals.push({ key: "drop", label: "魂果", count: d.dr });
+  var badge = d.dr ? "果" : d.ck ? "墨" : d.bm ? "彈" : d.ice ? "冰"
+    : d.ch ? "鎖" : d.j ? "凍" : "";
+  return {
+    shape: d.s, shapeName: MINI_SHAPES[d.s].name, cells: miniShapeCells(d.s),
+    jelly: d.j || 0, jelly2: d.j2 || 0, ice: d.ice || 0, ice2: d.ice2 || 0,
+    chain: d.ch || 0, drop: d.dr || 0, choc: d.ck || 0,
+    bomb: d.bm || 0, bombT: d.bt || 12, pre: d.pre || [],
+    goals: goals, badge: badge,
+    movesBonus: (d.dr ? 2 : 0) + (d.ck ? 2 : 0) + (d.bm ? 1 : 0) +
+      (goals.length >= 2 ? 1 : 0)
+  };
+}
+var mini = { cells: [], els: [], cellEls: [], playing: false, resolving: false,
+             score: 0, best: 0, level: 1, movesLeft: 12, moveLeft: 0, drag: null,
+             raf: 0, lastTs: 0, maxChain: 0, started: false, gen: 0,
+             dropsCollected: 0, dropsPending: 0, chocCap: 0, chocHit: false,
+             moveActive: false, bombTicked: false, targetToasted: false,
+             lastDropCell: -1, exitCols: [], spawnCells: {}, rngState: 1 };
 try { mini.best = parseInt(window.localStorage.getItem("yougiba.miniBest") || "0", 10) || 0; } catch (err) {}
 function miniOrbs() { return mpCharData(selChar).orbs; }
 function miniIdx(r, c) { return r * MINI_COLS + c; }
-function miniRandomOrb() { return (Math.random() * 6) | 0; }
-function miniGenBoard() {
-  var b = [];
-  for (var r = 0; r < MINI_ROWS; r++) {
-    for (var c = 0; c < MINI_COLS; c++) {
-      var v;
-      do { v = miniRandomOrb(); }
-      while ((c >= 2 && b[miniIdx(r, c - 1)] === v && b[miniIdx(r, c - 2)] === v) ||
-             (r >= 2 && b[miniIdx(r - 1, c)] === v && b[miniIdx(r - 2, c)] === v));
-      b.push(v);
-    }
-  }
-  return b;
+function miniRC(i) { return { r: Math.floor(i / MINI_COLS), c: i % MINI_COLS }; }
+/* 固定種子：每關一條專屬序列，初始盤面／障礙位置／補珠／魂果出現／
+   墨團蔓延／洗牌全部走同一序列，miniSetup 開頭重置，
+   所以同一關不管重打幾次，開局與補珠順序永遠一樣。 */
+function miniSeedRng(level) {
+  var n = clamp(level || 1, 1, 30);
+  var s = (0x9E3779B9 ^ Math.imul(n, 0x85EBCA6B)) >>> 0;
+  /* splitmix32 攪拌，避免相鄰關卡的序列相近 */
+  s = Math.imul(s ^ (s >>> 16), 0x21F0AAAD) >>> 0;
+  s = Math.imul(s ^ (s >>> 15), 0x735A2D97) >>> 0;
+  mini.rngState = ((s ^ (s >>> 15)) >>> 0) || 1;
 }
-function miniFindMatches(b) {
-  var marked = {};
-  var r, c, i;
+function miniRand() { /* mulberry32：回傳 [0, 1) */
+  mini.rngState = (mini.rngState + 0x6D2B79F5) >>> 0;
+  var t = mini.rngState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function miniRandomOrb() { return (miniRand() * 6) | 0; }
+function miniNewCell() {
+  return { jelly: 0, exit: false, kind: "orb", t: -1, sp: null,
+           ice: 0, chain: 0, bomb: 0 };
+}
+function miniMovable(cell) {
+  return !!cell && cell.kind === "orb" && !cell.ice && !cell.chain;
+}
+function miniShuffleArr(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = (miniRand() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+/* 填珠子顏色：避開開場三連（冰／鎖珠也算，免得一開場自動消除） */
+function miniGenOrbs(cells) {
+  for (var i = 0; i < cells.length; i++) {
+    var cell = cells[i];
+    if (!cell || cell.kind !== "orb") continue;
+    var p = miniRC(i), v, guard = 0;
+    do {
+      v = miniRandomOrb(); guard++;
+    } while (guard < 40 && (
+      (p.c >= 2 && cells[i - 1] && cells[i - 2] &&
+        cells[i - 1].kind === "orb" && cells[i - 2].kind === "orb" &&
+        cells[i - 1].t === v && cells[i - 2].t === v) ||
+      (p.r >= 2 && cells[i - MINI_COLS] && cells[i - MINI_COLS * 2] &&
+        cells[i - MINI_COLS].kind === "orb" &&
+        cells[i - MINI_COLS * 2].kind === "orb" &&
+        cells[i - MINI_COLS].t === v && cells[i - MINI_COLS * 2].t === v)));
+    cell.t = cell.sp === "rainbow" ? -1 : v;
+  }
+}
+/* 所有三連以上的橫／直 run */
+function miniRuns(cells) {
+  var runs = [], r, c, i, v, len;
+  function isOrb(i2, t) {
+    var cell = cells[i2];
+    return !!cell && cell.kind === "orb" && cell.t === t && t >= 0;
+  }
   for (r = 0; r < MINI_ROWS; r++) {
     c = 0;
     while (c < MINI_COLS) {
-      var v = b[miniIdx(r, c)], len = 1;
-      while (c + len < MINI_COLS && b[miniIdx(r, c + len)] === v) len++;
-      if (len >= 3) for (i = 0; i < len; i++) marked[miniIdx(r, c + i)] = 1;
+      i = miniIdx(r, c);
+      if (!cells[i] || cells[i].kind !== "orb" || cells[i].t < 0) { c++; continue; }
+      v = cells[i].t; len = 1;
+      while (c + len < MINI_COLS && isOrb(miniIdx(r, c + len), v)) len++;
+      if (len >= 3) {
+        var hc = [];
+        for (var k = 0; k < len; k++) hc.push(miniIdx(r, c + k));
+        runs.push({ dir: "h", type: v, cells: hc });
+      }
       c += len;
     }
   }
   for (c = 0; c < MINI_COLS; c++) {
     r = 0;
     while (r < MINI_ROWS) {
-      var v2 = b[miniIdx(r, c)], len2 = 1;
-      while (r + len2 < MINI_ROWS && b[miniIdx(r + len2, c)] === v2) len2++;
-      if (len2 >= 3) for (i = 0; i < len2; i++) marked[miniIdx(r + i, c)] = 1;
-      r += len2;
+      i = miniIdx(r, c);
+      if (!cells[i] || cells[i].kind !== "orb" || cells[i].t < 0) { r++; continue; }
+      v = cells[i].t; len = 1;
+      while (r + len < MINI_ROWS && isOrb(miniIdx(r + len, c), v)) len++;
+      if (len >= 3) {
+        var vc = [];
+        for (var k2 = 0; k2 < len; k2++) vc.push(miniIdx(r + k2, c));
+        runs.push({ dir: "v", type: v, cells: vc });
+      }
+      r += len;
     }
   }
-  /* 連通的同色消除格算同一個 combo（L 形、十字都只算一組） */
+  return runs;
+}
+/* 連通同色消除格算同一個 combo（L 形、十字都只算一組） */
+function miniCombos(cells, runs) {
+  var marked = {};
+  runs.forEach(function (run) {
+    run.cells.forEach(function (i) { marked[i] = 1; });
+  });
   var seen = {}, combos = [];
   Object.keys(marked).forEach(function (k) {
     var start = +k;
     if (seen[start]) return;
-    var type = b[start], stack = [start], group = [];
+    var type = cells[start].t, stack = [start], group = [];
     seen[start] = 1;
     while (stack.length) {
-      var cur = stack.pop();
+      var cur = stack.pop(), p = miniRC(cur);
       group.push(cur);
-      var cr = Math.floor(cur / MINI_COLS), cc = cur % MINI_COLS;
-      [[cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]].forEach(function (nb) {
-        if (nb[0] < 0 || nb[0] >= MINI_ROWS || nb[1] < 0 || nb[1] >= MINI_COLS) return;
-        var ni = miniIdx(nb[0], nb[1]);
-        if (marked[ni] && !seen[ni] && b[ni] === type) { seen[ni] = 1; stack.push(ni); }
-      });
+      [[p.r - 1, p.c], [p.r + 1, p.c], [p.r, p.c - 1], [p.r, p.c + 1]]
+        .forEach(function (nb) {
+          if (nb[0] < 0 || nb[0] >= MINI_ROWS || nb[1] < 0 || nb[1] >= MINI_COLS) return;
+          var ni = miniIdx(nb[0], nb[1]);
+          if (marked[ni] && !seen[ni] && cells[ni] && cells[ni].t === type) {
+            seen[ni] = 1; stack.push(ni);
+          }
+        });
     }
-    combos.push({ type: type, cells: group });
+    combos.push({ type: type, cells: group,
+      runs: runs.filter(function (run) {
+        return run.type === type && run.cells.some(function (i) {
+          return group.indexOf(i) >= 0;
+        });
+      }) });
   });
   return combos;
 }
-function miniHasMove(b) {
-  for (var r = 0; r < MINI_ROWS; r++) {
-    for (var c = 0; c < MINI_COLS; c++) {
-      var dirs = [[0, 1], [1, 0]];
-      for (var k = 0; k < 2; k++) {
-        var r2 = r + dirs[k][0], c2 = c + dirs[k][1];
-        if (r2 >= MINI_ROWS || c2 >= MINI_COLS) continue;
-        var a = miniIdx(r, c), bb = miniIdx(r2, c2), t = b[a];
-        b[a] = b[bb]; b[bb] = t;
-        var ok = miniFindMatches(b).length > 0;
-        t = b[a]; b[a] = b[bb]; b[bb] = t;
-        if (ok) return true;
+function miniMostCommonColor(cells) {
+  var count = [0, 0, 0, 0, 0, 0], best = 0;
+  cells.forEach(function (cell) {
+    if (cell && cell.kind === "orb" && cell.t >= 0) count[cell.t]++;
+  });
+  for (var i = 1; i < 6; i++) if (count[i] > count[best]) best = i;
+  return best;
+}
+/* 計算這一步要清哪些格：配對＋特殊珠生成＋條紋／包裝／彩虹連鎖觸發。
+   opts.forced：額外強制清除格（彩虹換色、炸彈爆炸），以爆破方式計。 */
+function miniPlanClear(cells, opts) {
+  opts = opts || {};
+  var runs = miniRuns(cells), combos = miniCombos(cells, runs);
+  var matched = {}, clear = {}, creations = [], creationCells = {};
+  combos.forEach(function (combo) {
+    combo.cells.forEach(function (i) { matched[i] = 1; });
+  });
+  function eligible(i) {
+    var cell = cells[i];
+    return !!cell && cell.kind === "orb" && !cell.ice && !cell.chain;
+  }
+  function pickCell(cands) {
+    if (opts.dropCell != null && cands.indexOf(opts.dropCell) >= 0 &&
+        eligible(opts.dropCell)) return opts.dropCell;
+    var mid = cands[Math.floor(cands.length / 2)];
+    if (eligible(mid)) return mid;
+    for (var i = 0; i < cands.length; i++) if (eligible(cands[i])) return cands[i];
+    return -1;
+  }
+  combos.forEach(function (combo) {
+    var made = null, i, run;
+    for (i = 0; i < combo.runs.length && !made; i++) {
+      run = combo.runs[i];
+      if (run.cells.length >= 5)
+        made = { cell: pickCell(run.cells), sp: "rainbow", t: -1 };
+    }
+    if (!made) {
+      var hRuns = combo.runs.filter(function (x) { return x.dir === "h"; });
+      var vRuns = combo.runs.filter(function (x) { return x.dir === "v"; });
+      var cross = -1;
+      hRuns.forEach(function (h) {
+        vRuns.forEach(function (v) {
+          h.cells.forEach(function (cellI) {
+            if (v.cells.indexOf(cellI) >= 0) cross = cellI;
+          });
+        });
+      });
+      if (cross >= 0)
+        made = { cell: eligible(cross) ? cross : pickCell(combo.cells),
+                 sp: "wrap", t: combo.type };
+      else if (combo.cells.length >= 6)
+        made = { cell: pickCell(combo.cells), sp: "wrap", t: combo.type };
+    }
+    if (!made) {
+      for (i = 0; i < combo.runs.length && !made; i++) {
+        run = combo.runs[i];
+        if (run.cells.length === 4)
+          made = { cell: pickCell(run.cells),
+                   sp: run.dir === "h" ? "row" : "col", t: combo.type };
       }
+    }
+    if (made && made.cell >= 0) {
+      creations.push(made);
+      creationCells[made.cell] = 1;
+    }
+  });
+  var beams = [], booms = [], triggered = {};
+  function addClear(i) {
+    var cell = cells[i];
+    if (!cell || cell.kind === "drop" || cell.kind === "empty") return;
+    if (creationCells[i] || clear[i]) return;
+    clear[i] = 1;
+    if (cell.kind === "orb" && cell.sp && !triggered[i]) {
+      triggered[i] = 1;
+      triggerSpecial(i);
+    }
+  }
+  function triggerSpecial(i) {
+    var cell = cells[i], p = miniRC(i), r, c;
+    if (cell.sp === "row") {
+      beams.push({ dir: "h", index: p.r });
+      for (c = 0; c < MINI_COLS; c++) addClear(miniIdx(p.r, c));
+    } else if (cell.sp === "col") {
+      beams.push({ dir: "v", index: p.c });
+      for (r = 0; r < MINI_ROWS; r++) addClear(miniIdx(r, p.c));
+    } else if (cell.sp === "wrap") {
+      booms.push(i);
+      for (r = p.r - 1; r <= p.r + 1; r++)
+        for (c = p.c - 1; c <= p.c + 1; c++)
+          if (r >= 0 && r < MINI_ROWS && c >= 0 && c < MINI_COLS)
+            addClear(miniIdx(r, c));
+    } else if (cell.sp === "rainbow") {
+      var color = miniMostCommonColor(cells);
+      cells.forEach(function (cc, ci) {
+        if (cc && cc.kind === "orb" && cc.t === color) addClear(ci);
+      });
+    }
+  }
+  Object.keys(matched).forEach(function (k) { addClear(+k); });
+  if (opts.forced)
+    Object.keys(opts.forced).forEach(function (k) { addClear(+k); });
+  return { runs: runs, combos: combos, matched: matched, clear: clear,
+           creations: creations, creationCells: creationCells,
+           beams: beams, booms: booms };
+}
+/* 套用清除：冰敲層、鎖鏈爆破只解鎖、果凍在珠被清時扣層、
+   墨團被相鄰消除或爆破打到就消失。回傳分數與事件。 */
+function miniApplyDamage(cells, plan) {
+  var cleared = [], obstacleScore = 0, events = [], chocHit = 0, defused = 0;
+  var chocDamaged = {};
+  function damageChoc(i) {
+    if (chocDamaged[i]) return;
+    chocDamaged[i] = 1;
+    cells[i].kind = "empty"; cells[i].t = -1; cells[i].sp = null;
+    cleared.push(i); chocHit++; obstacleScore += 200;
+    events.push({ cell: i, txt: "墨團清除" });
+  }
+  Object.keys(plan.clear).forEach(function (k) {
+    var i = +k, cell = cells[i];
+    if (!cell) return;
+    if (cell.kind === "choc") { damageChoc(i); return; }
+    if (cell.kind !== "orb") return;
+    if (cell.ice > 0) {
+      cell.ice--; obstacleScore += 150;
+      events.push({ cell: i, txt: cell.ice > 0 ? "冰塊裂開" : "冰塊碎裂" });
+      if (cell.ice > 0) return;
+    } else if (cell.chain && !plan.matched[i]) {
+      cell.chain = 0; obstacleScore += 100;
+      events.push({ cell: i, txt: "鎖鏈解開" });
+      return;
+    }
+    if (cell.chain) { cell.chain = 0; obstacleScore += 100; }
+    if (cell.bomb > 0) {
+      defused++; obstacleScore += 300;
+      events.push({ cell: i, txt: "炸彈拆除" });
+    }
+    if (cell.jelly > 0) { cell.jelly--; obstacleScore += 100; }
+    cell.kind = "empty"; cell.t = -1; cell.sp = null;
+    cell.ice = 0; cell.bomb = 0;
+    cleared.push(i);
+  });
+  /* 相鄰消除打墨團 */
+  cleared.slice().forEach(function (i) {
+    var p = miniRC(i);
+    [[p.r - 1, p.c], [p.r + 1, p.c], [p.r, p.c - 1], [p.r, p.c + 1]]
+      .forEach(function (nb) {
+        if (nb[0] < 0 || nb[0] >= MINI_ROWS || nb[1] < 0 || nb[1] >= MINI_COLS) return;
+        var ni = miniIdx(nb[0], nb[1]);
+        if (cells[ni] && cells[ni].kind === "choc") damageChoc(ni);
+      });
+  });
+  plan.creations.forEach(function (cr) {
+    var cell = cells[cr.cell];
+    if (!cell || cell.kind !== "orb") return;
+    cell.sp = cr.sp;
+    if (cr.sp === "rainbow") cell.t = -1; else cell.t = cr.t;
+    cell.bomb = 0;
+    obstacleScore += cr.sp === "rainbow" ? 500 : cr.sp === "wrap" ? 300 : 200;
+    events.push({ cell: cr.cell, big: true,
+      txt: cr.sp === "rainbow" ? "彩虹珠" : cr.sp === "wrap" ? "包裝珠" : "條紋珠" });
+  });
+  return { cleared: cleared, obstacleScore: obstacleScore, events: events,
+           chocHit: chocHit, defused: defused };
+}
+/* 重力：每欄被空格（盤外）或墨團切成段，段內掉落、段頂補新珠。
+   果凍與出口留在原格，珠子內容（冰／鎖／炸彈／特殊）跟著掉。 */
+function miniGravity(cells, refill) {
+  for (var c = 0; c < MINI_COLS; c++) {
+    var r = MINI_ROWS - 1;
+    while (r >= 0) {
+      var cell = cells[miniIdx(r, c)];
+      if (!cell || cell.kind === "choc") { r--; continue; }
+      var bottom = r;
+      while (r >= 0) {
+        var cc = cells[miniIdx(r, c)];
+        if (!cc || cc.kind === "choc") break;
+        r--;
+      }
+      var top = r + 1, stack = [], i;
+      for (i = bottom; i >= top; i--) {
+        var cur = cells[miniIdx(i, c)];
+        if (cur.kind !== "empty")
+          stack.push({ kind: cur.kind, t: cur.t, sp: cur.sp,
+                       ice: cur.ice, chain: cur.chain, bomb: cur.bomb });
+      }
+      for (i = bottom; i >= top; i--) {
+        var dst = cells[miniIdx(i, c)];
+        var src = stack[bottom - i];
+        if (src) {
+          dst.kind = src.kind; dst.t = src.t; dst.sp = src.sp;
+          dst.ice = src.ice; dst.chain = src.chain; dst.bomb = src.bomb;
+        } else {
+          var fresh = refill(miniIdx(i, c));
+          dst.kind = fresh.kind; dst.t = fresh.t; dst.sp = fresh.sp;
+          dst.ice = 0; dst.chain = 0; dst.bomb = 0;
+        }
+      }
+    }
+  }
+}
+function miniHasMove(cells) {
+  for (var i = 0; i < cells.length; i++) {
+    if (!miniMovable(cells[i])) continue;
+    if (cells[i].sp === "rainbow") return true;
+    var p = miniRC(i);
+    var dirs = [[0, 1], [1, 0]];
+    for (var k = 0; k < 2; k++) {
+      var r2 = p.r + dirs[k][0], c2 = p.c + dirs[k][1];
+      if (r2 >= MINI_ROWS || c2 >= MINI_COLS) continue;
+      var j = miniIdx(r2, c2);
+      if (!miniMovable(cells[j])) continue;
+      if (cells[j].sp === "rainbow") return true;
+      var a = cells[i], b = cells[j], t = a.t;
+      a.t = b.t; b.t = t;
+      var ok = miniRuns(cells).length > 0;
+      t = a.t; a.t = b.t; b.t = t;
+      if (ok) return true;
     }
   }
   return false;
 }
+/* 洗牌道具／死盤重洗：只洗能動的珠，障礙與果凍不動 */
+function miniShuffleCells(cells) {
+  var spots = [], contents = [];
+  cells.forEach(function (cell, i) {
+    if (miniMovable(cell)) {
+      spots.push(i);
+      contents.push({ t: cell.t, sp: cell.sp, bomb: cell.bomb });
+    }
+  });
+  for (var attempt = 0; attempt < 80; attempt++) {
+    miniShuffleArr(contents);
+    spots.forEach(function (spot, k) {
+      cells[spot].t = contents[k].t;
+      cells[spot].sp = contents[k].sp;
+      cells[spot].bomb = contents[k].bomb;
+    });
+    if (!miniRuns(cells).length && miniHasMove(cells)) return true;
+  }
+  return false;
+}
+function miniObjectivesLeft() {
+  var left = { jelly: 0, ice: 0, chain: 0, drop: 0 };
+  mini.cells.forEach(function (cell) {
+    if (!cell) return;
+    left.jelly += cell.jelly;
+    left.ice += cell.ice;
+    if (cell.chain) left.chain++;
+  });
+  var cfg = levelCfg(mini.level || 1);
+  left.drop = Math.max(0, cfg.design.drop - mini.dropsCollected);
+  return left;
+}
+function miniObjectivesDone() {
+  var left = miniObjectivesLeft(), cfg = levelCfg(mini.level || 1);
+  return cfg.design.goals.every(function (g) { return left[g.key] <= 0; });
+}
+function miniSetup(cfg) {
+  /* 每關固定種子重置：預覽（miniEnter）與正式開始（miniStart）盤面一致，
+     之後的補珠也接著同一條固定序列走。 */
+  miniSeedRng(cfg.n || mini.level || 1);
+  var design = cfg.design, mask = miniShapeMask(design.shape);
+  var cells = mask.map(function (on) { return on ? miniNewCell() : null; });
+  mini.exitCols = design.drop ? miniExitCols(mask) : [];
+  mini.spawnCells = {};
+  mini.exitCols.forEach(function (c) {
+    var top = 0;
+    while (top < MINI_ROWS && !mask[miniIdx(top, c)]) top++;
+    mini.spawnCells[miniIdx(top, c)] = 1;
+    cells[miniIdx(MINI_ROWS - 1, c)].exit = true;
+  });
+  var active = [];
+  cells.forEach(function (cell, i) { if (cell) active.push(i); });
+  var used = {};
+  function take(pool, count) {
+    var out = [];
+    miniShuffleArr(pool);
+    for (var i = 0; i < pool.length && out.length < count; i++) {
+      if (!used[pool[i]]) { used[pool[i]] = 1; out.push(pool[i]); }
+    }
+    return out;
+  }
+  function distCenter(i) {
+    var p = miniRC(i);
+    return Math.abs(p.r - 2) + Math.abs(p.c - 2.5);
+  }
+  var edgePool = active.filter(function (i) {
+    var p = miniRC(i);
+    return p.r === 0 || p.r === MINI_ROWS - 1 || p.c === 0 ||
+      p.c === MINI_COLS - 1 || !mask[miniIdx(p.r - 1, p.c)] ||
+      !mask[miniIdx(p.r + 1, p.c)] || !mask[miniIdx(p.r, p.c - 1)] ||
+      !mask[miniIdx(p.r, p.c + 1)];
+  });
+  take(edgePool.filter(function (i) { return !mini.spawnCells[i] && !cells[i].exit; }), design.choc).forEach(function (i) {
+    cells[i].kind = "choc";
+  });
+  mini.dropsCollected = 0;
+  mini.dropsPending = design.drop;
+  if (design.drop && mini.exitCols.length) {
+    var spawnList = Object.keys(mini.spawnCells).map(Number)
+      .filter(function (i) { return !used[i]; });
+    if (spawnList.length) {
+      var si = spawnList[0];
+      used[si] = 1;
+      cells[si].kind = "drop";
+      mini.dropsPending--;
+    }
+  }
+  mini.exitCols.forEach(function (c) { used[miniIdx(MINI_ROWS - 1, c)] = 1; });
+  /* 抖動值先逐格抽好再排序：排序比較函式裡抽亂數會讓結果不穩定，
+     先抽成固定鍵值，同一種子在任何瀏覽器都排出一樣的順序。 */
+  var centerKey = {};
+  active.forEach(function (i) {
+    centerKey[i] = distCenter(i) + (miniRand() - 0.5) * 2;
+  });
+  var centerPool = active.slice().sort(function (a, b) {
+    return centerKey[a] - centerKey[b] || a - b;
+  });
+  take(centerPool.slice(0, 14), design.bomb).forEach(function (i) {
+    cells[i].bomb = design.bombT;
+  });
+  take(active.slice(), design.chain).forEach(function (i) {
+    cells[i].chain = 1;
+  });
+  take(active.slice(), design.ice).forEach(function (i, k) {
+    cells[i].ice = k < design.ice2 ? 2 : 1;
+  });
+  var jellyKey = {};
+  active.forEach(function (i) {
+    jellyKey[i] = distCenter(i) - miniRC(i).r * 0.4 +
+      (miniRand() - 0.5) * 2.4;
+  });
+  var jellyPool = active.slice().sort(function (a, b) {
+    return jellyKey[a] - jellyKey[b] || a - b;
+  });
+  take(jellyPool.slice(0, Math.max(design.jelly * 2, 12)), design.jelly)
+    .forEach(function (i, k) {
+      cells[i].jelly = k < design.jelly2 ? 2 : 1;
+    });
+  take(active.slice(), design.pre.length).forEach(function (i, k) {
+    cells[i].sp = design.pre[k];
+  });
+  mini.chocCap = design.choc + 6;
+  var guard = 0;
+  do {
+    miniGenOrbs(cells);
+    guard++;
+  } while (guard < 60 && !miniHasMove(cells));
+  return cells;
+}
+var MINI_ICE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+  '<path d="M10 6 22 20 16 30M22 20l12-6M22 20l4 14M38 10 30 24l8 10' +
+  'M8 36l12-4 8 10" fill="none" stroke="rgba(255,255,255,.95)" ' +
+  'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var MINI_CHAIN_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" ' +
+  'stroke="#cfd6ff" stroke-width="3.4" stroke-linecap="round">' +
+  '<path d="M6 14h36M6 34h36" stroke="#8f97c9"/>' +
+  '<rect x="10" y="9" width="12" height="10" rx="5"/>' +
+  '<rect x="26" y="9" width="12" height="10" rx="5"/>' +
+  '<rect x="10" y="29" width="12" height="10" rx="5"/>' +
+  '<rect x="26" y="29" width="12" height="10" rx="5"/></svg>';
+var MINI_DROP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M12 8.6c.4-2.6 2-4.6 4.8-5.2-.2 2.8-1.8 4.8-4.8 5.2Z" fill="#5eead4"/>' +
+  '<path d="M12 7.4c-1.2-1.4-3.4-1.6-5-.4C4.4 8.8 4.6 13 6.4 16.4c1.4 2.7 3.6 4.4 5.6 4.4s4.2-1.7 5.6-4.4C19.4 13 19.6 8.8 17 7c-1.6-1.2-3.8-1-5 .4Z" fill="#fff"/>' +
+  '<circle cx="9" cy="12.4" r="1.5" fill="rgba(255,255,255,.85)"/></svg>';
+var MINI_STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 16.9 6.3 20l1.2-6.3' +
+  'L2.8 9.3l6.4-.8Z" fill="#fff"/></svg>';
 function miniRender() {
   var boardEl = document.getElementById("miniBoard");
   var orbs = miniOrbs();
   if (mini.els.length !== MINI_COLS * MINI_ROWS) {
     boardEl.innerHTML = "";
-    mini.els = [];
-    for (var i = 0; i < MINI_COLS * MINI_ROWS; i++) {
-      var d = document.createElement("div");
+    mini.els = []; mini.cellEls = [];
+    var layer = document.createElement("div");
+    layer.className = "miniCellLayer";
+    boardEl.appendChild(layer);
+    var i, d;
+    for (i = 0; i < MINI_COLS * MINI_ROWS; i++) {
+      d = document.createElement("div");
+      d.className = "miniCell";
+      var p0 = miniRC(i);
+      d.style.left = (p0.c * 100 / MINI_COLS) + "%";
+      d.style.top = (p0.r * 100 / MINI_ROWS) + "%";
+      layer.appendChild(d);
+      mini.cellEls.push(d);
+    }
+    for (i = 0; i < MINI_COLS * MINI_ROWS; i++) {
+      d = document.createElement("div");
       d.className = "miniOrb";
-      d.innerHTML = '<div class="ball"></div>';
+      d.innerHTML = '<div class="ball"><span class="orbIco"></span>' +
+        '<i class="fxStripe"></i><i class="fxWrap"></i>' +
+        '<i class="fxIce">' + MINI_ICE_SVG + '</i>' +
+        '<i class="fxChain">' + MINI_CHAIN_SVG + '</i>' +
+        '<b class="fxBomb"></b></div>';
       boardEl.appendChild(d);
       mini.els.push(d);
     }
   }
-  for (var j = 0; j < mini.board.length; j++) {
-    var r = Math.floor(j / MINI_COLS), c = j % MINI_COLS;
-    var el = mini.els[j], orb = orbs[mini.board[j]];
+  for (var j = 0; j < mini.cells.length; j++) {
+    var cell = mini.cells[j], p = miniRC(j);
+    var cellEl = mini.cellEls[j], el = mini.els[j];
+    if (!cell) {
+      cellEl.style.display = "none";
+      el.style.display = "none";
+      continue;
+    }
+    cellEl.style.display = "";
+    cellEl.className = "miniCell" +
+      (cell.jelly === 1 ? " jelly1" : cell.jelly >= 2 ? " jelly2" : "") +
+      (cell.exit ? " exit" : "");
+    el.style.display = "";
     if (!(mini.drag && mini.drag.cell === j)) {
-      el.style.left = (c * 100 / MINI_COLS) + "%";
-      el.style.top = (r * 100 / MINI_ROWS) + "%";
+      el.style.left = (p.c * 100 / MINI_COLS) + "%";
+      el.style.top = (p.r * 100 / MINI_ROWS) + "%";
     }
-    el.style.setProperty("--rgb", orb.rgb);
-    el.style.setProperty("--deep", orb.deep);
-    var ball = el.firstChild;
-    if (ball.getAttribute("data-orb") !== orb.id) {
-      ball.setAttribute("data-orb", orb.id);
-      ball.innerHTML = orb.svg;
+    el.className = "miniOrb" +
+      (mini.drag && mini.drag.cell === j ? " drag" : "") +
+      (cell.kind === "drop" ? " is-drop" : "") +
+      (cell.kind === "choc" ? " is-choc" : "") +
+      (cell.kind === "empty" ? " is-empty" : "") +
+      (cell.sp ? " sp-" + cell.sp : "") +
+      (cell.ice === 1 ? " ice1" : cell.ice >= 2 ? " ice2" : "") +
+      (cell.chain ? " is-chain" : "") +
+      (cell.bomb > 0 ? " is-bomb" + (cell.bomb <= 3 ? " bomb-low" : "") : "");
+    var ball = el.firstChild, ico = ball.firstChild;
+    var key, svg;
+    if (cell.kind === "drop") { key = "drop"; svg = MINI_DROP_SVG; }
+    else if (cell.kind === "choc" || cell.kind === "empty") { key = cell.kind; svg = ""; }
+    else if (cell.sp === "rainbow") { key = "rainbow"; svg = MINI_STAR_SVG; }
+    else {
+      var orb = orbs[clamp(cell.t, 0, 5)];
+      key = orb.id;
+      svg = orb.svg;
+      el.style.setProperty("--rgb", orb.rgb);
+      el.style.setProperty("--deep", orb.deep);
     }
-    el.classList.remove("hole");
+    if (ico.getAttribute("data-ico") !== key) {
+      ico.setAttribute("data-ico", key);
+      ico.innerHTML = svg;
+    }
+    var badge = ball.lastChild;
+    badge.textContent = cell.bomb > 0 ? cell.bomb : "";
   }
 }
 function miniHud() {
   var cfg = levelCfg(mini.level || 1);
-  document.getElementById("miniLevelLb").textContent = "第 " + cfg.n + " 關";
+  document.getElementById("miniLevelLb").textContent =
+    "第 " + cfg.n + " 關 · " + cfg.design.shapeName;
   document.getElementById("miniScore").textContent = mini.score;
   document.getElementById("miniBest").textContent =
     Math.max(metaMiniBest(cfg.n), mini.score);
@@ -19613,6 +21251,22 @@ function miniHud() {
       el.style.left = (pair[1] / cfg.star3 * 100) + "%";
       el.classList.toggle("on", mini.score >= pair[1]);
     });
+  var goalsEl = document.getElementById("miniGoals");
+  if (goalsEl) {
+    var left = miniObjectivesLeft();
+    var sig = cfg.n + ":" + cfg.design.goals.map(function (g) {
+      return left[g.key];
+    }).join(",");
+    if (mini._goalsSig !== sig) {
+      mini._goalsSig = sig;
+      goalsEl.innerHTML = cfg.design.goals.map(function (g) {
+      var remain = left[g.key];
+      return '<span class="miniGoal' + (remain <= 0 ? " done" : "") + '">' +
+        '<i class="gIco g-' + g.key + '"></i>' + g.label +
+        (remain <= 0 ? " ✓" : " ×" + remain) + "</span>";
+      }).join("");
+    }
+  }
   var mv = document.getElementById("miniMoves");
   mv.textContent = Math.max(0, mini.movesLeft);
   mv.classList.toggle("movesLow", mini.playing && mini.movesLeft <= 3);
@@ -19626,9 +21280,10 @@ function miniEnter(level) {
   miniStop();
   mini.level = level || mini.level || 1;
   var cfg = levelCfg(mini.level);
-  mini.board = miniGenBoard();
-  mini.score = 0; mini.movesLeft = cfg.moves; mini.maxChain = 0; mini.started = false;
-  mini.resolving = false;
+  mini.cells = miniSetup(cfg);
+  mini.score = 0; mini.movesLeft = cfg.moves; mini.maxChain = 0;
+  mini.started = false; mini.resolving = false; mini.moveActive = false;
+  mini.targetToasted = false;
   document.getElementById("btnMiniStart").textContent = "開始";
   document.getElementById("miniCombo").classList.remove("show");
   miniRender(); miniHud();
@@ -19637,9 +21292,10 @@ function miniStart() {
   audio();
   mini.gen++;
   var cfg = levelCfg(mini.level || 1);
-  mini.board = miniGenBoard();
+  mini.cells = miniSetup(cfg);
   mini.score = 0; mini.movesLeft = cfg.moves; mini.maxChain = 0;
-  mini.playing = true; mini.resolving = false; mini.drag = null; mini.started = true;
+  mini.playing = true; mini.resolving = false; mini.drag = null;
+  mini.started = true; mini.moveActive = false; mini.targetToasted = false;
   document.getElementById("btnMiniStart").textContent = "重來";
   document.getElementById("miniCombo").classList.remove("show");
   miniRender(); miniHud();
@@ -19651,14 +21307,14 @@ function miniStart() {
 }
 function miniStop() {
   mini.gen++;
-  mini.playing = false; mini.drag = null;
+  mini.playing = false; mini.drag = null; mini.moveActive = false;
   cancelAnimationFrame(mini.raf);
   var dragBar = document.getElementById("miniDragBar");
   if (dragBar) dragBar.classList.remove("on");
 }
 function miniEnd() {
-  /* 步數用完或達標：剩步換分、星級、獎勵與解鎖都在旗艦模組結算 */
-  mini.playing = false;
+  /* 步數用完或全部目標達成：剩步換分、星級、獎勵與解鎖在旗艦模組結算 */
+  mini.playing = false; mini.moveActive = false;
   cancelAnimationFrame(mini.raf);
   miniHud();
   document.getElementById("btnMiniStart").textContent = "再來一次";
@@ -19698,83 +21354,275 @@ function miniPlaceDrag(pt) {
   el.style.left = (pt.x / pt.w * 100 - 100 / MINI_COLS / 2) + "%";
   el.style.top = (pt.y / pt.h * 100 - 100 / MINI_ROWS / 2) + "%";
 }
+function miniSwapCells(a, b) {
+  var ca = mini.cells[a], cb = mini.cells[b];
+  ["kind", "t", "sp", "ice", "chain", "bomb"].forEach(function (k) {
+    var t = ca[k]; ca[k] = cb[k]; cb[k] = t;
+  });
+}
 function miniDrop() {
   if (!mini.drag) return;
   var cell = mini.drag.cell, moved = mini.drag.moved;
+  var dragged = mini.cells[cell];
+  var rainbowColor = mini.drag.rainbowColor;
   mini.drag = null;
-  mini.els[cell].classList.remove("drag", "hole");
-  if (moved && mini.playing) mini.movesLeft = Math.max(0, mini.movesLeft - 1);
+  mini.lastDropCell = cell;
+  if (moved && mini.playing) {
+    mini.movesLeft = Math.max(0, mini.movesLeft - 1);
+    mini.moveActive = true;
+    mini.chocHit = false;
+    mini.bombTicked = false;
+  }
   miniRender(); miniHud();
-  miniResolve(1);
+  if (!moved && dragged && dragged.sp === "rainbow")
+    mpToast("拖動彩虹珠換色清除");
+  var forced = null;
+  if (moved && dragged && dragged.sp === "rainbow") {
+    forced = {};
+    forced[cell] = 1;
+    mini.cells.forEach(function (cc, ci) {
+      if (!cc || cc.kind !== "orb") return;
+      if (rainbowColor === -2 || cc.t === rainbowColor) forced[ci] = 1;
+    });
+    miniFloatText(cell, rainbowColor === -2 ? "全盤清除" : "彩虹清除", 30);
+    tone(880, 1568, 0.3, "triangle", 0.12);
+    vibrate([30, 40, 70]);
+  }
+  miniResolve(1, forced ? { forced: forced } : null);
 }
 function miniFloatText(cell, txt, size) {
   var boardEl = document.getElementById("miniBoard");
-  var r = Math.floor(cell / MINI_COLS), c = cell % MINI_COLS;
+  var p = miniRC(cell);
   var d = document.createElement("div");
   d.className = "miniFloat";
   d.textContent = txt;
-  d.style.left = ((c + 0.5) * 100 / MINI_COLS) + "%";
-  d.style.top = ((r + 0.5) * 100 / MINI_ROWS) + "%";
+  d.style.left = ((p.c + 0.5) * 100 / MINI_COLS) + "%";
+  d.style.top = ((p.r + 0.5) * 100 / MINI_ROWS) + "%";
   d.style.fontSize = (size || 26) + "px";
   boardEl.appendChild(d);
   setTimeout(function () { d.remove(); }, 900);
 }
-function miniResolve(chain) {
+function miniBeamFx(plan) {
+  var boardEl = document.getElementById("miniBoard");
+  plan.beams.forEach(function (beam) {
+    var d = document.createElement("div");
+    d.className = "miniBeam " + (beam.dir === "h" ? "beamH" : "beamV");
+    if (beam.dir === "h") d.style.top = ((beam.index + 0.5) * 100 / MINI_ROWS) + "%";
+    else d.style.left = ((beam.index + 0.5) * 100 / MINI_COLS) + "%";
+    boardEl.appendChild(d);
+    setTimeout(function () { d.remove(); }, 420);
+  });
+  plan.booms.forEach(function (i) {
+    var p = miniRC(i), d = document.createElement("div");
+    d.className = "miniBoom";
+    d.style.left = ((p.c + 0.5) * 100 / MINI_COLS) + "%";
+    d.style.top = ((p.r + 0.5) * 100 / MINI_ROWS) + "%";
+    boardEl.appendChild(d);
+    setTimeout(function () { d.remove(); }, 460);
+  });
+}
+function miniRefill() {
+  return { kind: "orb", t: miniRandomOrb(), sp: null };
+}
+function miniTrySpawnDrop() {
+  if (mini.dropsPending <= 0) return;
+  var onBoard = mini.cells.some(function (cell) {
+    return cell && cell.kind === "drop";
+  });
+  if (onBoard) return;
+  var spots = Object.keys(mini.spawnCells).map(Number).filter(function (i) {
+    var cell = mini.cells[i];
+    return cell && cell.kind === "orb" && !cell.ice && !cell.chain;
+  });
+  if (!spots.length) return;
+  var i = spots[(miniRand() * spots.length) | 0];
+  mini.cells[i].kind = "drop";
+  mini.cells[i].t = -1; mini.cells[i].sp = null; mini.cells[i].bomb = 0;
+  mini.dropsPending--;
+  miniFloatText(i, "魂果出現", 24);
+}
+function miniCollectDrops() {
+  var collected = 0;
+  mini.cells.forEach(function (cell, i) {
+    if (cell && cell.kind === "drop" && cell.exit) {
+      cell.kind = "empty"; cell.t = -1; cell.sp = null;
+      collected++;
+      mini.dropsCollected++;
+      mini.score += 500;
+      miniFloatText(i, "魂果收集 +500", 26);
+    }
+  });
+  if (collected) {
+    tone(1046, 1568, 0.24, "triangle", 0.11);
+    vibrate([24, 36, 60]);
+    miniGravity(mini.cells, miniRefill);
+    miniTrySpawnDrop();
+    miniRender(); miniHud();
+  }
+  return collected;
+}
+function miniResolve(chain, opts) {
   var gen = mini.gen;
-  var combos = miniFindMatches(mini.board);
-  if (!combos.length) {
+  var plan = miniPlanClear(mini.cells, {
+    forced: opts && opts.forced,
+    dropCell: chain === 1 ? mini.lastDropCell : -1
+  });
+  var hasWork = plan.combos.length > 0 ||
+    Object.keys(plan.clear).length > 0;
+  if (!hasWork) {
     mini.resolving = false;
-    if (mini.playing && mini.started &&
-        (mini.score >= levelCfg(mini.level || 1).target || mini.movesLeft <= 0)) {
-      miniEnd(); return;
-    }
-    if (mini.playing && !miniHasMove(mini.board)) {
-      mini.board = miniGenBoard();
-      miniRender();
-      mpToast("重洗盤面");
-    }
+    miniFinishMove();
     return;
   }
   mini.resolving = true;
   mini.maxChain = Math.max(mini.maxChain, chain);
   if (typeof metaMaxChain === "function") metaMaxChain(chain);
+  var noScore = !!(opts && opts.noScore);
+  var mult = 1 + (chain - 1) * 0.5;
   var gained = 0;
-  combos.forEach(function (combo, ci) {
-    var pts = Math.round((combo.cells.length * 100 + Math.max(0, combo.cells.length - 3) * 60) *
-                         (1 + (chain - 1) * 0.5 + ci * 0.25));
-    gained += pts;
-    combo.cells.forEach(function (cell) { mini.els[cell].classList.add("pop"); });
-    miniFloatText(combo.cells[0], "+" + pts, 24 + ci * 3 + chain * 2);
-  });
+  if (!noScore) {
+    plan.combos.forEach(function (combo, ci) {
+      var pts = Math.round((combo.cells.length * 100 +
+        Math.max(0, combo.cells.length - 3) * 60) * (mult + ci * 0.25));
+      gained += pts;
+      miniFloatText(combo.cells[0], "+" + pts, 24 + ci * 3 + chain * 2);
+    });
+    var blastExtra = Object.keys(plan.clear).filter(function (k) {
+      var cell = mini.cells[+k];
+      return !plan.matched[+k] && cell && cell.kind === "orb";
+    }).length;
+    gained += Math.round(blastExtra * 80 * mult);
+  }
+  var dmg = miniApplyDamage(mini.cells, plan);
+  if (!noScore) gained += Math.round(dmg.obstacleScore * mult);
+  if (dmg.chocHit) mini.chocHit = true;
   mini.score += gained;
-  miniHud();
-  var comboEl = document.getElementById("miniCombo");
-  document.getElementById("miniComboN").textContent = chain;
-  comboEl.querySelector(".w").textContent = "連鎖";
-  comboEl.classList.remove("show"); void comboEl.offsetWidth; comboEl.classList.add("show");
+  dmg.events.forEach(function (ev) {
+    if (ev.big || ev.txt === "炸彈拆除")
+      miniFloatText(ev.cell, ev.txt, ev.big ? 28 : 22);
+  });
+  Object.keys(plan.clear).forEach(function (k) {
+    mini.els[+k].classList.add("pop");
+  });
+  miniBeamFx(plan);
+  if (chain >= 2 || plan.combos.length >= 2) {
+    var comboEl = document.getElementById("miniCombo");
+    document.getElementById("miniComboN").textContent =
+      Math.max(chain, plan.combos.length);
+    comboEl.querySelector(".w").textContent = "連鎖";
+    comboEl.classList.remove("show");
+    void comboEl.offsetWidth;
+    comboEl.classList.add("show");
+  }
   tone(620 + chain * 90, 930 + chain * 120, 0.16, "triangle", 0.1);
   if (typeof sfxKoko === "function") sfxKoko(Math.min(8, chain + 2), 0.9, chain % 6);
   vibrate(chain >= 3 ? [24, 30, 44] : 18);
+  miniHud();
   setTimeout(function () {
     if (gen !== mini.gen) return;
-    var removed = {};
-    combos.forEach(function (combo) {
-      combo.cells.forEach(function (cell) { removed[cell] = 1; });
-    });
-    for (var c = 0; c < MINI_COLS; c++) {
-      var stack = [];
-      for (var r = MINI_ROWS - 1; r >= 0; r--) {
-        if (!removed[miniIdx(r, c)]) stack.push(mini.board[miniIdx(r, c)]);
+    mini.els.forEach(function (el) { el.classList.remove("pop"); });
+    miniGravity(mini.cells, miniRefill);
+    miniRender();
+    setTimeout(function () {
+      if (gen !== mini.gen) return;
+      miniCollectDrops();
+      miniResolve(chain + 1);
+    }, 300);
+  }, 330);
+}
+/* 一步完全結算後：炸彈倒數、墨團蔓延、勝負與死盤檢查 */
+function miniFinishMove() {
+  if (!mini.playing || !mini.started) return;
+  var cfg = levelCfg(mini.level || 1);
+  if (!mini.targetToasted && mini.score >= cfg.target &&
+      !miniObjectivesDone()) {
+    mini.targetToasted = true;
+    var left = miniObjectivesLeft();
+    var remain = cfg.design.goals.filter(function (g) {
+      return left[g.key] > 0;
+    }).map(function (g) { return g.label + " ×" + left[g.key]; }).join("、");
+    mpToast("還差 " + remain);
+  }
+  if (mini.score >= cfg.target && miniObjectivesDone()) {
+    mini.moveActive = false;
+    miniEnd(); return;
+  }
+  miniTrySpawnDrop();
+  if (mini.moveActive && !mini.bombTicked) {
+    mini.bombTicked = true;
+    var exploded = [];
+    mini.cells.forEach(function (cell, i) {
+      if (cell && cell.kind === "orb" && cell.bomb > 0) {
+        cell.bomb--;
+        if (cell.bomb <= 0) exploded.push(i);
       }
-      while (stack.length < MINI_ROWS) stack.push(miniRandomOrb());
-      for (var r2 = MINI_ROWS - 1; r2 >= 0; r2--) {
-        mini.board[miniIdx(r2, c)] = stack[MINI_ROWS - 1 - r2];
+    });
+    if (exploded.length) {
+      var forced = {};
+      exploded.forEach(function (i) {
+        var p = miniRC(i);
+        for (var r = p.r - 1; r <= p.r + 1; r++)
+          for (var c = p.c - 1; c <= p.c + 1; c++)
+            if (r >= 0 && r < MINI_ROWS && c >= 0 && c < MINI_COLS)
+              forced[miniIdx(r, c)] = 1;
+        miniFloatText(i, "炸彈爆炸 -2 步", 26);
+      });
+      mini.movesLeft = Math.max(0, mini.movesLeft - 2 * exploded.length);
+      var boardEl = document.getElementById("miniBoard");
+      boardEl.classList.remove("shake");
+      void boardEl.offsetWidth;
+      boardEl.classList.add("shake");
+      tone(160, 60, 0.4, "sawtooth", 0.14);
+      vibrate([60, 40, 90]);
+      miniRender(); miniHud();
+      miniResolve(1, { forced: forced, noScore: true });
+      return;
+    }
+    miniRender();
+  }
+  if (mini.moveActive) {
+    /* 墨團蔓延：這一步沒打到墨團，它就吃掉旁邊一顆普通珠 */
+    var chocs = [];
+    mini.cells.forEach(function (cell, i) {
+      if (cell && cell.kind === "choc") chocs.push(i);
+    });
+    if (chocs.length && !mini.chocHit && chocs.length < mini.chocCap) {
+      var targets = [];
+      chocs.forEach(function (i) {
+        var p = miniRC(i);
+        [[p.r - 1, p.c], [p.r + 1, p.c], [p.r, p.c - 1], [p.r, p.c + 1]]
+          .forEach(function (nb) {
+            if (nb[0] < 0 || nb[0] >= MINI_ROWS ||
+                nb[1] < 0 || nb[1] >= MINI_COLS) return;
+            var ni = miniIdx(nb[0], nb[1]), cell = mini.cells[ni];
+            if (cell && cell.kind === "orb" && !cell.sp && !cell.ice &&
+                !cell.chain && !cell.bomb && targets.indexOf(ni) < 0)
+              targets.push(ni);
+          });
+      });
+      if (targets.length) {
+        var ti = targets[(miniRand() * targets.length) | 0];
+        mini.cells[ti].kind = "choc";
+        mini.cells[ti].t = -1; mini.cells[ti].sp = null;
+        miniFloatText(ti, "墨團蔓延", 22);
+        tone(220, 140, 0.22, "sine", 0.09);
+        miniRender();
       }
     }
-    mini.els.forEach(function (el) { el.classList.remove("pop"); });
+    mini.moveActive = false;
+  }
+  miniHud();
+  if (mini.score >= cfg.target && miniObjectivesDone()) { miniEnd(); return; }
+  if (mini.movesLeft <= 0) { miniEnd(); return; }
+  if (!miniHasMove(mini.cells)) {
+    miniShuffleCells(mini.cells);
     miniRender();
-    setTimeout(function () { if (gen === mini.gen) miniResolve(chain + 1); }, 300);
-  }, 330);
+    mpToast("重洗盤面");
+  }
+}
+function miniShuffle() {
+  miniShuffleCells(mini.cells);
+  miniRender(); miniHud();
 }
 (function wireMini() {
   var boardEl = document.getElementById("miniBoard");
@@ -19783,12 +21631,22 @@ function miniResolve(chain) {
     audio();
     var pt = miniBoardPoint(e);
     var cell = miniCellAt(pt);
-    mini.drag = { cell: cell, id: e.pointerId, moved: false };
+    if (!miniMovable(mini.cells[cell])) {
+      var cc = mini.cells[cell];
+      if (cc && cc.kind === "drop") mpToast("魂果靠消除往下掉");
+      else if (cc && cc.ice) mpToast("冰塊凍住了");
+      else if (cc && cc.chain) mpToast("鎖鏈鎖住了");
+      else if (cc && cc.kind === "choc") mpToast("墨團打不動，配對旁邊打它");
+      vibrate(20);
+      return;
+    }
+    mini.drag = { cell: cell, id: e.pointerId, moved: false, rainbowColor: -1 };
     mini.moveLeft = MINI_MOVE_TIME;
-    mini.els[cell].classList.add("drag");
     miniPlaceDrag(pt);
     miniRender();
-    if (typeof sfxKoko === "function") sfxKoko(1, 0.6, mini.board[cell]);
+    miniPlaceDrag(pt);
+    if (typeof sfxKoko === "function")
+      sfxKoko(1, 0.6, Math.max(0, mini.cells[cell].t));
     vibrate(8);
     try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
@@ -19796,22 +21654,37 @@ function miniResolve(chain) {
   boardEl.addEventListener("pointermove", function (e) {
     if (!mini.drag || e.pointerId !== mini.drag.id) return;
     var pt = miniBoardPoint(e);
-    miniPlaceDrag(pt);
     var target = miniCellAt(pt);
-    if (target !== mini.drag.cell) {
-      var from = mini.drag.cell;
-      var t = mini.board[from];
-      mini.board[from] = mini.board[target];
-      mini.board[target] = t;
-      mini.drag.cell = target;
-      mini.drag.moved = true;
-      mini.els[from].classList.remove("drag", "hole");
-      mini.els[target].classList.add("drag");
-      miniPlaceDrag(pt);
-      miniRender();
-      if (typeof sfxKoko === "function") sfxKoko(2, 0.7, mini.board[target]);
-      vibrate(7);
+    /* 一格一格走，不能跳過障礙或盤外 */
+    var guard = 0;
+    while (target !== mini.drag.cell && guard++ < 12) {
+      var from = miniRC(mini.drag.cell), to = miniRC(target);
+      var dr = Math.sign(to.r - from.r), dc = Math.sign(to.c - from.c);
+      var steps = Math.abs(to.r - from.r) >= Math.abs(to.c - from.c)
+        ? [[dr, 0], [0, dc]] : [[0, dc], [dr, 0]];
+      var stepped = false;
+      for (var k = 0; k < 2 && !stepped; k++) {
+        if (!steps[k][0] && !steps[k][1]) continue;
+        var nr = from.r + steps[k][0], nc = from.c + steps[k][1];
+        if (nr < 0 || nr >= MINI_ROWS || nc < 0 || nc >= MINI_COLS) continue;
+        var ni = miniIdx(nr, nc);
+        if (!miniMovable(mini.cells[ni])) continue;
+        var draggedSp = mini.cells[mini.drag.cell].sp;
+        if (draggedSp === "rainbow")
+          mini.drag.rainbowColor = mini.cells[ni].sp === "rainbow"
+            ? -2 : mini.cells[ni].t;
+        miniSwapCells(mini.drag.cell, ni);
+        mini.drag.cell = ni;
+        mini.drag.moved = true;
+        stepped = true;
+        if (typeof sfxKoko === "function")
+          sfxKoko(2, 0.7, Math.max(0, mini.cells[ni].t));
+        vibrate(7);
+      }
+      if (!stepped) break;
     }
+    miniRender();
+    miniPlaceDrag(pt);
     e.preventDefault();
   });
   function endDrag(e) {
@@ -19845,7 +21718,9 @@ var meta = { coins: 0, tut: false, claimed: {}, notified: {},
           frame: "gold", orb: "classic", ent: "classic" },
   items: { moves: 0, shuffle: 0 } };
 try {
-  var metaRaw = JSON.parse(window.localStorage.getItem(META_KEY) || "null");
+  var metaRaw = null;
+  try { metaRaw = JSON.parse(window.localStorage.getItem(META_KEY) || "null"); } catch (e1) {}
+  if (!metaRaw) try { metaRaw = JSON.parse(window.localStorage.getItem(META_KEY + ".bak") || "null"); } catch (e2) {}
   if (metaRaw && typeof metaRaw === "object") {
     for (var mk in metaRaw) meta[mk] = metaRaw[mk];
     if (!meta.stats) meta.stats = { wins: 0, dailyWins: 0, ults: 0, maxChain: 0, logins: 0 };
@@ -19891,7 +21766,13 @@ if (!meta.rank || typeof meta.rank !== "object")
 if (!meta.eventCleared || typeof meta.eventCleared !== "object") meta.eventCleared = {};
 if (typeof meta.annSeen !== "string") meta.annSeen = "";
 function metaSave() {
-  try { window.localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (err) {}
+  if (!isFinite(meta.coins) || meta.coins < 0) meta.coins = 0;
+  meta.coins = Math.floor(meta.coins);
+  try {
+    var prev = window.localStorage.getItem(META_KEY);
+    if (prev) window.localStorage.setItem(META_KEY + ".bak", prev);
+    window.localStorage.setItem(META_KEY, JSON.stringify(meta));
+  } catch (err) {}
 }
 function metaToday() {
   var d = new Date();
@@ -19944,11 +21825,15 @@ var LEVEL_ZONES = [
 ];
 function levelCfg(n) {
   n = clamp(n || 1, 1, 30);
-  var moves = n <= 10 ? 12 : (n <= 20 ? 11 : 10);
-  var target = Math.round(moves * (450 + n * 38) / 100) * 100;
-  return { n: n, moves: moves, target: target,
-    star2: Math.round(target * 1.32 / 100) * 100,
-    star3: Math.round(target * 1.62 / 100) * 100,
+  var design = miniLevelDesign(n);
+  var moves = (n <= 10 ? 12 : (n <= 20 ? 11 : 10)) + design.movesBonus;
+  /* 小盤面與障礙關目標分略降，障礙清除本身也給分 */
+  var target = Math.round(moves * (430 + n * 30) *
+    (0.72 + 0.28 * design.cells / 30) *
+    (design.goals.length ? 0.88 : 1) / 100) * 100;
+  return { n: n, moves: moves, target: target, design: design,
+    star2: Math.round(target * 1.3 / 100) * 100,
+    star3: Math.round(target * 1.55 / 100) * 100,
     zone: LEVEL_ZONES[Math.floor((n - 1) / 10)] };
 }
 function metaMiniBest(n) { return meta.miniBest[n - 1] || 0; }
@@ -20044,14 +21929,19 @@ function metaMaxChain(chain) {
 
 /* ---------- 大廳／模式標籤 ---------- */
 function rewardClaimable() { return meta.rewardLast !== metaToday(); }
+/* 分類紅點：主畫面分類鈕與分類列同步（有可領／未看才亮） */
 function renderLobbyDots() {
-  var t = document.getElementById("btnLobbyTutorial");
-  if (!t) return;
-  t.classList.toggle("hasDot", !meta.tut);
-  document.getElementById("btnLobbyAchieve").classList.toggle("hasDot", achClaimable());
-  document.getElementById("btnLobbyReward").classList.toggle("hasDot", rewardClaimable());
-  var hubBtn = document.getElementById("btnLobbyHub");
-  if (hubBtn) hubBtn.classList.toggle("hasDot", meta.annSeen !== GAME_VERSION);
+  var dots = {
+    battle: false,
+    grow: achClaimable(),
+    activity: rewardClaimable() || meta.dailyWinDate !== metaToday(),
+    collect: false,
+    system: !meta.tut ||
+      (typeof GAME_VERSION !== "undefined" && meta.annSeen !== GAME_VERSION)
+  };
+  document.querySelectorAll("[data-cat]").forEach(function (el) {
+    el.classList.toggle("hasDot", !!dots[el.getAttribute("data-cat")]);
+  });
 }
 function renderLobby() {
   var c = menuCharOf(selChar);
@@ -20074,8 +21964,8 @@ function renderModeTags() {
   document.getElementById("tagSingle").textContent =
     winStreak >= 2 ? winStreak + " 連勝中" : "勝場 +30 魂幣";
   document.getElementById("tagPractice").textContent = "12 招・6 必殺";
-  document.getElementById("tagDaily").textContent =
-    meta.dailyWinDate === metaToday() ? "今日首勝已領" : "首勝 +80 魂幣";
+  document.getElementById("tagRank").textContent =
+    rankTier().name + "・" + rankTier().points + " 分";
   document.getElementById("tagMini").textContent =
     "★ " + metaTotalStars() + "/90・第" + metaUnlockedLevel() + "關";
   document.getElementById("tagMulti").textContent = "6 碼房號";
@@ -20217,6 +22107,7 @@ function renderMap() {
       (current ? " current" : "") + '" data-level="' + n + '" aria-label="第 ' + n + ' 關" ' +
       'style="left:' + pt.x + "%;top:" + pt.y + "%;--acc:" + cfg.zone.acc + '">' +
       (current ? '<span class="meMark"><img src="' + menuCharOf(selChar).img + '" alt=""></span>' : "") +
+      (cfg.design.badge ? '<span class="lvlBadge">' + cfg.design.badge + "</span>" : "") +
       (locked
         ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>'
         : '<span class="no">' + n + '</span><span class="stars">' + starHtml + "</span>") +
@@ -20240,11 +22131,19 @@ function renderMap() {
 }
 function openLevelIntro(n) {
   var cfg = levelCfg(n);
+  var rows = [["盤面", cfg.design.shapeName], ["目標分", cfg.target],
+              ["步數", cfg.moves]];
+  cfg.design.goals.forEach(function (g) {
+    rows.push([g.label, "×" + g.count]);
+  });
+  if (cfg.design.choc) rows.push(["墨團", "×" + cfg.design.choc + "（會蔓延）"]);
+  if (cfg.design.bomb)
+    rows.push(["炸彈", "×" + cfg.design.bomb + "（" + cfg.design.bombT + " 步）"]);
+  rows.push(["本關最佳", metaMiniBest(n) || "—"]);
   openFlag({
     title: "第 " + n + " 關",
     stars: metaLevelStars(n),
-    rows: [["目標分", cfg.target], ["步數", cfg.moves],
-           ["本關最佳", metaMiniBest(n) || "—"]],
+    rows: rows,
     btns: [
       { label: "開始", primary: true, fn: function () {
           closeFlag();
@@ -20259,11 +22158,14 @@ function openLevelIntro(n) {
 function metaMiniEnd() {
   var cfg = levelCfg(mini.level || 1);
   var bonus = 0;
-  if (mini.score >= cfg.target && mini.movesLeft > 0) {
+  var goalsDone = typeof miniObjectivesDone !== "function" ||
+    miniObjectivesDone();
+  if (goalsDone && mini.score >= cfg.target && mini.movesLeft > 0) {
     bonus = mini.movesLeft * 250;
     mini.score += bonus;
   }
-  var stars = mini.score >= cfg.star3 ? 3
+  var stars = !goalsDone ? 0
+    : mini.score >= cfg.star3 ? 3
     : mini.score >= cfg.star2 ? 2
     : mini.score >= cfg.target ? 1 : 0;
   var win = stars > 0;
@@ -20284,6 +22186,8 @@ function metaMiniEnd() {
     vibrate(50);
   }
   var rows = [["分數", mini.score], ["目標分", cfg.target]];
+  if (cfg.design.goals.length)
+    rows.push(["關卡目標", goalsDone ? "完成" : "未完成"]);
   if (bonus > 0) rows.push(["剩步獎勵", "+" + bonus]);
   rows.push(["魂幣", "+" + coins]);
   var btns = [];
@@ -20405,15 +22309,33 @@ var TUT_STEPS = [
   { title: "格擋與跳躍",
     text: "看到對手施法，下推格擋只吃少量傷害；上推跳躍躲地面招。",
     svg: '<svg viewBox="0 0 320 300"><path d="M210 60a110 110 0 0 1 0 180" fill="none" stroke="#7bf1a8" stroke-width="14" stroke-linecap="round"/><circle cx="150" cy="150" r="52" fill="#9b5de5" stroke="#fff" stroke-width="3"/><path d="M262 92l34 58-34 58" fill="none" stroke="#ff8a7a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 248a96 96 0 0 1 120-70" fill="none" stroke="#ffd93d" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/></svg>' },
+  { title: "衝刺與翻滾",
+    text: "搖桿同方向快速推兩下衝刺；下推加左右翻滾，翻滾中無敵。",
+    svg: '<svg viewBox="0 0 320 300"><circle cx="118" cy="128" r="48" fill="#9b5de5" stroke="#fff" stroke-width="3"/><path d="M186 96h86M176 128h106M186 160h86" stroke="#8be9fd" stroke-width="10" stroke-linecap="round"/><path d="M52 238a76 76 0 0 1 130-38" fill="none" stroke="#8be9fd" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 15"/><circle cx="232" cy="238" r="34" fill="rgba(139,233,253,.35)" stroke="#8be9fd" stroke-width="4"/></svg>' },
+  { title: "貼身輕擊與平台",
+    text: "貼近對手點靈魂盤心，每隻角色專屬輕擊；每場地有浮空平台，跳上去站。",
+    svg: '<svg viewBox="0 0 320 300"><circle cx="160" cy="118" r="92" fill="rgba(20,24,64,.72)" stroke="rgba(240,205,114,.7)" stroke-width="3"/><circle cx="160" cy="118" r="34" fill="rgba(94,234,212,.9)" stroke="#eafff8" stroke-width="4"/><path d="M160 84v-22M160 174v-22M126 118H104M216 118h-22" stroke="#5eead4" stroke-width="7" stroke-linecap="round"/><rect x="36" y="244" width="104" height="14" rx="7" fill="#8a4b2a" stroke="#ffb03a" stroke-width="3"/><rect x="180" y="244" width="104" height="14" rx="7" fill="#8a4b2a" stroke="#ffb03a" stroke-width="3"/><circle cx="88" cy="212" r="26" fill="#9b5de5" stroke="#fff" stroke-width="3"/></svg>' },
+  { title: "連放與中斷",
+    text: "命中後馬上再施法傷害提升；被打蓄力掉半，畫必殺手勢被打中斷、魂保留一半。",
+    svg: '<svg viewBox="0 0 320 300"><path d="M58 196a104 104 0 0 1 150-104" fill="none" stroke="#ff963c" stroke-width="11" stroke-linecap="round"/><path d="M208 66l8 36-36-8Z" fill="#ff963c"/><circle cx="128" cy="196" r="44" fill="#ff6fa5" stroke="#fff" stroke-width="3"/><rect x="196" y="206" width="92" height="24" rx="12" fill="rgba(6,8,30,.85)" stroke="#fff3c4" stroke-width="3"/><rect x="200" y="210" width="42" height="16" rx="8" fill="#ffd93d"/></svg>' },
   { title: "三戰兩勝",
     text: "單人與排位先勝兩局；每日挑戰一局計時，越快擊殺排名越前。",
     svg: '<svg viewBox="0 0 320 300"><circle cx="92" cy="130" r="46" fill="#ffd93d" stroke="#fff" stroke-width="3"/><circle cx="228" cy="130" r="46" fill="rgba(52,58,120,.9)" stroke="#fff" stroke-width="3"/><text x="92" y="146" text-anchor="middle" font-size="42" font-weight="900" fill="#2a1e05">勝</text><text x="228" y="146" text-anchor="middle" font-size="42" font-weight="900" fill="#fff">敗</text><circle cx="126" cy="232" r="15" fill="#ffd93d"/><circle cx="194" cy="232" r="15" fill="#ffd93d"/></svg>' },
   { title: "養成與造型",
-    text: "旗艦大廳養角色：打場拿經驗升級、互動加好感，造型裝備後戰鬥會有光環。",
+    text: "養成分類養角色：打場拿經驗升級、互動加好感，造型裝備後戰鬥會有光環。",
     svg: '<svg viewBox="0 0 320 300"><circle cx="160" cy="140" r="76" fill="rgba(155,93,229,.5)" stroke="#ffd93d" stroke-width="4"/><ellipse cx="160" cy="238" rx="104" ry="24" fill="none" stroke="#ffb03a" stroke-width="8"/><path d="M160 96l13 27 30 4-22 21 6 30-27-15-27 15 6-30-22-21 30-4Z" fill="#ffd93d"/></svg>' },
   { title: "排位與活動",
     text: "排位贏了加積分升段位，每月新賽季；限時活動每週輪替，首通獎勵最豐厚。",
-    svg: '<svg viewBox="0 0 320 300"><path d="M92 52h136v58a68 68 0 0 1-136 0Z" fill="#f0cd72" stroke="#fff" stroke-width="3"/><path d="M92 70H52a40 40 0 0 0 44 46M228 70h40a40 40 0 0 1-44 46" fill="none" stroke="#f0cd72" stroke-width="12"/><path d="M160 178v44M104 252h112M128 222h64l10 30H118Z" fill="#f0cd72"/></svg>' }
+    svg: '<svg viewBox="0 0 320 300"><path d="M92 52h136v58a68 68 0 0 1-136 0Z" fill="#f0cd72" stroke="#fff" stroke-width="3"/><path d="M92 70H52a40 40 0 0 0 44 46M228 70h40a40 40 0 0 1-44 46" fill="none" stroke="#f0cd72" stroke-width="12"/><path d="M160 178v44M104 252h112M128 222h64l10 30H118Z" fill="#f0cd72"/></svg>' },
+  { title: "轉珠拼分",
+    text: "拖珠自由交換放開消除。4 連出條紋珠清整排、L 形出包裝珠炸周圍、5 連出彩虹珠拖去換色。果凍、冰塊、鎖鏈要清掉，魂果靠消除掉到出口收集，墨團沒打到會蔓延，炸彈倒數歸零會爆炸。",
+    svg: '<svg viewBox="0 0 320 300">' +
+      [[86,84,"#ff6fa5"],[160,84,"#f2a93b"],[234,84,"#ff7847"],[86,158,"#9b5de5"],[160,158,"#3d9be9"],[234,158,"#7c6cf7"]].map(function (o) {
+        return '<rect x="' + (o[0]-34) + '" y="' + (o[1]-34) + '" width="68" height="68" rx="16" fill="rgba(52,58,120,.8)" stroke="rgba(255,255,255,.35)" stroke-width="2"/><circle cx="' + o[0] + '" cy="' + o[1] + '" r="27" fill="' + o[2] + '" stroke="#fff" stroke-width="3"/><circle cx="' + (o[0]-9) + '" cy="' + (o[1]-10) + '" r="8" fill="rgba(255,255,255,.75)"/>';
+      }).join("") +
+      '<rect x="52" y="196" width="68" height="68" rx="16" fill="rgba(255,120,180,.85)" stroke="#ffd3ea" stroke-width="3"/>' +
+      '<rect x="126" y="196" width="68" height="68" rx="16" fill="rgba(170,228,255,.9)" stroke="#fff" stroke-width="3"/><path d="M140 210l20 22-8 14M160 232l18-8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="234" cy="230" r="30" fill="#ff8fbe" stroke="#fff" stroke-width="3"/><path d="M234 206c2-12 10-20 24-22-1 14-9 22-24 22Z" fill="#5eead4"/><path d="M222 272h24l-12 16Z" fill="#ffd93d"/></svg>' }
 ];
 function renderTutorial() {
   var st = TUT_STEPS[tutStep];
@@ -20432,7 +22354,10 @@ function renderTutorial() {
 /* ---------- 導航接線 ---------- */
 function metaOnShowScreen(id) {
   if (id === "screenTitle") renderLobby();
-  else if (id === "screenMode") renderModeTags();
+  else if (id === "screenMode") {
+    renderModeTags();
+    if (typeof syncCatTabs === "function") syncCatTabs("battle");
+  }
   else if (id === "screenMap") renderMap();
   else if (id === "screenAchieve") renderAchievements();
   else if (id === "screenReward") renderReward();
@@ -20442,26 +22367,17 @@ function metaOnShowScreen(id) {
   else if (id === "screenMini") updateItemBtns();
   else if (id === "screenDaily") metaDailyChip();
 }
-document.getElementById("btnLobbyTutorial").addEventListener("click", function () {
-  uiTone(880); tutStep = 0; showScreen("screenTutorial");
-});
-document.getElementById("btnLobbyAchieve").addEventListener("click", function () {
-  uiTone(880); showScreen("screenAchieve");
-});
-document.getElementById("btnLobbyReward").addEventListener("click", function () {
-  uiTone(880); showScreen("screenReward");
-});
 document.getElementById("btnMapBack").addEventListener("click", function () {
   uiTone(520); showScreen("screenMode");
 });
 document.getElementById("btnAchieveBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenTitle");
+  uiTone(520); openHub("grow");
 });
 document.getElementById("btnRewardBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenTitle");
+  uiTone(520); openHub("activity");
 });
 document.getElementById("btnTutorialBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenTitle");
+  uiTone(520); openHub("system");
 });
 document.getElementById("btnRewardClaim").addEventListener("click", claimReward);
 document.getElementById("btnTutPrev").addEventListener("click", function () {
@@ -20482,7 +22398,7 @@ document.getElementById("btnTutNext").addEventListener("click", function () {
     vibrate([24, 36, 60]);
     setTimeout(function () { checkAchievements(true); }, 500);
   } else uiTone(880);
-  showScreen("screenTitle");
+  openHub("system");
 });
 document.getElementById("flagModal").addEventListener("pointerdown", function (e) {
   if (e.target === this && !mini.playing) closeFlag();
@@ -20685,18 +22601,15 @@ function useMiniItem(key) {
     miniHud();
     metaToast("<span>+3 步</span>");
   } else {
-    mini.board = miniGenBoard();
+    miniShuffle();
     miniRender(); miniHud();
     metaToast("<span>已洗牌</span>");
   }
   tone(880, 1174, 0.18, "triangle", 0.09);
   vibrate([20, 36, 50]);
 }
-document.getElementById("btnLobbyShop").addEventListener("click", function () {
-  uiTone(880); showScreen("screenShop");
-});
 document.getElementById("btnShopBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenTitle");
+  uiTone(520); openHub("collect");
 });
 document.getElementById("btnItemMoves").addEventListener("click", function () {
   useMiniItem("moves");
@@ -20709,17 +22622,36 @@ updateItemBtns();
 
 
 /* ================= 旗艦補齊：養成／排位賽季／限時活動／公告 ================= */
-var GAME_VERSION = "v2.1";
+var GAME_VERSION = "v2.4";
 var ANNOUNCEMENTS = [
-  "自我審查修版：設定／成就／養成／拼分介面不再切邊，面板不再被背景字穿透。",
-  "設定開關會記住；切到背景自動停音樂。",
-  "角色升級加快、拼分二三顆星門檻下修，連線三戰兩勝有結算獎勵。",
-  "旗艦大廳上線：角色養成、排位賽季、限時活動都在這裡。",
-  "大廳與戰鬥 BGM 上線，設定裡可關閉音樂。",
-  "角色造型裝備後，戰鬥中會有專屬光環。",
-  "教學擴充為八步，完成領 100 魂幣。",
-  "連線必殺已修復：客戶端放必殺正確顯示自己的角色。",
-  "模式介面重排：五張卡同寬同高、標籤不再被切。"
+  "【v2.4 轉珠拼分大改版】",
+  "盤面形狀：全盤／缺角／十字／心形／窄道／環形／菱形，30 關逐關分配，關卡地圖徽章標示本關障礙。",
+  "新障礙：果凍（珠下消除）、冰塊（凍住敲碎）、鎖鏈（配對解開）、魂果（掉到出口收集）、墨團（沒打到會蔓延）、炸彈（倒數爆炸扣步）。",
+  "特殊珠：4 連條紋珠清整排或整列、L／T 形包裝珠炸 3×3、5 連彩虹珠拖去換色清全盤同色，特殊珠被打到也會連鎖觸發。",
+  "過關條件：目標分＋關卡目標（果凍／冰塊／鎖鏈／魂果）都要完成，側欄 chips 即時顯示剩餘數。",
+  "拖珠改一格一格走，不能跳過障礙與盤外；洗牌只洗能動的珠，障礙不動。",
+  "每關固定種子：初始盤面與補珠序列每次重打都一樣，不隨機。",
+  "【v2.3 分類大廳＋戰鬥優化】",
+  "介面分類：戰鬥／養成／活動／收藏／系統五大入口，主畫面與大廳共用分類列，紅點提示待領。",
+  "戰鬥選單：打開即暫停，選項放大好按；遊玩中不能換角色，選角在進場前完成。",
+  "衝刺：搖桿同方向快速推兩下（鍵盤左右連按兩下）。翻滾：下推加左右，翻滾中無敵。",
+  "貼身點靈魂盤心：每隻角色專屬輕擊，盤心亮青白環代表在射程內。",
+  "每場地三座浮空平台可站；命中後連放傷害提升、冷卻變快。",
+  "被打蓄力掉半；畫必殺手勢被打中斷，魂保留一半。",
+  "手機多比例逐畫面檢查裁切：橫屏 568×320 至 1280×720、直屏 320×568 至 390×844。",
+  "安卓真機、雙機連線延遲、iOS Safari 仍待實機驗證，不假裝通過。",
+  "【v2.2 旗艦稽核 Top 10・依影響排序】",
+  "1. 安卓滑不動／卡頓（嚴重）：觸控監聽器寫在每幀迴圈重複註冊→已移出只註冊一次。待安卓真機驗證。",
+  "2. 低幀率穿牆漏判：物理改子步（最多拆 3 步），高速投射物不穿身。已通過語法與稽核載入測試。",
+  "3. 跳躍手感遲鈍：加跳躍緩衝 0.14 秒＋土狼時間 0.11 秒，落地前先推也跳得起來。",
+  "4. 格擋無技巧深度：抓準 0.16 秒內格擋＝完美格擋，零傷害、集魂 2.2 倍、金環＋頓幀回饋。",
+  "5. 無限連鎖秒殺：連段第 9 段起傷害遞減至 55% 下限，保留連段價值、防一波帶走。",
+  "6. 結算看不出表現：新增最高連段／造成傷害／完美格擋次數統計。",
+  "7. 多招齊發爆音：音效主輸出加壓限器，大招與命中聲不再削波。",
+  "8. 震屏不適：系統開啟減少動態時自動關震屏（設定仍可手動改）。",
+  "9. 存檔損毀全失：進度雙備份＋損毀自動還原，魂幣數值異常自動校正。",
+  "10. 版本資訊不清：公告即稽核紀錄，逐項標狀態；安卓真機、雙機連線延遲、iOS Safari 待實機驗證，不假裝通過。",
+  "既有：旗艦大廳（養成／排位／活動）、商店、成就、每日獎勵、拼分 30 關、教學八步、BGM 皆保留。"
 ];
 var SKINS = [
   { id: "classic", name: "原生" },
@@ -20818,38 +22750,196 @@ function setupEvent(id) {
   if (typeof mpCode !== "undefined" && mpCode) mpLeaveRoom();
   mpMode = false;
 }
-var hubTab = "grow";
-var HUB_TABS = [["grow", "角色養成"], ["rank", "排位賽季"],
-                ["event", "限時活動"], ["ann", "公告"]];
-function renderHub() {
-  metaCoinsUI();
-  document.getElementById("hubTabs").innerHTML = HUB_TABS.map(function (t) {
-    return '<button type="button" class="hubTab' + (hubTab === t[0] ? " on" : "") +
-      '" data-hub="' + t[0] + '">' + t[1] +
-      (t[0] === "ann" && meta.annSeen !== GAME_VERSION
-        ? '<i class="redDot" style="display:block"></i>' : "") + "</button>";
+/* ================= 分類大廳：戰鬥／養成／活動／收藏／系統 =================
+   戰鬥＝模式頁（單人／練習／排位／拼分／多人）；其餘四類在大廳，
+   每類只放自己的入口卡；養成／限時活動／公告／排位是分類下的子頁，
+   返回鍵先回分類、再回主畫面。所有舊功能都在，只是歸好類。 */
+var CATEGORIES = [
+  ["battle", "戰鬥",
+   '<path d="M4 4l11 11M20 4L9 15M14.5 14.5L20 20M9.5 14.5L4 20"/>'],
+  ["grow", "養成",
+   '<path d="M12 22v-8"/><path d="M12 14c0-4.2-3-7-7.5-7 0 4.5 3 7.5 7.5 7Z"/>' +
+   '<path d="M12 11c0-4.2 3-7 7.5-7 0 4.5-3 7.5-7.5 7Z"/>'],
+  ["activity", "活動",
+   '<rect x="3.4" y="10" width="17.2" height="10.6" rx="1.8"/>' +
+   '<path d="M2.6 6.8h18.8v3.6H2.6Z"/><path d="M12 6.8v13.8"/>'],
+  ["collect", "收藏",
+   '<path d="M7 3.5h10L21 9l-9 11.5L3 9Z"/>' +
+   '<path d="M3 9h18M12 20.5 8.6 9 12 3.5 15.4 9Z"/>'],
+  ["system", "系統",
+   '<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/>' +
+   '<circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/>']
+];
+var HUB_VIEW_NAMES = { grow: "角色養成", event: "限時活動",
+                       ann: "公告", rank: "排位賽季" };
+var hubCat = "grow";   /* 目前分類 */
+var hubView = "";      /* ""＝分類入口；grow/event/ann/rank＝子頁 */
+function catName(cat) {
+  for (var i = 0; i < CATEGORIES.length; i++)
+    if (CATEGORIES[i][0] === cat) return CATEGORIES[i][1];
+  return "大廳";
+}
+function catIconSvg(paths) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+    'aria-hidden="true">' + paths + "</svg>";
+}
+function buildCatTabs() {
+  var html = CATEGORIES.map(function (c) {
+    return '<button type="button" class="catTab" data-cat="' + c[0] + '">' +
+      catIconSvg(c[2]) + c[1] + '<i class="redDot"></i></button>';
   }).join("");
-  document.querySelectorAll("#hubTabs .hubTab").forEach(function (b) {
+  document.querySelectorAll(".catTabs").forEach(function (nav) {
+    nav.innerHTML = html;
+  });
+  document.querySelectorAll(".catBtn, .catTab").forEach(function (b) {
     b.addEventListener("click", function () {
-      hubTab = b.getAttribute("data-hub"); uiTone(880); renderHub();
+      uiTone(880); openCategory(b.getAttribute("data-cat"));
     });
   });
+}
+function syncCatTabs(active) {
+  document.querySelectorAll(".catTab").forEach(function (b) {
+    var on = b.getAttribute("data-cat") === active;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  renderLobbyDots();
+}
+function openCategory(cat) {
+  if (cat === "battle") { showScreen("screenMode"); return; }
+  openHub(cat);
+}
+function openHub(cat, view) {
+  hubCat = cat; hubView = view || "";
+  showScreen("screenHub");
+}
+function setHubView(view) {
+  hubView = view;
+  renderHub();
+  document.getElementById("screenHub").scrollTop = 0;
+}
+function shopOwnedCount(tab) {
+  return SHOP_ITEMS[tab].filter(function (it) {
+    return !!meta.shop.owned[tab + ":" + it.id];
+  }).length;
+}
+function hubEntries(cat) {
+  var c = menuCharOf(selChar);
+  if (cat === "grow") return [
+    { id: "grow", name: "角色養成", icon: "sprout", acc: "255,143,179",
+      tag: c.name + " Lv." + growLevel(selChar) + "・♥" + affLevel(selChar) },
+    { id: "achieve", name: "成就", icon: "trophy", acc: "240,205,114",
+      dot: achClaimable(),
+      tag: achClaimable() ? "可領取" :
+        Object.keys(meta.claimed).length + " / " + ACHIEVEMENTS.length }
+  ];
+  if (cat === "activity") return [
+    { id: "event", name: "限時活動", icon: "flame", acc: "255,150,80",
+      tag: eventEndText() },
+    { id: "daily", name: "每日挑戰", icon: "sun", acc: "255,176,58",
+      dot: meta.dailyWinDate !== metaToday(),
+      tag: meta.dailyWinDate === metaToday() ? "今日首勝已領" : "首勝 +80 魂幣" },
+    { id: "reward", name: "每日獎勵", icon: "gift", acc: "255,150,190",
+      dot: rewardClaimable(),
+      tag: rewardClaimable() ? "可領取" : "今日已領" }
+  ];
+  if (cat === "collect") return [
+    { id: "shop:frame", name: "造型邊框", icon: "frame", acc: "240,205,114",
+      tag: "已擁有 " + shopOwnedCount("frame") + " / " + SHOP_ITEMS.frame.length },
+    { id: "shop:orb", name: "靈魂珠皮膚", icon: "orb", acc: "155,93,229",
+      tag: "已擁有 " + shopOwnedCount("orb") + " / " + SHOP_ITEMS.orb.length },
+    { id: "shop:ent", name: "入場特效", icon: "spark", acc: "255,111,165",
+      tag: "已擁有 " + shopOwnedCount("ent") + " / " + SHOP_ITEMS.ent.length },
+    { id: "shop:item", name: "拼分道具", icon: "bag", acc: "94,234,212",
+      tag: "持有 ×" + ((meta.items.moves || 0) + (meta.items.shuffle || 0)) }
+  ];
+  return [
+    { id: "tutorial", name: "教學", icon: "book", acc: "76,201,240",
+      dot: !meta.tut, tag: meta.tut ? "已完成" : "完成 +100 魂幣" },
+    { id: "ann", name: "公告", icon: "mega", acc: "240,205,114",
+      dot: meta.annSeen !== GAME_VERSION, tag: GAME_VERSION },
+    { id: "settings", name: "設定", icon: "sliders", acc: "196,181,253",
+      tag: "兌換碼" }
+  ];
+}
+var HUB_ENTRY_ICONS = {
+  sprout: '<path d="M12 22v-8"/><path d="M12 14c0-4.2-3-7-7.5-7 0 4.5 3 7.5 7.5 7Z"/><path d="M12 11c0-4.2 3-7 7.5-7 0 4.5-3 7.5-7.5 7Z"/>',
+  frame: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.6"/>',
+  spark: '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4Z"/><path d="M19 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>',
+  bag: '<path d="M5.5 8h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6Z"/><path d="M8.8 10.5V6.8a3.2 3.2 0 0 1 6.4 0v3.7"/>',
+  mega: '<path d="M4 10v4l11 5V5Z"/><path d="M15 8.5a4 4 0 0 1 0 7M7 14.5V19a1.6 1.6 0 0 0 3.2 0v-3.4"/>',
+  sliders: '<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/>'
+};
+function hubEntryIcon(name) {
+  return HUB_ENTRY_ICONS[name] ? catIconSvg(HUB_ENTRY_ICONS[name])
+                               : metaIcon(name);
+}
+function hubEntryAction(id) {
+  uiTone(880);
+  if (id === "grow" || id === "event" || id === "ann") setHubView(id);
+  else if (id === "achieve") showScreen("screenAchieve");
+  else if (id === "reward") showScreen("screenReward");
+  else if (id === "tutorial") { tutStep = 0; showScreen("screenTutorial"); }
+  else if (id === "settings") openSettings();
+  else if (id === "daily") {
+    if (typeof mpCode !== "undefined" && mpCode) mpLeaveRoom();
+    mpMode = false; practiceMode = false;
+    setupDaily(); showScreen("screenDaily");
+  } else if (id.indexOf("shop:") === 0) {
+    shopTab = id.slice(5); showScreen("screenShop");
+  }
+}
+function hubStatsHTML() {
+  var rows = [["總勝場", meta.stats.wins || 0],
+              ["最高連鎖", meta.stats.maxChain || 0],
+              ["必殺次數", meta.stats.ults || 0],
+              ["登入天數", meta.stats.logins || 0]];
+  return '<div class="hubStats">' + rows.map(function (r) {
+    return '<span class="hubStat"><span class="lb">' + r[0] +
+      '</span><span class="vl">' + r[1] + "</span></span>";
+  }).join("") + "</div>";
+}
+function renderHub() {
+  metaCoinsUI();
+  syncCatTabs(hubCat);
+  document.getElementById("hubTitle").textContent =
+    hubView ? HUB_VIEW_NAMES[hubView] : catName(hubCat);
+  document.getElementById("screenHub").setAttribute("aria-label",
+    hubView ? HUB_VIEW_NAMES[hubView] : catName(hubCat));
   var body = document.getElementById("hubBody");
-  if (hubTab === "grow") body.innerHTML = growHTML(), wireGrow(body);
-  else if (hubTab === "rank") body.innerHTML = rankHTML(), wireRank(body);
-  else if (hubTab === "event") body.innerHTML = eventHTML(), wireEvent(body);
-  else {
+  body.className = "hubBody" + (hubView ? "" : " center");
+  if (hubView === "grow") { body.innerHTML = growHTML(); wireGrow(body); return; }
+  if (hubView === "rank") { body.innerHTML = rankHTML(); wireRank(body); return; }
+  if (hubView === "event") { body.innerHTML = eventHTML(); wireEvent(body); return; }
+  if (hubView === "ann") {
     body.innerHTML = '<div class="annPanel"><div class="annVer">優級吧！' +
       GAME_VERSION + ' 旗艦版</div><ul class="annList">' +
       ANNOUNCEMENTS.map(function (a) { return "<li>" + a + "</li>"; }).join("") +
       "</ul></div>";
     if (meta.annSeen !== GAME_VERSION) {
       meta.annSeen = GAME_VERSION; metaSave(); renderLobbyDots();
-      document.querySelectorAll("#hubTabs .redDot").forEach(function (d) {
-        d.style.display = "none";
-      });
     }
+    return;
   }
+  var entries = hubEntries(hubCat);
+  body.innerHTML = '<div class="hubEntries" style="--cols:' +
+    Math.min(entries.length, 4) + '">' +
+    entries.map(function (e) {
+      return '<button type="button" class="hubEntry' +
+        (e.dot ? " hasDot" : "") + '" data-entry="' + e.id +
+        '" style="--acc:' + e.acc + '"><span class="ic">' +
+        hubEntryIcon(e.icon) + "</span><b>" + e.name +
+        '</b><span class="tag">' + (e.tag || "") +
+        '</span><i class="redDot"></i></button>';
+    }).join("") + "</div>" +
+    (hubCat === "grow" ? hubStatsHTML() : "");
+  body.querySelectorAll("[data-entry]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      hubEntryAction(b.getAttribute("data-entry"));
+    });
+  });
 }
 function growHTML() {
   return '<div class="growGrid">' + MENU_CHARS.map(function (c) {
@@ -20958,11 +23048,13 @@ function wireEvent(body) {
     });
   });
 }
-document.getElementById("btnLobbyHub").addEventListener("click", function () {
-  uiTone(880); showScreen("screenHub");
-});
+buildCatTabs();
+syncCatTabs("battle");
 document.getElementById("btnHubBack").addEventListener("click", function () {
-  uiTone(520); showScreen("screenTitle");
+  uiTone(520);
+  if (hubView === "rank") showScreen("screenMode");
+  else if (hubView) setHubView("");
+  else showScreen("screenTitle");
 });
 wireSwitch("setMusic", function () { return bgmOn; }, function (v) {
   bgmOn = v;
