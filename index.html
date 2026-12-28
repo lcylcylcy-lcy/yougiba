@@ -2171,6 +2171,7 @@
             <button class="segBtn" id="setStartButton" type="button" aria-pressed="false">按鈕</button>
           </div>
         </div>
+        <div class="setRow"><div class="tx"><b>全螢幕</b></div><button class="segBtn" id="btnFullscreen" type="button">切換</button></div>
         <div class="setRow setDev" id="setDevRow">
           <div class="tx"><b>開發者模式</b></div>
           <span class="devTag">⚙ DEV</span>
@@ -17098,6 +17099,7 @@ updateSoulUI();
 renderDisc();
 burst(player.x, player.y - 110 * unit, "#ffe27a", 22, 280, 0.55, 5);
 requestAnimationFrame(frame);
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="btnFullscreen"){if(document.fullscreenElement){document.exitFullscreen()}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen()}}});
 </script>
 </body>
 </html>
