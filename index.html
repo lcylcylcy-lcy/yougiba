@@ -14689,9 +14689,14 @@
     align-self:end; margin-top:0; width:100%;
     min-height:clamp(40px,calc(10*var(--sh)),52px); }
   #stage .sheepMenuBtn { font-size:14px; letter-spacing:.18em; }
-  /* 珠了個珠效能：拿掉逐張濾鏡層 */
+  /* 珠了個珠效能：拿掉逐張濾鏡層。被蓋住的牌只變暗、不透明：
+     牌面本身不透明，上面罩一層深色（不用 opacity，免得透出下層牌） */
   #stage .sheepTile .orbBall svg { filter:none; }
-  #stage .sheepTile.covered .face { filter:none; opacity:.55; }
+  #stage .sheepTile.covered .face { filter:none; opacity:1; }
+  #stage .sheepTile .face::after { content:""; position:absolute; inset:0;
+    border-radius:inherit; background:rgba(4,5,20,.55);
+    opacity:0; pointer-events:none; transition:opacity .12s ease-out; }
+  #stage .sheepTile.covered .face::after { opacity:1; }
   #stage .sheepTile .face { transition:transform .08s ease-out; }
   body.perfLow #titleBg { filter:none; }
   #stage .sheepFly { contain:layout paint; will-change:transform; }
@@ -31463,6 +31468,7 @@ var mpDmgDealt = 0, mpLastOppDmg = 0, mpEvSeq = 0, mpEvBuffer = [], mpSeenEv = {
 var mpRemote = null, mpRemoteAt = 0, mpLastFrame = -1;
 var mpSyncAcc = 0, mpFrame = 0, mpStaleWarned = false, mpHeartbeatAcc = 0;
 var mpRemotePaused = false;   /* 對手開選單暫停中（狀態包 pz 同步，v5.3） */
+var mpQuitHandled = false;   /* 對手退出回主畫面只處理一次，免得重複觸發 */
 var mpSuppressStart = false, mpMatchId = 0;
 var mpRound = 1, mpPhase = "fight", mpOppSoul = 0;
 var mpRoundEndAt = 0, mpRoundTimer = 0, mpResultAwarded = false;
@@ -31703,6 +31709,56 @@ function mpRenderLobby() {
   document.getElementById("btnFight").textContent = mpCode ? "完成" :
     (practiceMode ? "開始練習" : "開始戰鬥");
 }
+/* 對手是否已退出：房間關閉／離線／戰鬥中取消準備（離開戰鬥）／
+   對手節點消失，都算退出。對手只是開選單暫停不在這裡——暫停中
+   狀態包照送（1Hz），人還在就一直等，不設上限、不自動恢復。
+   結算後取消準備是回房再戰流程，不算退出（房主關房除外，房已沒了）。 */
+function mpOppQuitReason() {
+  if (!mpBattle || !mpRoom || mpSlot < 0) return "";
+  var pp = mpPlayers(), meta = mpRoom.meta || {};
+  if (mpSlot === 1 && meta.status === "closed") return "房主已離開房間";
+  var matchDone = matchOver || mpPhase === "matchEnd" ||
+    pWins >= 2 || dWins >= 2;
+  if (matchDone) return "";   /* 結算中不強制回主畫面，照舊回房流程 */
+  if (!pp.opp) return mpRoom.players ? "對手已退出戰鬥" : "";
+  if (pp.opp.online === false) return "對手已退出戰鬥";
+  if (pp.opp.ready === false ||
+      (mpSlot === 1 && meta.status === "lobby"))
+    return "對手已退出戰鬥";
+  return "";
+}
+/* 對手退出：離開房間、清戰鬥狀態，直接回主畫面（不回房間等空氣） */
+function mpOppQuitToTitle(msg) {
+  if (mpQuitHandled) return;
+  mpQuitHandled = true;
+  if (msg) mpToast(msg);
+  var bm = document.getElementById("battleMenu");
+  if (bm) bm.classList.remove("open");
+  var bmp = document.getElementById("battleMenuPanel");
+  if (bmp) bmp.classList.remove("closing");
+  var bmb = document.getElementById("btnBattleMenu");
+  if (bmb) bmb.setAttribute("aria-expanded", "false");
+  var ml = document.getElementById("moveList");
+  if (ml) ml.classList.remove("open");
+  hideBanner(); closeResult();
+  matchToken++;
+  matchOver = false; roundBusy = false; roundBusyAt = 0;
+  introPending = false;
+  if (typeof ultCine !== "undefined") {
+    ultCine.t = -1; ultCine.pending = null; ultCine.mpChar = null;
+  }
+  document.getElementById("battleTimer").classList.remove("on");
+  joy.x = 0; joy.y = 0; joy.id = null; keys = {};
+  if (typeof mmActive !== "undefined") mmActive = false;
+  mpLeaveRoom();
+  battleMode = "multi"; cpuMode = false; practiceMode = false;
+  menuOpen = true; paused = true;
+  menuEl.classList.remove("hidden");
+  if (typeof startMode !== "undefined" && startMode === "orb" &&
+      typeof scrambleStartRow === "function") scrambleStartRow();
+  showScreen("screenTitle");
+  if (typeof refreshPaused === "function") refreshPaused();
+}
 function mpOnRoom() {
   if (!mpRoom) return;
   var pp = mpPlayers();
@@ -31714,15 +31770,13 @@ function mpOnRoom() {
       el.classList.toggle("sel", el.getAttribute("data-stage") === meta.stage);
     });
   }
+  /* 戰鬥中對手退出（房主關房／離線／離開戰鬥）→ 回主畫面；
+     大廳裡房主關房照舊只離房，留在多人頁可自己建房 */
+  var quitReason = mpOppQuitReason();
+  if (quitReason) { mpOppQuitToTitle(quitReason); return; }
   if (meta.status === "closed" && mpSlot === 1) {
     mpToast("房主已離開房間");
-    var wasBattle = mpBattle;
     mpLeaveLocal();
-    if (wasBattle) {
-      menuOpen = true; paused = true;
-      menuEl.classList.remove("hidden");
-      showScreen("screenMode");
-    }
     return;
   }
   var inputs = mpRoom.inputs || {};
@@ -31735,7 +31789,8 @@ function mpOnRoom() {
   }
   mpRenderLobby();
   if (meta.status !== "playing") mpSuppressStart = false;
-  /* 對手先離開對戰（ready 變 false／房主把狀態切回 lobby）就一起回房，別打空氣 */
+  /* 走到這裡只剩結算後：對手回房再戰／離房就一起回房間，
+     戰鬥中退出已在上面 mpOppQuitReason 攔下回主畫面 */
   if (mpBattle && ((mpSlot === 1 && meta.status === "lobby") ||
       (pp.opp && (pp.opp.ready === false || pp.opp.online === false)))) {
     mpToast("對手已離開對戰");
@@ -31827,7 +31882,7 @@ function mpLeaveLocal() {
   mpCode = ""; mpSlot = -1; mpRoom = null; mpMode = false; mpBattle = false;
   mpReady = false; mpRemote = null; mpLastFrame = -1; mpSuppressStart = false;
   mpRound = 1; mpPhase = "fight"; mpOppSoul = 0; mpRoundEndAt = 0;
-  mpRemotePaused = false;
+  mpRemotePaused = false; mpQuitHandled = false;
   roundBusy = false; matchOver = false;
   if (typeof closeResult === "function") closeResult();
   mpRenderLobby();
@@ -31843,6 +31898,15 @@ function mpLeaveRoom() {
   mpLeaveLocal();
   Promise.all(jobs);
 }
+
+/* 自己切背景回前景：立刻拉房間狀態檢查對手是否已退出，
+   封包計時重新起算，別因自己不在前景誤判對手退出 */
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden || !mpBattle || !mpCode) return;
+  mpRemoteAt = performance.now();
+  mpStaleWarned = false;
+  mpResync();
+});
 
 /* 直接關頁面/切掉 App 時也把自己標離線，免得房位卡死（keepalive 讓請求送得出去） */
 window.addEventListener("pagehide", function () {
@@ -32226,6 +32290,7 @@ function mpStartBattle() {
   mpDmgDealt = 0; mpLastOppDmg = 0; mpEvSeq = 0; mpEvBuffer = [];
   mpSeenEv = {}; mpRemote = null; mpLastFrame = -1; mpStaleWarned = false;
   mpFrame = 0; mpRound = 1; mpPhase = "fight"; mpOppSoul = 0; mpRemotePaused = false;
+  mpQuitHandled = false;
   mpRoundEndAt = 0; mpResultAwarded = false;
   clearTimeout(mpRoundTimer); mpRoundTimer = 0;
   mpMatchId = (mpRoom && mpRoom.meta && mpRoom.meta.startAt) || Date.now();
@@ -32310,15 +32375,21 @@ function mpTick(dt) {
     if (player.dead || dummy.dead) mpNoteDeath();
     return;
   }
-  if (!mpRemote) return;
-  var age = (performance.now() - mpRemoteAt) / 1000;
-  if (mpRemotePaused && age > 10) {
-    mpRemotePaused = false;
-    if (typeof refreshPaused === "function") refreshPaused();
-    mpToast("對手離線，繼續戰鬥");
+  /* 對手暫停就等，不設上限、不自動恢復：暫停中狀態包照送（1Hz），
+     封包還在來就代表人還在，等他關選單。檢查到退出才回主畫面——
+     明確訊號（離線／離開戰鬥／關房）由 mpOnRoom 即時處理；
+     直接殺 App／斷網沒訊號的，封包停超過 15 秒（同大廳離線判定）
+     視為已退出。結算畫面不強制，留給玩家自己離開。 */
+  var age = mpRemoteAt ? (performance.now() - mpRemoteAt) / 1000 : 0;
+  var matchDone = matchOver || mpPhase === "matchEnd" ||
+    pWins >= 2 || dWins >= 2;
+  if (!matchDone && age > 15 && !document.hidden) {
+    mpOppQuitToTitle("對手已離線，返回主畫面");
+    return;
   }
   if (age > 6 && !mpStaleWarned) { mpStaleWarned = true; mpToast("對手連線中斷，等待重連…"); }
   if (age <= 6 && mpStaleWarned) { mpStaleWarned = false; mpToast("對手已重連"); }
+  if (!mpRemote) return;
   if (roundBusy || matchOver || mpPhase !== "fight") return;
   if (typeof mpRemote.round === "number" && mpRemote.round !== mpRound) return;
   if (!dummy.dead) {
@@ -48701,6 +48772,16 @@ GAME_VERSION = "v5.3";
 ANNOUNCEMENTS.unshift(
   "【v5.3 暫停與移動】",
   "戰鬥選單隨時按都立即暫停，施法和必殺演出中也一樣；多人模式開選單會同步暫停對手，雙方都關閉才繼續，暫停時不會被打。施法時可以照常動搖桿全速移動，前後搖結束馬上能動，搖桿放開停在原地不彈回。開發者模式已移除。"
+);
+
+/* ================= v5.4 多人退出檢查・珠了個珠變暗 =================
+   多人暫停不再自動恢復：對手還在就一直等，檢查到對手退出
+   （離線／離開戰鬥／關房／15 秒無封包）就回主畫面。
+   珠了個珠被蓋住的牌改不透明變暗，不再透出下層。 */
+GAME_VERSION = "v5.4";
+ANNOUNCEMENTS.unshift(
+  "【v5.4 退出檢查】",
+  "多人對戰對手開選單暫停時會一直等他回來，不會自己恢復；如果對手退出戰鬥或離線，就直接返回主畫面。珠了個珠被蓋住的牌改成變暗不透明，不再透出後面的牌，盤面更好看清。"
 );
 </script>
 </body>
