@@ -1254,7 +1254,8 @@
   /* 選單按鈕：VS 正下方一顆膠囊，點開展開玻璃面板（展開時暫停） */
   .battleMenu { position:absolute; z-index:12; left:50%;
     top:calc(94px + env(safe-area-inset-top,0px)); transform:translateX(-50%); }
-  #btnBattleMenu { font:inherit; cursor:pointer; color:rgba(243,246,255,.95);
+  #btnBattleMenu { font:inherit; cursor:pointer; touch-action:none;
+    -webkit-tap-highlight-color:transparent; color:rgba(243,246,255,.95);
     display:flex; align-items:center; gap:9px;
     font-size:13px; font-weight:800; letter-spacing:.34em; text-indent:.1em;
     padding:0 18px; min-height:38px; border-radius:999px;
@@ -14769,7 +14770,7 @@
         <div class="soulbar" id="soulBar"><div class="soulfill" id="soulFill"></div></div>
       </div>
       <div class="nameRow">
-        <span class="name" id="pName">青鬼</span><span class="hpNum" id="pHpNum">1000</span>
+        <span class="name" id="pName">青鬼</span><span class="hpNum" id="pHpNum">1300</span>
         <div class="pips" id="pPips"><div class="pip"></div><div class="pip"></div></div>
       </div>
     </div>
@@ -14813,7 +14814,6 @@
       <button id="btnMoves" type="button">招表</button>
       <button id="btnSound" type="button">音效 開</button>
       <button id="btnReset" type="button">重置</button>
-      <button id="btnDev" type="button" aria-label="開發者模式">⚙ DEV</button>
     </div>
   </div>
 </div>
@@ -14885,23 +14885,6 @@
     <button class="close" id="btnCloseMoves" type="button">關閉</button>
   </div>
 </div>
-
-<div id="devPanel">
-  <div class="panel">
-    <h2>⚙ 開發者模式</h2>
-    <p>測試用開關。點招式直接試放（自動關面板）。</p>
-    <div class="devGrid" id="devToggles"></div>
-    <div class="devGrid" id="devActions"></div>
-    <div class="devSec">基礎 12 招・點了直接放</div>
-    <div class="devMoves" id="devMoves"></div>
-    <div class="devSec">6 必殺・點了直接放（不耗魂條）</div>
-    <div class="devUlts" id="devUlts"></div>
-    <div class="devSec">平衡表・目前角色（總傷＝約五格蓄力全命中理論值；debuff 秒數為基礎值，實際×角色倍率×1.25、上限 2.2s、連控遞減 ×0.65）</div>
-    <div id="devBalance"></div>
-    <button class="close" id="btnCloseDev" type="button">關閉</button>
-  </div>
-</div>
-
 
 <div id="roundBanner" aria-live="polite"><div class="rbIn">
   <div class="rbTx" id="rbTx">第 1 局</div><div class="rbScore" id="rbScore"></div>
@@ -15349,10 +15332,6 @@
             <button class="segBtn" id="setStartButton" type="button" aria-pressed="false">按鈕</button>
           </div>
         </div>
-        <div class="setRow setDev" id="setDevRow">
-          <div class="tx"><b>開發者模式</b></div>
-          <span class="devTag">⚙ DEV</span>
-        </div>
       </div>
     </div>
     <button class="modalClose" id="btnSettingsClose" type="button">關閉</button>
@@ -15402,8 +15381,6 @@
    再接獨立效果（笑眩暈弱化／蛋緩速區／門拉扯背刺／爪流血／雷追蹤／月血月柱）。
    畫一半放開不施法、魂條保留；沒畫圈直接放開照常普通招。
    左搖桿左右移動、上跳、下防。
-   開發者模式：⚙ DEV（或鍵盤 `）開面板——魂條/蓄力集滿、木樁不攻擊、
-   木樁/自己無限血量、無冷卻、重置位置、12 招與 6 必殺逐招試放。
    12 核心招各有專屬實體與打法（滾笑/蛋雷/交叉爪/爪龍捲/衛星月/撒蛋月牙/
    笑浪/孵月/三門蛋瀑/撕空裂縫/雷光穿身/月蝕天爪），非同招換順序。 */
 
@@ -15448,7 +15425,7 @@ function updateCam(dt) {
 var bgCanvas = document.createElement("canvas");
 var lanternPts = [];
 /* 主畫面流程狀態：標題→開始遊戲（單人/練習/多人即將開放）→選角→選場地→戰鬥；
-   兌換碼在設定裡，DEV 靠兌換碼解鎖，預設隱藏 */
+   兌換碼在設定裡 */
 var curStage = "festival";      /* festival / ice / sakura / beach / rooftop */
 var selChar = "aooni", selStage = "festival";
 var practiceMode = false;       /* 練習模式：木樁不攻擊 */
@@ -15480,7 +15457,6 @@ function saveStreak() {
     window.localStorage.setItem("yougiba.bestStreak", String(bestStreak));
   } catch (err) {}
 }
-var devUnlocked = false;        /* 兌換碼 vip6767 解鎖後才顯示 DEV 按鈕 */
 var menuOpen = true;
 var shakeOn = true, qualityHigh = true;
 /* 設定持久化：音效／音樂／震動／高畫質關掉後重開不跳回預設 */
@@ -16015,11 +15991,52 @@ var cinePcardBase = 0;
 
 /* ---------- 遊戲狀態 ---------- */
 var player, dummy, projs, parts, texts, rings, slashes, portals, pillars, beams, delays, ghosts, zones;
+/* ---------- 先手平衡（v5.2）----------
+   實測先手容易一路壓著打：先打中就先集魂、先大招，對手還沒站穩就被滾雪球。
+   四件一起拉近、但不翻盤過頭：
+   1) 雙方血量 1000 → 1300（+30%）：先手一套打不死，後手有容錯反打；
+      必殺 430～540 從半條血降到約三分之一。
+   2) 每局第一下「打中」（格擋擋下不算、1 傷連按不算）起 1.4 秒內，
+      先手那一招的傷害 ×0.8（多段招整招都算，不只第一段）。
+   3) 先被打中的後手立刻 +8 魂（約 8% 魂條），補回先手先集魂的差距。
+   4) 受傷集魂 0.07 → 0.09（見魂條常數），劣勢方更快集滿必殺翻盤。
+   只套角色對角色的對戰（CPU／連線／每日／排位／街機／生存／淘汰／自訂）；
+   主線小怪、Boss、訓練木樁、練習不套，PvE 節奏不變。
+   連線判定：攻擊方在本機結算首擊降傷並在狀態包帶 op 旗標，
+   防守方收到才領 +8 魂——格擋 chip 不會誤觸發；雙方同時打中
+   則兩邊都降傷、都不領補償，對稱公平。 */
+var BASE_HP = 1300;
+var OPENING_DMG_MUL = 0.8, OPENING_WINDOW = 1.4, OPENING_SOUL_BONUS = 8;
+var openingHit = { done: false, attacker: "", until: 0 };
+function resetOpeningHit() {
+  openingHit.done = false; openingHit.attacker = ""; openingHit.until = 0;
+}
+function versusBalanceOn() {
+  if (typeof mpBattle !== "undefined" && mpBattle) return true;
+  if (!cpuMode) return false;
+  return ["story", "boss", "training"].indexOf(battleMode) < 0;
+}
+/* 傷害落地當下結算首擊：回傳要乘的倍率；first=true 表示這下是本局首擊，
+   呼叫端負責給後手 +8 魂（CPU 在本機給、連線由防守方收到 op 後自己領）。
+   dot（流血跳傷）不觸發首擊，但首擊窗口內照樣吃降傷。 */
+function openingMulFor(attacker, dmg, dot) {
+  if (!versusBalanceOn() || !(dmg > 1)) return { mul: 1, first: false };
+  if (!openingHit.done) {
+    if (dot) return { mul: 1, first: false };
+    openingHit.done = true;
+    openingHit.attacker = attacker;
+    openingHit.until = timeNow + OPENING_WINDOW;
+    return { mul: OPENING_DMG_MUL, first: true };
+  }
+  if (openingHit.attacker === attacker && timeNow < openingHit.until)
+    return { mul: OPENING_DMG_MUL, first: false };
+  return { mul: 1, first: false };
+}
 var shake = 0, hitstop = 0, slowmo = 0, timeNow = 0;
 var comboHits = 0, comboDmg = 0, comboTimer = 0;
 var battleStats = { dealt: 0, taken: 0, maxCombo: 0, perfect: 0, maxComboDmg: 0, bestGradeIdx: 0 };
 var pWins = 0, dWins = 0, paused = true;   /* 開場先停在標題主畫面 */
-/* 開發者模式開關（⚙ DEV 面板）：測試用，預設全關 */
+/* 內部測試開關：開發者面板已移除（v5.3），永遠全關，戰鬥判定照舊 */
 var dev = { dummyNoAtk: false, dummyInfHp: false, playerInfHp: false, noCool: false };
 /* 控魂必殺遊戲框狀態（框內彈撞→摔地） */
 var ctrlFrame = { t: -1, phase: "", seg: 0, segT: 0, cx: 0, pts: [], from: null, throwPt: null, flashEdge: "", flashT: 0, slammed: false };
@@ -16052,7 +16069,7 @@ function resetEntities() {
 function newPlayer() {
   return {
     x: AW() * 0.36, y: groundY, vx: 0, vy: 0, facing: 1,
-    hp: 1000, maxHp: 1000, grounded: true,
+    hp: BASE_HP, maxHp: BASE_HP, grounded: true,
     castT: 0, castKind: "", coolT: 0,
     hurtT: 0, guard: false, dashT: 0, animT: 0, squash: 0, laugh: 0, dead: false, deadT: 0, shieldT: 0,
     burstT: 0, burstDir: 1, burstCdT: 0, rollT: 0, rollDir: 1, rollCdT: 0, iframeT: 0, lightCdT: 0,
@@ -16070,8 +16087,8 @@ function newPlayer() {
 function newDummy() {
   return {
     x: AW() * 0.62, y: groundY,
-    hp: (typeof mpMode !== "undefined" && mpMode) ? 1000 : 2400,
-    maxHp: (typeof mpMode !== "undefined" && mpMode) ? 1000 : 2400, wobble: 0, wobbleV: 0, flash: 0,
+    hp: (typeof mpMode !== "undefined" && mpMode) ? BASE_HP : 2400,
+    maxHp: (typeof mpMode !== "undefined" && mpMode) ? BASE_HP : 2400, wobble: 0, wobbleV: 0, flash: 0,
     counterT: 6, telegraph: 0, armT: 0, dead: false, deadT: 0, fall: 0,
     stunT: 0, bleedT: 0, bleedTick: 0,
     jamT: 0, trapT: 0, dazzleT: 0, liftT: 0, freezeT: 0, cuteT: 0, controlT: 0, controlDur: 0, pcardT: 0,
@@ -16086,7 +16103,7 @@ function newDummy() {
 function newCpu() {
   var c = newDummy();
   c.x = AW() * 0.63;
-  c.hp = 1000; c.maxHp = 1000; c.counterT = 999;
+  c.hp = BASE_HP; c.maxHp = BASE_HP; c.counterT = 999;
   c.ai = { thinkT: 0.6, castT: rand(1.6, 2.4), moveDir: 0, moveT: 0, guardT: 0,
            reactT: 0, charge: 0, chargeGoal: 6, ultT: 0, lastCombo: -1, strafeT: rand(1, 2) };
   c.ai.castInterval = c.ai.castT;
@@ -16099,6 +16116,7 @@ function resetAll() {
   cam.snap = true;
   resetEntities();
   soul = 0; cpuSoul = 0;
+  resetOpeningHit();
   chainUntil = 0; chainStacks = 0; joyDirState = 0; joyTapDir = 0; rollInputPrev = false;
   battleStats = { dealt: 0, taken: 0, maxCombo: 0, perfect: 0, maxComboDmg: 0, bestGradeIdx: 0 };
   if (typeof updateSoulUI === "function") updateSoulUI();
@@ -16157,15 +16175,16 @@ function hideCombo() { el.combo.classList.remove("show"); }
    不看攻擊次數：多段技能拆成十下、單發大招一下，只要總傷害相同，
    集到的魂就相同——沒有單擊上限、沒有每下保底、擊倒不額外送。
    受擊依實際承受傷害比例集（劣勢翻盤），格擋依擋下的傷害小量集。
-   速度：一局打滿對手（1000 傷）集 40、挨 400 傷集 28，約 68；
-   跨局保留一半帶進下一局，通常第二局中後段集滿，
+   速度：一局打滿對手（1300 傷）集 52、挨 500 傷集 45，約 97；
+   跨局保留一半帶進下一局，通常第一局尾～第二局中段集滿，
    一場（先勝兩局）大約放 1～2 次必殺。落後方集氣 +30%（翻盤）。
+   v5.2 受傷集魂 0.07 → 0.09：被壓著打的一方更快集滿，先手優勢不滾雪球。
    開場不滿；
    練習測試可長按魂條或按 U 直接集滿。滿了靈魂盤金色呼吸發光，
    拖珠畫青鬼手勢（順時針一圈→逆時針一圈）放開，放拖的那顆珠的必殺。 */
 var SOUL_MAX = 100;
 var SOUL_PER_DMG_DEALT = 0.04;     /* 造成 100 傷 → 4 魂 */
-var SOUL_PER_DMG_TAKEN = 0.07;     /* 承受 100 傷 → 7 魂 */
+var SOUL_PER_DMG_TAKEN = 0.09;     /* 承受 100 傷 → 9 魂（v5.2 由 7 調高，後手更快翻盤） */
 var SOUL_PER_DMG_BLOCKED = 0.03;   /* 擋下 100 傷 → 3 魂 */
 var soul = 0;
 var soulGainLockT = 0;   /* 必殺施放後短暫不集氣，避免必殺傷害立刻把魂條灌滿 */
@@ -16195,18 +16214,22 @@ function soulTrailMul(isCpu) {
   }
   return 1;
 }
-function gainCpuSoul(amount) {
-  if (!cpuMode || amount <= 0 || cpuSoul >= SOUL_MAX || timeNow < cpuSoulLockT) return;
+function gainCpuSoul(amount, isBonus) {
+  if (!cpuMode || amount <= 0 || cpuSoul >= SOUL_MAX) return;
+  if (!isBonus && timeNow < cpuSoulLockT) return;
   if (typeof ch !== "undefined" && battleMode === "custom")
     amount *= ch.custom.soulMul;
-  cpuSoul = Math.min(SOUL_MAX, cpuSoul + amount * soulTrailMul(true));
+  cpuSoul = Math.min(SOUL_MAX,
+    cpuSoul + amount * (isBonus ? 1 : soulTrailMul(true)));
   updateCpuSoulUI();
 }
-function gainSoul(amount) {
-  if (amount <= 0 || soulFull() || timeNow < soulGainLockT) return;
+function gainSoul(amount, isBonus) {
+  if (amount <= 0 || soulFull()) return;
+  if (!isBonus && timeNow < soulGainLockT) return;
   if (typeof ch !== "undefined" && battleMode === "custom")
     amount *= ch.custom.soulMul;
-  soul = Math.min(SOUL_MAX, soul + amount * soulTrailMul(false));
+  soul = Math.min(SOUL_MAX,
+    soul + amount * (isBonus ? 1 : soulTrailMul(false)));
   updateSoulUI();
   if (soulFull()) {
     /* 集滿瞬間：盤面金圈爆光＋上行琶音，知道可以畫手勢了 */
@@ -16228,6 +16251,7 @@ function gainSoul(amount) {
    命中後短時間連放有加成；被打蓄力掉半、畫必殺手勢被打中斷且魂保留一半。 */
 var chainUntil = 0, chainStacks = 0, chargeLossCdT = 0;
 var joyDirState = 0, joyTapDir = 0, joyTapT = -9, rollInputPrev = false;
+var rollBufferT = 0;   /* 翻滾輸入緩衝：硬直中推好，結束立刻翻 */
 var keyTapDir = 0, keyTapT = -9;
 function chainActive() { return timeNow < chainUntil; }
 function chainMulNow() { return 1 + 0.1 * Math.min(3, chainStacks); }
@@ -16589,7 +16613,9 @@ function hitDummy(dmg, x, y, knock, big, dot) {
   } else if (typeof mpMode !== "undefined" && mpMode && mpOppShield && dmg > 1) {
     dmg = Math.round(dmg * 0.35);
   }
+  var guardedHit = false;
   if (cpuMode && dummy.guard && dummy.grounded && dmg > 1) {
+    guardedHit = true;   /* 格擋擋下不算首擊，開局保護留給真的打中那下 */
     dmg = Math.max(1, Math.round(dmg * 0.12));   /* CPU 格擋：只吃 chip */
     ringFx(dummy.x - 44 * unit, dummyCenter().y, "#7bf1a8", 62, 6);
     burst(dummy.x - 44 * unit, dummyCenter().y, "#b8ffd2", 12, 240, 0.4, 4);
@@ -16597,6 +16623,15 @@ function hitDummy(dmg, x, y, knock, big, dot) {
   } else if (cpuMode && dummy.shieldT > 0 && dmg > 1) {
     dmg = Math.round(dmg * 0.35);
     ringFx(dummy.x, dummyCenter().y - 6 * unit, "#e11d48", 104 * unit, 8);
+  }
+  if (typeof mpMode !== "undefined" && mpMode && mpOppGuard) guardedHit = true;
+  if (!guardedHit) {
+    var opP = openingMulFor("p", dmg, dot);
+    if (opP.mul !== 1) dmg *= opP.mul;
+    if (opP.first && cpuMode) {
+      gainCpuSoul(OPENING_SOUL_BONUS, true);   /* 後手補償：先被打中多一點魂 */
+      ringFx(dummy.x, dummyCenter().y, "#c084fc", 92 * unit, 6);
+    }
   }
   if (dmg > 1) dmg *= (dot ? 1 : debuffOf(player).weak) * debuffOf(dummy).vuln;
   /* 連段傷害衰減：第 9 段起遞減至 55% 下限，防無限連鎖秒殺，保留連段價值 */
@@ -16814,7 +16849,7 @@ function cpuSwapOut() {
 }
 /* CPU 招式打中玩家：defender/attacker 預設是交換上下文裡的 dummy/player，
    駐場區等非交換時機可直接傳 (player, dummy) */
-function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker, dot) {
+function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker, dot, neutral) {
   defender = defender || dummy; attacker = attacker || player;
   if (defender.dead || !(dmg > 0) || matchOver || roundBusy) return;
   if (defender.iframeT > 0) {   /* 翻滾無敵幀：揮空 */
@@ -16847,6 +16882,15 @@ function cpuHitPlayer(dmg, x, y, knock, big, defender, attacker, dot) {
     burst(dcx, dcy - 40 * unit, "#fb7185", 14, 280, 0.5, 5);
   }
   if (dmg > 1) dmg *= (dot ? 1 : debuffOf(attacker).weak) * debuffOf(defender).vuln;
+  if (!neutral) {
+    var opD = openingMulFor("d", dmg, dot);
+    if (opD.mul !== 1) dmg *= opD.mul;
+    if (opD.first) {
+      gainSoul(OPENING_SOUL_BONUS, true);   /* 後手補償：先被打中多一點魂 */
+      ringFx(defender.x, (defender.y || groundY) - 105 * unit,
+             "#c084fc", 92 * unit, 6);
+    }
+  }
   onPlayerDamaged();
   dmg = Math.max(1, Math.round(dmg));
   if (dmg <= 1) { big = false; knock = Math.min(knock == null ? 2.4 : knock, 0.6); }
@@ -17024,7 +17068,7 @@ function updateCpu(dt) {
   } else if (d.guard) {
     d.vx = lerp(d.vx, 0, dt * 14);
   } else {
-    var spd = 400 * unit * cfg.speed * slowF * (d.castT > 0 ? 0.35 : 1);
+    var spd = 400 * unit * cfg.speed * slowF;   /* CPU 施法中也全速移動，雙方同規則 */
     d.vx = lerp(d.vx, want * spd, Math.min(1, dt * (d.grounded ? 12 : 5)));
   }
   d.x += d.vx * dt;
@@ -17069,7 +17113,7 @@ function anyPauseOverlay() {
     var e = document.getElementById(id);
     return !!(e && e.classList.contains("open"));
   }
-  return open("battleMenu") || open("moveList") || open("devPanel") ||
+  return open("battleMenu") || open("moveList") ||
          open("resultOverlay") || open("settingsModal");
 }
 function roundIntro(label) {
@@ -17082,9 +17126,13 @@ function roundIntro(label) {
       if (token !== matchToken || matchOver) { introPending = false; return; }
       /* 選單／招表／結算開著就等它關，不是一次性放棄——
          放棄的話 paused 永遠 true，下一局整場凍住（第二輪卡死主因之一） */
-      if (menuOpen || anyPauseOverlay()) { tryUnpause(); return; }
+      if (menuOpen || anyPauseOverlay() ||
+          (typeof mpRemotePaused !== "undefined" && mpRemotePaused)) {
+        tryUnpause(); return;
+      }
       introPending = false;
-      paused = false;
+      if (typeof refreshPaused === "function") refreshPaused();
+      else paused = false;
     }, 220);
   })();
 }
@@ -17092,10 +17140,11 @@ function resetRound() {
   roundBusy = false; roundBusyAt = 0;
   player = newPlayer(); dummy = newCpu(); resetEntities();
   if (battleMode === "custom" && typeof ch !== "undefined") {
-    dummy.maxHp = dummy.hp = Math.round(1000 * ch.custom.hpMul);
-    player.maxHp = Math.round(1000 * ch.custom.hpMul);
+    dummy.maxHp = dummy.hp = Math.round(BASE_HP * ch.custom.hpMul);
+    player.maxHp = Math.round(BASE_HP * ch.custom.hpMul);
     player.hp = player.maxHp;
   }
+  resetOpeningHit();   /* 每局首擊保護重新武裝，雙方同規則 */
   /* 上一局殘留全清：鏡頭回正、頓幀／慢動作／震屏歸零、連放窗口關閉 */
   cam.snap = true; hitstop = 0; slowmo = 0; shake = 0;
   chainUntil = 0; chainStacks = 0;
@@ -23567,28 +23616,15 @@ function joyMove(e) {
   joy.x = dx / max; joy.y = dy / max;
 }
 function joyReset() {
-  var wasFloating = joyEl.classList.contains("floating");
   joy.id = null; joy.x = 0; joy.y = 0; joy.prevY = 0;
   joyDirState = 0; joyTapDir = 0; rollInputPrev = false;
   knobEl.style.transform = "translate(-50%,-50%)";
-  joyEl.classList.remove("active");
-  if (!wasFloating) return;
-  /* 放開滑回左下原位，滑完才清掉 inline 定位交還 CSS */
-  var token = ++joyReturnToken;
-  if (joyHomePos) {
-    joyEl.classList.add("returning");
-    joyEl.style.left = joyHomePos.left + "px";
-    joyEl.style.top = joyHomePos.top + "px";
-    setTimeout(function () {
-      if (token !== joyReturnToken || joy.id !== null) return;
-      joyEl.classList.remove("returning", "floating");
-      joyEl.style.left = ""; joyEl.style.top = ""; joyEl.style.bottom = "";
-      measureJoyHome();
-    }, 240);
-  } else {
-    joyEl.classList.remove("floating");
-    joyEl.style.left = ""; joyEl.style.top = ""; joyEl.style.bottom = "";
-  }
+  joyEl.classList.remove("active", "returning");
+  /* 搖桿不彈回（v5.3）：放開後底座停在最後使用的位置，不滑回左下；
+     下次落指仍以落點為中心。搖桿頭回中只是輸入歸零。 */
+  if (joyEl.classList.contains("floating") && joyEl.style.left)
+    joyHomePos = { left: parseFloat(joyEl.style.left) || 0,
+                   top: parseFloat(joyEl.style.top) || 0 };
 }
 function joyStart(e) {
   audio();
@@ -23659,9 +23695,9 @@ document.addEventListener("gesturestart", joyReset);
 /* 轉向／改尺寸：原位重算；正拖著就先歸零，不留錯位中心 */
 window.addEventListener("resize", function () {
   joyHomePos = null;
-  if (joy.id !== null) joyReset();
-  else { joyEl.classList.remove("returning", "floating");
-         joyEl.style.left = ""; joyEl.style.top = ""; joyEl.style.bottom = ""; }
+  joyReset();
+  joyEl.classList.remove("returning", "floating");
+  joyEl.style.left = ""; joyEl.style.top = ""; joyEl.style.bottom = "";
   setTimeout(measureJoyHome, 60);
 });
 /* 原位不在載入時量：那時 resize 還沒跑、直屏旋轉未定；
@@ -25026,10 +25062,7 @@ window.addEventListener("keydown", function (e) {
   if (k === "q" || k === "e") shiftDisc(k === "e" ? 1 : -1);
   if (k === "u") fillSoulTest();   /* 桌面測試：直接集滿魂條 */
   /* 遊玩中不能換角色：不提供數字鍵換角，選角在進場前完成 */
-  if (k === "escape") { closeMoves(); if (typeof closeDev === "function") closeDev(); }
-  if (k === "`" && typeof openDev === "function") {
-    if (devPanelEl.classList.contains("open")) closeDev(); else openDev();
-  }
+  if (k === "escape") closeMoves();
 });
 window.addEventListener("keyup", function (e) {
   var k = e.key.toLowerCase();
@@ -25132,9 +25165,19 @@ function buildMoveList() {
   }
 }
 buildMoveList();
-function closeMoves() { moveListEl.classList.remove("open"); paused = menuOpen; }
+function closeMoves() {
+  moveListEl.classList.remove("open");
+  if (typeof refreshPaused === "function") refreshPaused();
+  else paused = menuOpen;
+  if (typeof mpBattle !== "undefined" && mpBattle &&
+      typeof mpSendState === "function") mpSendState();
+}
 document.getElementById("btnMoves").addEventListener("click", function () {
-  audio(); moveListEl.classList.add("open"); paused = true;
+  audio(); moveListEl.classList.add("open");
+  if (typeof refreshPaused === "function") refreshPaused();
+  else paused = true;
+  if (typeof mpBattle !== "undefined" && mpBattle &&
+      typeof mpSendState === "function") mpSendState();
 });
 document.getElementById("btnCloseMoves").addEventListener("click", closeMoves);
 moveListEl.addEventListener("pointerdown", function (e) { if (e.target === moveListEl) closeMoves(); });
@@ -25176,171 +25219,6 @@ document.getElementById("btnReset").addEventListener("click", function () {
   burst(player.x, player.y - 110 * unit, "#ffe27a", 22, 280, 0.55, 5);
 });
 
-/* ---------- 開發者模式面板 ---------- */
-var devPanelEl = document.getElementById("devPanel");
-var btnDev = document.getElementById("btnDev");
-function devAnyOn() {
-  return dev.dummyNoAtk || dev.dummyInfHp || dev.playerInfHp || dev.noCool;
-}
-function refreshDevUI() {
-  btnDev.classList.toggle("devOn", devAnyOn());
-  devPanelEl.querySelectorAll("[data-dev]").forEach(function (b) {
-    b.classList.toggle("on", !!dev[b.getAttribute("data-dev")]);
-  });
-}
-function openDev() { if (!devUnlocked) return; audio(); devPanelEl.classList.add("open"); paused = true; refreshDevUI(); }
-function closeDev() { devPanelEl.classList.remove("open"); if (!moveListEl.classList.contains("open")) paused = menuOpen; }
-btnDev.addEventListener("click", openDev);
-document.getElementById("btnCloseDev").addEventListener("click", closeDev);
-devPanelEl.addEventListener("pointerdown", function (e) { if (e.target === devPanelEl) closeDev(); });
-
-(function buildDevPanel() {
-  var toggles = [
-    ["dummyNoAtk", "木樁不攻擊"],
-    ["dummyInfHp", "木樁無限血量"],
-    ["playerInfHp", "自己無限血量"],
-    ["noCool", "施法無冷卻"]
-  ];
-  var tg = document.getElementById("devToggles");
-  toggles.forEach(function (t) {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "devBtn"; b.setAttribute("data-dev", t[0]);
-    b.innerHTML = "<span>" + t[1] + "</span><span class=\"pill\"></span>";
-    b.addEventListener("click", function () {
-      audio();
-      dev[t[0]] = !dev[t[0]];
-      if (t[0] === "dummyNoAtk" && dev.dummyNoAtk) {
-        dummy.telegraph = 0;
-        projs = projs.filter(function (pr) { return !pr.enemy; });
-      }
-      if (t[0] === "dummyInfHp" && dev.dummyInfHp && !dummy.dead) { dummy.hp = dummy.maxHp; updateBars(true); }
-      if (t[0] === "playerInfHp" && dev.playerInfHp && !player.dead) { player.hp = player.maxHp; updateBars(true); }
-      if (t[0] === "noCool" && dev.noCool) player.coolT = 0;
-      tone(dev[t[0]] ? 880 : 520, dev[t[0]] ? 1174 : 392, 0.1, "triangle", 0.07);
-      vibrate(16);
-      refreshDevUI();
-    });
-    tg.appendChild(b);
-  });
-
-  var actions = [
-    ["魂條集滿", function () { fillSoulTest(); }],
-    ["扇形蓄力滿格", function () {
-      if (disc.charge < CHARGE_MAX) { disc.charge = CHARGE_MAX; fullChargeFeedback(); }
-      renderDisc();
-    }],
-    ["雙方回滿血", function () {
-      if (!player.dead) player.hp = player.maxHp;
-      if (!dummy.dead) dummy.hp = dummy.maxHp;
-      updateBars(true);
-      burst(player.x, player.y - 120 * unit, "#7bf1a8", 18, 240, 0.55, 5, -80);
-      burst(dummy.x, groundY - 150 * unit, "#7bf1a8", 18, 240, 0.55, 5, -80);
-    }],
-    ["重置位置", function () {
-      player.x = AW() * 0.36; player.y = groundY; player.vx = 0; player.vy = 0;
-      player.grounded = true; player.dashT = 0; player.hurtT = 0;
-      dummy.x = AW() * 0.62; cam.snap = true;
-      dummy.telegraph = 0; dummy.armT = 0; dummy.wobble = 0; dummy.wobbleV = 0;
-      dummy.counterT = Math.max(dummy.counterT, 3);
-      ringFx(player.x, player.y - 100 * unit, "#7be0d3", 105, 6);
-      ringFx(dummy.x, groundY - 115 * unit, "#7be0d3", 105, 6);
-    }],
-    ["清除場上特效", function () { resetEntities(); hideCombo(); }],
-    ["debuff盤面預覽（輪流）", function () {
-      /* 六角色固定主題輪流：青鬼眩暈弱化→冬瓜果醬→大鋼門鎖鏈→
-         sa娜寒凍緩速→大皮炎結界→大伙伴粉筆，每按換一隻 */
-      var order = Object.keys(CHAR_LOCK);
-      var cur = discLockDev ? order.indexOf(discLockDev.charId) : -1;
-      var id = order[(cur + 1) % order.length];
-      discLockDev = { charId: id, theme: CHAR_LOCK[id].theme,
-                      rgb: CHAR_LOCK[id].rgb, until: timeNow + 2.4 };
-      closeDev(); renderDisc();
-    }],
-    ["全部開關關閉", function () {
-      dev.dummyNoAtk = dev.dummyInfHp = dev.playerInfHp = dev.noCool = false;
-      refreshDevUI();
-    }]
-  ];
-  var ag = document.getElementById("devActions");
-  actions.forEach(function (a) {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "devBtn act"; b.textContent = a[0];
-    b.addEventListener("click", function () { audio(); a[1](); tone(740, 990, 0.09, "triangle", 0.06); vibrate(14); });
-    ag.appendChild(b);
-  });
-
-  /* 12 招逐招試放：關面板直接放（吃目前扇形蓄力，放完歸零）；換角色時重建 */
-  buildDevMoves();
-  refreshDevUI();
-})();
-function buildDevMoves() {
-  var mg = document.getElementById("devMoves");
-  mg.innerHTML = "";
-  COMBOS.forEach(function (c) {
-    var seq = seqOf(c.start, c.dir);
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "devMove";
-    var chips = seq.map(function (i, idx) { return chipHtml(i, idx === 1); }).join("");
-    b.innerHTML = "<span class=\"chips\">" + chips + "</span><span class=\"nm\">" + c.name + "</span>";
-    b.addEventListener("click", function () {
-      audio(); closeDev();
-      player.coolT = 0;
-      if (castCombo(c, disc.charge)) { castFeedback(seq, disc.charge); disc.charge = 0; renderDisc(); }
-      else castFailFeedback();
-    });
-    mg.appendChild(b);
-  });
-
-  buildBalanceTable();
-
-  /* 6 必殺試放：不耗魂條（放完魂條補回原本值） */
-  var ug = document.getElementById("devUlts");
-  ug.innerHTML = "";
-  ORBS.forEach(function (o, i) {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "devUlt";
-    b.innerHTML = chipHtml(i, false) + "<span class=\"nm\">" + o.name + "必殺</span>";
-    b.addEventListener("click", function () {
-      audio(); closeDev();
-      player.coolT = 0;
-      var keepSoul = soul;
-      if (castUlt(i)) {
-        ultFeedback(i);
-        /* 多人試放也真的扣魂，不還原，免得對手看到大招沒扣 */
-        if (!(typeof mpBattle !== "undefined" && mpBattle)) {
-          soul = keepSoul; soulGainLockT = 0; updateSoulUI();
-        }
-      } else castFailFeedback();
-    });
-    ug.appendChild(b);
-  });
-}
-/* 平衡表：逐招列總傷/冷卻/控制/駐場，跟 BALANCE 資料同步顯示 */
-function buildBalanceTable() {
-  var box = document.getElementById("devBalance");
-  if (!box) return;
-  var t = BALANCE[curChar];
-  var html = '<table class="balTable"><tr><th>招式</th><th>總傷</th><th>冷卻</th><th>控制</th><th>駐場</th></tr>';
-  COMBOS.forEach(function (c) {
-    var b = t.moves[c.start + ":" + c.dir];
-    if (!b) return;
-    html += "<tr><td>" + c.name + "</td><td>" + b[0] + "</td><td>" + b[1].toFixed(2) + "s</td><td>" + b[2] + "</td><td>" + b[3] + "</td></tr>";
-  });
-  ORBS.forEach(function (o) {
-    var b = t.ults[o.id];
-    if (!b) return;
-    html += '<tr class="ultRow"><td>' + o.name + "必殺</td><td>" + b[0] + "</td><td>" + b[1].toFixed(1) + "s＋魂條</td><td>" + b[2] + "</td><td>" + b[3] + "</td></tr>";
-  });
-  html += "</table>" +
-    '<div class="balNote">蓄力倍率：0 格每段 1 傷、1 格 10%、2 格 25%、3 格 45%、4 格 70%、5 格 95%（≈下表）、6 格 125%、7 格 160%、滿格 200%。' +
-    "預算：基礎招總傷 130～205（控制強／駐場久的傷害低、冷卻長；駐場分段交付的總傷略高、爆發低），" +
-    "必殺 430～540。debuff盤面一角色一種（青鬼眩暈弱化／冬瓜果醬／大鋼門鎖鏈／sa娜寒凍緩速／大皮炎結界／大伙伴粉筆），" +
-    "控制時長×角色倍率（青鬼 1.05、冬瓜／sa娜 0.76、大鋼門／大皮炎 0.72、大伙伴 0.85），" +
-    "控制招冷卻×（青鬼 1.00、冬瓜／sa娜 1.20、大鋼門／大皮炎 1.25、大伙伴 1.12），" +
-    "連控每接一層 ×0.65（軟控同享）、debuff上限 2.2s、果醬/眩目上限 1.8s、刷新最多 +0.6s、" +
-    "多重 debuff 不相乘取最強、格擋 ×0.35／翻滾 ×0.15；駐場基礎 ≤3.8s、必殺 ≤4.5s。</div>";
-  box.innerHTML = html;
-}
 /* ---------- 套用進場角色（只在 startBattle 進場時呼叫，遊玩中不換角） ---------- */
 function switchCharacter(id) {
   if (typeof mpBattle !== "undefined" && mpBattle) return;
@@ -25384,7 +25262,6 @@ function switchCharacter(id) {
   disc.posInit = false;
   resetGesture();
   buildMoveList();
-  buildDevMoves();
   pWins = 0; dWins = 0;
   resetAll();
   renderDisc();
@@ -27088,9 +26965,17 @@ function update(dt) {
   }
   if (Math.abs(joy.x) < 0.35) joyDirState = 0;
   else if (joyDir !== 0) joyDirState = joyDir;
-  /* 下推＋左右＝翻滾閃避（邊緣觸發，持續按住只翻一次） */
+  /* 下推＋左右＝翻滾閃避（邊緣觸發，持續按住只翻一次）。
+     前後搖／受擊中先推好也算：輸入緩衝 0.5 秒，硬直一結束立刻翻，
+     不用等搖桿彈回再重推（v5.3）。移動／格擋本來就逐幀讀搖桿，
+     按住不放，硬直結束第一幀就照著動。 */
   var rollInput = !mpControlled && wantGuard && Math.abs(moveX) > 0.45;
-  if (rollInput && !rollInputPrev) startRoll(sign(moveX));
+  if (rollInput && !rollInputPrev) {
+    if (!startRoll(sign(moveX))) rollBufferT = 0.5;
+  } else if (rollBufferT > 0) {
+    rollBufferT -= dt;
+    if (rollInput && startRoll(sign(moveX))) rollBufferT = 0;
+  }
   rollInputPrev = rollInput;
   /* 搖桿上推跳（邊緣觸發） */
   if (joy.y < -0.58 && joy.prevY >= -0.58) tryJump();
@@ -27162,7 +27047,7 @@ function update(dt) {
   } else if (p.guard) {
     p.vx = lerp(p.vx, 0, dt * 14);
   } else {
-    var spd = 400 * unit * (p.castT > 0 ? 0.35 : 1) * debuffOf(p).slow;
+    var spd = 400 * unit * debuffOf(p).slow;   /* 施法中照常全速移動（v5.3），搖桿不被施法綁住 */
     var targetVx = moveX * spd;
     p.vx = lerp(p.vx, targetVx, Math.min(1, dt * (p.grounded ? 14 : 6)));
     if (Math.abs(moveX) > 0.1) p.facing = sign(moveX);
@@ -30870,6 +30755,7 @@ function frame(ts) {
      超過 1.2 秒就是狀態殘留，強制恢復；roundBusy 超過 6.5 秒
      還沒切到下一局（計時器遺失等），強制重置這一局。 */
   if (paused && !menuOpen && !matchOver && !introPending &&
+      !(typeof mpRemotePaused !== "undefined" && mpRemotePaused) &&
       typeof anyPauseOverlay === "function" && !anyPauseOverlay()) {
     pausedStuckT += rawDt;
     if (pausedStuckT > 1.2) { paused = false; pausedStuckT = 0; }
@@ -31048,13 +30934,11 @@ function closeResult() {
   el._closeT = setTimeout(function () { el.classList.remove("closing"); }, 330);
 }
 function showScreen(id) {
-  /* 換畫面清殘留：社交選單彈層／DEV 面板若還開著會蓋住新畫面，
-     第一下點擊被它們吃掉（社交選單有時點不開就是殘留彈層在擋） */
+  /* 換畫面清殘留：社交選單彈層若還開著會蓋住新畫面，
+     第一下點擊被它吃掉（社交選單有時點不開就是殘留彈層在擋） */
   document.querySelectorAll(".socSheetWrap").forEach(function (w) {
     w.remove();
   });
-  var dpResidue = document.getElementById("devPanel");
-  if (dpResidue) dpResidue.classList.remove("open");
   ["screenTitle", "screenMode", "screenChar", "screenStage", "screenMulti",
    "screenChallenges", "screenStoryMap",
    "screenCpu", "screenDaily", "screenMini", "screenMap", "screenAchieve",
@@ -31531,7 +31415,6 @@ function goTitle() {
   }
   if (typeof setBgm === "function") setBgm("lobby");
   closeMoves();
-  if (typeof closeDev === "function") closeDev();
   matchToken++;
   /* 模式還原成進場前那種：回選場地再開始，還是原本的單人／練習 */
   if (battleReturnMode) {
@@ -31579,6 +31462,7 @@ var mpOppGuard = false, mpOppShield = false, mpOppIframe = false, mpReady = fals
 var mpDmgDealt = 0, mpLastOppDmg = 0, mpEvSeq = 0, mpEvBuffer = [], mpSeenEv = {};
 var mpRemote = null, mpRemoteAt = 0, mpLastFrame = -1;
 var mpSyncAcc = 0, mpFrame = 0, mpStaleWarned = false, mpHeartbeatAcc = 0;
+var mpRemotePaused = false;   /* 對手開選單暫停中（狀態包 pz 同步，v5.3） */
 var mpSuppressStart = false, mpMatchId = 0;
 var mpRound = 1, mpPhase = "fight", mpOppSoul = 0;
 var mpRoundEndAt = 0, mpRoundTimer = 0, mpResultAwarded = false;
@@ -31943,6 +31827,7 @@ function mpLeaveLocal() {
   mpCode = ""; mpSlot = -1; mpRoom = null; mpMode = false; mpBattle = false;
   mpReady = false; mpRemote = null; mpLastFrame = -1; mpSuppressStart = false;
   mpRound = 1; mpPhase = "fight"; mpOppSoul = 0; mpRoundEndAt = 0;
+  mpRemotePaused = false;
   roundBusy = false; matchOver = false;
   if (typeof closeResult === "function") closeResult();
   mpRenderLobby();
@@ -31995,6 +31880,8 @@ function mpSendState() {
     cast: player.castT > 0 ? 1 : 0, hurt: player.hurtT > 0 ? 1 : 0,
     dead: player.dead ? 1 : 0, hp: Math.round(player.hp), charId: curChar,
     soul: Math.round(soul), round: mpRound, phase: mpPhase,
+    op: openingHit.done && openingHit.attacker === "p" ? 1 : 0,
+    pz: (typeof localMpPaused === "function" && localMpPaused()) ? 1 : 0,
     winner: mpWinnerSlot(), scoreSelf: pWins, scoreOpp: dWins,
     dmg: mpDmgDealt, evs: mpEvBuffer
   };
@@ -32021,6 +31908,16 @@ function mpOnRemoteState(st) {
   if (remoteRound < mpRound) return;
   mpRemote = st;
   mpRemoteAt = performance.now();
+  var remotePz = !!st.pz;
+  if (remotePz !== mpRemotePaused) {
+    mpRemotePaused = remotePz;
+    if (typeof refreshPaused === "function") refreshPaused();
+    if (!matchOver && mpPhase === "fight") {
+      mpToast(remotePz ? "對手暫停中" : "對手繼續戰鬥");
+      if (remotePz && typeof abortDiscDrag === "function")
+        abortDiscDrag();   /* 搖桿不重置：按住的方向保留，恢復立刻動 */
+    }
+  }
   mpOppGuard = !!st.g;
   mpOppShield = !!st.sh;
   mpOppIframe = !!st.iv;
@@ -32043,6 +31940,20 @@ function mpOnRemoteState(st) {
     mpResetForRound(st);
     return;
   }
+  /* 對手已打中本局首擊（op）：我就是後手，領 +8 魂補償並關閉首擊保護，
+     我的反擊不再被降傷。自己已先打中（done）則不領，雙方對稱。 */
+  if (st.op && !openingHit.done && mpPhase === "fight" &&
+      !roundBusy && !matchOver) {
+    openingHit.done = true;
+    openingHit.attacker = "d";
+    openingHit.until = 0;
+    gainSoul(OPENING_SOUL_BONUS, true);
+    var opc = playerCenter();
+    ringFx(opc.x, opc.y, "#c084fc", 92 * unit, 6);
+  }
+  /* 任一方暫停中：對手的招式事件／傷害／回合結算先扣住不結算，
+     狀態包每秒重送，恢復後下一包自然補上，不會暫停中還被打 */
+  if (paused) return;
   if (st.rl && !roundBusy && !matchOver)
     dummy.rollT = Math.max(dummy.rollT || 0, 0.3), dummy.rollDir = st.rl;
   var evs = st.evs;
@@ -32195,9 +32106,10 @@ function mpResetForRound(remoteState) {
   roundBusy = false; roundBusyAt = 0; mpRoundEndAt = 0;
   player = newPlayer();
   dummy = newDummy();
-  dummy.counterT = 999; dummy.hp = dummy.maxHp = 1000;
+  dummy.counterT = 999; dummy.hp = dummy.maxHp = BASE_HP;
   resetEntities();
   soul = soul / 2;
+  resetOpeningHit();   /* 每局首擊保護重新武裝，雙方同規則 */
   mpOppSoul = remoteState && typeof remoteState.soul === "number"
     ? clamp(remoteState.soul, 0, SOUL_MAX) : mpOppSoul / 2;
   soulGainLockT = 0;
@@ -32207,7 +32119,8 @@ function mpResetForRound(remoteState) {
   comboHits = 0; comboDmg = 0; hideCombo();
   lowWarnedP = false; lowWarnedD = false;
   updateSoulUI(); updateCpuSoulUI(); updateBars(true); updatePips();
-  if (!menuOpen && !anyPauseOverlay()) paused = false;
+  if (typeof refreshPaused === "function") refreshPaused();
+  else if (!menuOpen && !anyPauseOverlay()) paused = false;
   showBanner("第 " + mpRound + " 局", "", pWins + " : " + dWins, 1050);
   ringFx(player.x, player.y - 110 * unit, "#ffd93d", 130 * unit, 8);
   ringFx(dummy.x, groundY - 120 * unit, "#ff8a7a", 130 * unit, 8);
@@ -32215,7 +32128,7 @@ function mpResetForRound(remoteState) {
 }
 function mpFinishRound() {
   if (!mpBattle || matchOver) return;
-  if (menuOpen || anyPauseOverlay()) {
+  if (menuOpen || anyPauseOverlay() || mpRemotePaused) {
     clearTimeout(mpRoundTimer);
     mpRoundTimer = setTimeout(mpFinishRound, 350);
     mpRoundEndAt = Date.now() + 350;
@@ -32312,7 +32225,7 @@ function mpStartBattle() {
   mpMode = true;
   mpDmgDealt = 0; mpLastOppDmg = 0; mpEvSeq = 0; mpEvBuffer = [];
   mpSeenEv = {}; mpRemote = null; mpLastFrame = -1; mpStaleWarned = false;
-  mpFrame = 0; mpRound = 1; mpPhase = "fight"; mpOppSoul = 0;
+  mpFrame = 0; mpRound = 1; mpPhase = "fight"; mpOppSoul = 0; mpRemotePaused = false;
   mpRoundEndAt = 0; mpResultAwarded = false;
   clearTimeout(mpRoundTimer); mpRoundTimer = 0;
   mpMatchId = (mpRoom && mpRoom.meta && mpRoom.meta.startAt) || Date.now();
@@ -32321,8 +32234,9 @@ function mpStartBattle() {
      先開的話選什麼角色進場都是青鬼 */
   startBattle();
   mpBattle = true;
-  player.hp = player.maxHp = 1000;
-  dummy.hp = dummy.maxHp = 1000;
+  player.hp = player.maxHp = BASE_HP;
+  dummy.hp = dummy.maxHp = BASE_HP;
+  resetOpeningHit();
   dummy.counterT = 999;
   var oc = menuCharOf(mpOppChar);
   document.getElementById("dName").textContent = oc.name;
@@ -32334,7 +32248,7 @@ function mpStartBattle() {
 }
 function mpExitBattle() {
   clearTimeout(mpRoundTimer); mpRoundTimer = 0;
-  mpBattle = false;
+  mpBattle = false; mpRemotePaused = false;
   mpReady = false;
   mpPhase = "fight"; mpRound = 1; mpRoundEndAt = 0;
   roundBusy = false; matchOver = false; resultShown = false;
@@ -32347,7 +32261,6 @@ function mpExitBattle() {
       fbFetch(mpRoomPath("meta"), "PATCH", { status: "lobby" }).catch(function () {});
   }
   closeMoves();
-  if (typeof closeDev === "function") closeDev();
   menuOpen = true; paused = true;
   joy.x = 0; joy.y = 0; joy.id = null; keys = {};
   menuEl.classList.remove("hidden");
@@ -32386,7 +32299,7 @@ function mpTick(dt) {
   /* 回合看門狗：計時器遺失、死亡包漏掉、血量歸零沒觸發，都在這裡補上 */
   if (!matchOver && roundBusy && mpPhase === "roundEnd" &&
       mpRoundEndAt && Date.now() > mpRoundEndAt + 2500 &&
-      !menuOpen && !anyPauseOverlay()) {
+      !menuOpen && !anyPauseOverlay() && !mpRemotePaused) {
     mpFinishRound();
     return;
   }
@@ -32399,6 +32312,11 @@ function mpTick(dt) {
   }
   if (!mpRemote) return;
   var age = (performance.now() - mpRemoteAt) / 1000;
+  if (mpRemotePaused && age > 10) {
+    mpRemotePaused = false;
+    if (typeof refreshPaused === "function") refreshPaused();
+    mpToast("對手離線，繼續戰鬥");
+  }
   if (age > 6 && !mpStaleWarned) { mpStaleWarned = true; mpToast("對手連線中斷，等待重連…"); }
   if (age <= 6 && mpStaleWarned) { mpStaleWarned = false; mpToast("對手已重連"); }
   if (roundBusy || matchOver || mpPhase !== "fight") return;
@@ -32924,19 +32842,7 @@ var redeemMsg = document.getElementById("redeemMsg");
 function tryRedeem() {
   var code = redeemInput.value.trim().toLowerCase();
   if (!code) return;
-  if (code === "vip6767") {
-    devUnlocked = true;
-    document.getElementById("btnDev").classList.add("unlocked");
-    document.getElementById("setDevRow").classList.add("show");
-    redeemMsg.textContent = "開發者模式已解鎖。";
-    redeemMsg.className = "redeemMsg ok";
-    redeemInput.value = "";
-    audio();
-    tone(784, 1046, 0.14, "triangle", 0.09);
-    tone(1046, 1318, 0.16, "triangle", 0.09, 0.11);
-    tone(1318, 1568, 0.24, "triangle", 0.09, 0.22);
-    vibrate([24, 36, 60]);
-  } else {
+  {
     redeemMsg.textContent = "兌換碼不正確，再檢查一下。";
     redeemMsg.className = "redeemMsg bad";
     var card = document.getElementById("settingsCard");
@@ -32956,8 +32862,8 @@ redeemInput.addEventListener("keydown", function (e) {
 var settingsModal = document.getElementById("settingsModal");
 function openSettings() {
   uiTone(880);
-  redeemMsg.textContent = devUnlocked ? "開發者模式已解鎖。" : "";
-  redeemMsg.className = "redeemMsg" + (devUnlocked ? " ok" : "");
+  redeemMsg.textContent = "";
+  redeemMsg.className = "redeemMsg";
   settingsModal.classList.add("open");
 }
 document.getElementById("btnSettings").addEventListener("click", openSettings);
@@ -32987,9 +32893,35 @@ wireSwitch("setQuality", function () { return qualityHigh; }, function (v) {
   renderStageThumbs();
 });
 
-/* ---------- 戰鬥選單：打開即暫停、選項放大、繼續戰鬥一顆大鈕 ---------- */
+/* ---------- 戰鬥選單：打開即暫停、選項放大、繼續戰鬥一顆大鈕 ----------
+   v5.3：按下去（pointerdown）立刻響應，不等放開；施法／必殺演出／
+   拖珠／按住搖桿時另一指點選單也立刻暫停。多人模式開選單會同步
+   暫停對手（狀態包 pz），對手開選單這邊也跟著暫停，雙方都關才繼續。 */
 var battleMenuEl = document.getElementById("battleMenu");
 var btnBattleMenu = document.getElementById("btnBattleMenu");
+function battleMenuOpen() {
+  var e = document.getElementById("battleMenu");
+  return !!(e && e.classList.contains("open"));
+}
+function moveListOpen() {
+  var e = document.getElementById("moveList");
+  return !!(e && e.classList.contains("open"));
+}
+function localMpPaused() { return battleMenuOpen() || moveListOpen(); }
+/* 暫停中央判定：任一來源還在就保持暫停，關掉其中一個不會誤恢復 */
+function refreshPaused() {
+  var res = document.getElementById("resultOverlay");
+  paused = !!(menuOpen || battleMenuOpen() || moveListOpen() ||
+    introPending || matchOver ||
+    (typeof mpRemotePaused !== "undefined" && mpRemotePaused) ||
+    (res && res.classList.contains("open")));
+  var lbl = document.getElementById("bmBtnLabel");
+  if (lbl) lbl.textContent =
+    (battleMenuOpen() ||
+     (typeof mpRemotePaused !== "undefined" && mpRemotePaused))
+      ? "暫停中" : "選單";
+  return paused;
+}
 function setBattleMenu(open) {
   /* 面板淡入淡出（同 .32s）：關閉先 .closing 淡出、淡完才收起，
      回主畫面時不會在選單淡入途中瞬間消失 */
@@ -33006,21 +32938,32 @@ function setBattleMenu(open) {
   }
   battleMenuEl.classList.toggle("open", open);
   btnBattleMenu.setAttribute("aria-expanded", open ? "true" : "false");
-  document.getElementById("bmBtnLabel").textContent = open ? "暫停中" : "選單";
   if (open) {
-    if (!menuOpen) paused = true;   /* 打開立刻暫停：update／計時／必殺演出全凍結 */
-  } else if (!menuOpen &&
-             !moveListEl.classList.contains("open") &&
-             !devPanelEl.classList.contains("open")) {
-    paused = false;
+    /* 打開立刻暫停：update／計時／必殺演出全凍結；
+       拖珠放掉避免恢復誤放，搖桿按住的方向保留不彈回 */
+    if (typeof abortDiscDrag === "function") abortDiscDrag();
   }
+  refreshPaused();
+  /* 多人：立刻送出暫停／恢復，不等 10Hz 週期包 */
+  if (typeof mpBattle !== "undefined" && mpBattle &&
+      typeof mpSendState === "function") mpSendState();
 }
-btnBattleMenu.addEventListener("click", function () {
+var bmPointerT = 0;
+btnBattleMenu.addEventListener("pointerdown", function (e) {
+  /* 按下就切換，不等放開的 click：任何時機都立即暫停／恢復 */
+  bmPointerT = performance.now();
+  e.preventDefault();
+  uiTone(battleMenuEl.classList.contains("open") ? 520 : 880);
+  setBattleMenu(!battleMenuEl.classList.contains("open"));
+});
+btnBattleMenu.addEventListener("click", function (e) {
+  /* pointerdown 已處理同一次點按，click 只接鍵盤（detail=0） */
+  if (performance.now() - bmPointerT < 700) return;
   uiTone(battleMenuEl.classList.contains("open") ? 520 : 880);
   setBattleMenu(!battleMenuEl.classList.contains("open"));
 });
 /* 面板裡按了功能就自動收起（音效除外，留在面板裡看開關狀態）；
-   招表／DEV／回主畫面各自接管弱化暫停，setBattleMenu 不會誤恢復戰鬥 */
+   招表／回主畫面各自接管暫停，setBattleMenu 不會誤恢復戰鬥 */
 document.getElementById("battleMenuPanel").addEventListener("click", function (e) {
   var b = e.target.closest ? e.target.closest("button") : null;
   if (!b || b.id === "btnSound") return;
@@ -33048,8 +32991,7 @@ document.addEventListener("click", function (e) {
 }, true);
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape" || menuOpen) return;
-  if (moveListEl.classList.contains("open") ||
-      devPanelEl.classList.contains("open")) return;
+  if (moveListEl.classList.contains("open")) return;
   uiTone(battleMenuEl.classList.contains("open") ? 520 : 880);
   setBattleMenu(!battleMenuEl.classList.contains("open"));
 });
@@ -36349,7 +36291,7 @@ var TUT_STEPS = [
     text: "交換越多盤心扇形越大，滿圓兩倍威力；不蓄力每段只有 1 傷。",
     svg: '<svg viewBox="0 0 320 300"><circle cx="160" cy="150" r="118" fill="rgba(20,24,64,.72)" stroke="rgba(240,205,114,.7)" stroke-width="3"/><path d="M160 150 L160 52 A98 98 0 1 1 78 205 Z" fill="rgba(255,201,60,.88)"/><circle cx="160" cy="150" r="34" fill="#2a1e05"/><text x="160" y="163" text-anchor="middle" font-size="30" font-weight="900" fill="#ffd93d">×2</text></svg>' },
   { title: "必殺",
-    text: "魂條集滿後，拖住一顆珠畫出角色手勢放開，六顆珠六招必殺。",
+    text: "魂條集滿後，拖住一顆珠畫出角色手勢放開，六顆珠六招必殺。被打集魂比打人快，每局先被打中的一方還會多拿一點魂，先手第一招傷害略降。",
     svg: '<svg viewBox="0 0 320 300"><rect x="36" y="52" width="248" height="30" rx="15" fill="rgba(6,8,30,.85)" stroke="#fff3c4" stroke-width="3"/><rect x="40" y="56" width="240" height="22" rx="11" fill="#ffd93d"/><path d="M238 150a82 82 0 1 1-58-74" fill="none" stroke="#ffd93d" stroke-width="9" stroke-linecap="round"/><path d="M180 52l-4 34 32-12Z" fill="#ffd93d"/><circle cx="160" cy="196" r="42" fill="#ff6fa5" stroke="#fff" stroke-width="3"/><circle cx="146" cy="180" r="12" fill="rgba(255,255,255,.75)"/></svg>' },
   { title: "格擋與跳躍",
     text: "看到對手施法，下推格擋只吃少量傷害；上推跳躍躲地面招。",
@@ -38248,144 +38190,6 @@ function shopPreview(tab, it) {
     '<path d="M17.5 3.5 20.5 6l-3 2.5M17.5 15.5l3 2.5-3 2.5"/>' +
     "</svg></div>";
 }
-
-/* ---------- DEV 測試功能：存檔／經濟／進度 ---------- */
-(function buildDevTest() {
-  var panel = document.querySelector("#devPanel .panel");
-  if (!panel || document.getElementById("devTestGrid")) return;
-  var sec = document.createElement("div");
-  sec.className = "devSec";
-  sec.textContent = "存檔測試・魂幣／解鎖／等級／拼分／排位";
-  var note = document.createElement("div");
-  note.className = "devNote";
-  note.id = "devTestNote";
-  var grid = document.createElement("div");
-  grid.className = "devGrid";
-  grid.id = "devTestGrid";
-  var closeBtn = document.getElementById("btnCloseDev");
-  panel.insertBefore(sec, closeBtn);
-  panel.insertBefore(note, closeBtn);
-  panel.insertBefore(grid, closeBtn);
-
-  function refreshNote() {
-    note.textContent = "魂幣 " + meta.coins + "・排位 " +
-      (meta.rank.points || 0) + " 分（" + rankTier().name +
-      "）・拼分 " + metaTotalStars() + " 星／已通 " +
-      metaClearedLevels() + " 關・收藏 " +
-      shopCollectCounts().owned + " / " + shopCollectCounts().total;
-  }
-  function after(msg) {
-    metaSave(); metaCoinsUI(); applyShop(); applyCharSkin();
-    renderLobby(); renderModeTags(); refreshNote();
-    if (msg) metaToast("<span>DEV・" + msg + "</span>");
-    tone(880, 1174, 0.1, "triangle", 0.07);
-    vibrate(18);
-  }
-  function unlockAll() {
-    ["frame", "orb", "ent"].forEach(function (tab) {
-      SHOP_ITEMS[tab].forEach(function (it) {
-        meta.shop.owned[tab + ":" + it.id] = 1;
-      });
-    });
-    Object.keys(CHAR_SKINS).forEach(function (cid) {
-      Object.keys(CHAR_SKINS[cid]).forEach(function (sid) {
-        meta.grow[cid].skins[sid] = 1;
-      });
-      meta.grow[cid].aff = Math.max(meta.grow[cid].aff || 0, 50);
-    });
-    meta.items.moves = Math.max(meta.items.moves || 0, 9);
-    meta.items.shuffle = Math.max(meta.items.shuffle || 0, 9);
-    updateItemBtns();
-  }
-  var resetArmed = false, resetTimer = 0;
-  var actions = [
-    ["魂幣 +1000", function () { addCoins(1000); after("魂幣 +1000"); }],
-    ["魂幣 +10000", function () {
-      addCoins(10000); after("魂幣 +10000"); }],
-    ["解鎖全部造型", function () {
-      unlockAll(); after("全部造型已解鎖"); }],
-    ["全角色等級拉滿", function () {
-      Object.keys(meta.grow).forEach(function (cid) {
-        meta.grow[cid].xp = 29 * 29 * 30;
-        meta.grow[cid].aff = Math.max(meta.grow[cid].aff || 0, 50);
-        meta.grow[cid].evo = 2;
-      });
-      after("全角色 Lv.30・最終形態");
-    }],
-    ["拼分全關三星", function () {
-      for (var i = 0; i < 30; i++) {
-        meta.miniStars[i] = 3;
-        meta.miniBest[i] = Math.max(meta.miniBest[i] || 0,
-          levelCfg(i + 1).star3 + 500);
-      }
-      after("拼分 30 關三星");
-    }],
-    ["拼分進度歸零", function () {
-      meta.miniStars = []; meta.miniBest = [];
-      after("拼分進度已歸零");
-    }],
-    ["排位 +300 分", function () {
-      meta.rank.points = (meta.rank.points || 0) + 300;
-      after("排位 " + meta.rank.points + " 分・" + rankTier().name);
-    }],
-    ["排位歸零", function () {
-      meta.rank.points = 0; meta.rank.wins = 0; meta.rank.losses = 0;
-      after("排位已歸零");
-    }],
-    ["成就全達成", function () {
-      meta.stats.wins = Math.max(meta.stats.wins || 0, 30);
-      meta.stats.dailyWins = Math.max(meta.stats.dailyWins || 0, 5);
-      meta.stats.ults = Math.max(meta.stats.ults || 0, 10);
-      meta.stats.maxChain = Math.max(meta.stats.maxChain || 0, 5);
-      meta.stats.logins = Math.max(meta.stats.logins || 0, 7);
-      meta.tut = true;
-      if (bestStreak < 10) { bestStreak = 10; saveStreak(); }
-      after("成就條件全達成（去成就頁領）");
-      checkAchievements(false);
-    }],
-    ["每日獎勵重置", function () {
-      meta.rewardLast = ""; meta.rewardDay = 0;
-      meta.rewardWrapped = false; meta.dailyWinDate = "";
-      after("每日獎勵／首勝已重置");
-    }],
-    ["重置存檔", function (btn) {
-      if (!resetArmed) {
-        resetArmed = true;
-        btn.textContent = "再點一次確認重置";
-        tone(330, 220, 0.18, "square", 0.07);
-        clearTimeout(resetTimer);
-        resetTimer = setTimeout(function () {
-          resetArmed = false;
-          btn.textContent = "重置存檔";
-        }, 3200);
-        return;
-      }
-      clearTimeout(resetTimer);
-      resetArmed = false;
-      btn.textContent = "重置存檔";
-      try {
-        window.localStorage.removeItem(META_KEY);
-        window.localStorage.removeItem(META_KEY + ".bak");
-        window.localStorage.removeItem("yougiba.streak");
-        window.localStorage.removeItem("yougiba.bestStreak");
-      } catch (err) {}
-      metaToast("<span>DEV・存檔已重置，重新載入中</span>");
-      setTimeout(function () { window.location.reload(); }, 650);
-    }, true]
-  ];
-  actions.forEach(function (a) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "devBtn act" + (a[2] ? " danger" : "");
-    b.textContent = a[0];
-    b.addEventListener("click", function () { audio(); a[1](b); });
-    grid.appendChild(b);
-  });
-  refreshNote();
-  var origOpenDev = openDev;
-  openDev = function () { origOpenDev(); refreshNote(); };
-})();
-
 
 /* ================= v2.7：商店／成就左大預覽＋右小格 =================
    renderShop／renderAchievements 以後定義覆蓋前定義。
@@ -41210,59 +41014,6 @@ function eventHTML() {
 /* 升級造型副字只留價格／好感（稀有度改顏色標示） */
 /* v3.9：造型副字改圖標＋數字（growHTML 直接輸出），
    舊的稀有度文字剝除已移除，避免洗掉圖標。 */
-/* DEV：浮動鈕全站開面板＋快速跳頁＋面板內層捲動（外框不露金底） */
-(function devConvenience() {
-  var panel = document.querySelector("#devPanel .panel");
-  if (panel && !panel.querySelector(".devScroll")) {
-    var wrap = document.createElement("div");
-    wrap.className = "devScroll";
-    while (panel.firstChild) wrap.appendChild(panel.firstChild);
-    panel.appendChild(wrap);
-    var close = document.getElementById("btnCloseDev");
-    if (close) panel.appendChild(close);
-    var jumpSec = document.createElement("div");
-    jumpSec.className = "devSec";
-    jumpSec.textContent = "快速跳頁";
-    var jump = document.createElement("div");
-    jump.className = "devJumpGrid";
-    var targets = [
-      ["主畫面", function () { goTitle(); }],
-      ["戰鬥", function () { openCategory("battle"); }],
-      ["養成", function () { openHub("grow", "grow"); }],
-      ["活動", function () { openHub("activity", "event"); }],
-      ["收藏", function () { openCategory("collect"); }],
-      ["系統", function () { openCategory("system"); }],
-      ["社交", function () { openSocial("profile"); }],
-      ["商店", function () { shopTab = "frame"; showScreen("screenShop"); }],
-      ["成就", function () { showScreen("screenAchieve"); }],
-      ["拼分", function () { showScreen("screenMap"); }]
-    ];
-    targets.forEach(function (t) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "devBtn act"; b.textContent = t[0];
-      b.addEventListener("click", function () {
-        closeDev(); if (typeof closeSettings === "function") closeSettings();
-        t[1]();
-      });
-      jump.appendChild(b);
-    });
-    var h2 = wrap.querySelector("h2");
-    if (h2 && h2.nextSibling) { wrap.insertBefore(jump, h2.nextSibling);
-      wrap.insertBefore(jumpSec, jump); }
-    else { wrap.insertBefore(jump, wrap.firstChild);
-      wrap.insertBefore(jumpSec, jump); }
-  }
-  /* DEV 浮動鈕已移除：解鎖後常駐右下角會擋住各頁按鈕
-     （社交選單、珠了個珠選單鈕都中過），入口保留戰鬥選單
-     與設定列即可，不留殘影。 */
-  var devRow = document.getElementById("setDevRow");
-  if (devRow) devRow.addEventListener("click", function () {
-    if (typeof closeSettings === "function") closeSettings();
-    openDev();
-  });
-})();
-
-
 /* ================= v3.0：每日紀錄膠囊＋商店四類排版＋五隻皮膚 =================
    每日紀錄改底部膠囊列不再裁切；商店四類各自排版、格內完整
    預覽（邊框大頭像／六珠環形盤／入場小舞台／道具格內直購）；
@@ -41791,7 +41542,6 @@ function chModeDef(id) {
 function chUnlocked(id) {
   var m = chModeDef(id);
   if (!m) return false;
-  if (typeof devUnlocked !== "undefined" && devUnlocked) return true;
   return m.unlock != null && chSave.storyClear >= m.unlock;
 }
 function chLockText(m) {
@@ -42061,21 +41811,21 @@ function chSetupBattle() {
     dummy = newCpu();
     if (battleMode === "arcade") {
       cpuDiff = ch.stage < 2 ? "easy" : ch.stage < 4 ? "normal" : "hard";
-      dummy.maxHp = dummy.hp = 800 + ch.stage * 110;
+      dummy.maxHp = dummy.hp = 1050 + ch.stage * 140;   /* 隨 v5.2 血量 1300 等比 */
     } else if (battleMode === "boss") {
       cpuDiff = "normal";
       dummy.maxHp = dummy.hp = 3200;
       ch.bossPhase = 0;
     } else if (battleMode === "survival") {
       cpuDiff = ch.wave < 2 ? "easy" : ch.wave < 5 ? "normal" : "hard";
-      dummy.maxHp = dummy.hp = 750 + ch.wave * 130;
+      dummy.maxHp = dummy.hp = 975 + ch.wave * 170;   /* 隨 v5.2 血量 1300 等比 */
     } else if (battleMode === "tourney") {
       cpuDiff = ["easy", "normal", "hard"][ch.stage];
-      dummy.maxHp = dummy.hp = 950 + ch.stage * 150;
+      dummy.maxHp = dummy.hp = 1250 + ch.stage * 200;   /* 隨 v5.2 血量 1300 等比 */
     } else if (battleMode === "custom") {
       cpuDiff = ch.custom.diff;
-      dummy.maxHp = dummy.hp = Math.round(1000 * ch.custom.hpMul);
-      player.maxHp = Math.round(1000 * ch.custom.hpMul);
+      dummy.maxHp = dummy.hp = Math.round(BASE_HP * ch.custom.hpMul);
+      player.maxHp = Math.round(BASE_HP * ch.custom.hpMul);
       player.hp = player.maxHp;
     }
     if (ch.hpCarry > 0 && (battleMode === "arcade" ||
@@ -42167,7 +41917,7 @@ function chHazardHit(ent, hz, isPlayer) {
   if (isPlayer) {
     if (ent.guard && ent.grounded) hz.dmg = Math.round(hz.dmg * 0.3);
     cpuHitPlayer(hz.dmg / cpuCfg().dmgMul, hz.x,
-      playerCenter().y, 3.2, hz.dmg >= 60, player, dummy);
+      playerCenter().y, 3.2, hz.dmg >= 60, player, dummy, false, true);
   } else {
     var dealt = Math.min(hz.dmg, ent.hp);
     ent.hp = Math.max(0, ent.hp - hz.dmg);
@@ -48929,6 +48679,28 @@ GAME_VERSION = "v5.1";
 ANNOUNCEMENTS.unshift(
   "【v5.1 帳號頁選單修復】",
   "帳號頁上面主頁、成就、編輯、好友、私訊、排行六個選單按不了修好了：先前有一條看不見的頂欄蓋住整列選單吃掉點擊，現在選單與返回鈕都能正常按。"
+);
+
+/* ================= v5.2 先手平衡 =================
+   實測先手的容易贏，四件一起做：雙方血量 1000 → 1300 加厚；
+   每局第一下打中那招傷害 ×0.8；先被打中的後手立刻 +8 魂；
+   受傷集魂加快（每 100 傷 7 → 9 魂）。只套角色對戰，
+   主線小怪與 Boss 節奏不變。機制在 BASE_HP／openingMulFor。 */
+GAME_VERSION = "v5.2";
+ANNOUNCEMENTS.unshift(
+  "【v5.2 先手平衡】",
+  "先手太容易贏，平衡調整：雙方血量 1000 → 1300 加厚，先手一套打不死；每局第一下打中的那一招傷害降為八成；先被打中的後手會立刻多拿一點魂；被打集魂也變快，劣勢方更快集滿必殺反打。"
+);
+
+/* ================= v5.3 選單立即暫停・多人暫停・施法可移動 =================
+   選單改按下立刻響應（pointerdown），施法／必殺演出／拖珠中也能馬上
+   暫停；多人模式開選單會同步暫停對手，雙方都關閉才繼續，暫停期間
+   傷害不結算。施法中移動不再變慢，搖桿全速。開發者模式入口與面板
+   全部移除。 */
+GAME_VERSION = "v5.3";
+ANNOUNCEMENTS.unshift(
+  "【v5.3 暫停與移動】",
+  "戰鬥選單隨時按都立即暫停，施法和必殺演出中也一樣；多人模式開選單會同步暫停對手，雙方都關閉才繼續，暫停時不會被打。施法時可以照常動搖桿全速移動，前後搖結束馬上能動，搖桿放開停在原地不彈回。開發者模式已移除。"
 );
 </script>
 </body>
