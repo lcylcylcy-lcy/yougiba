@@ -14518,10 +14518,15 @@
   @media (prefers-reduced-motion: reduce) {
     #stage .gamePause { animation:none; } }
   /* 社交滿版：返回鈕絕對定位貼左上，與分類列同一列，
-     不再自己站一行把內容往下擠（v4.2 的 relative 蓋掉了） */
+     不再自己站一行把內容往下擠（v4.2 的 relative 蓋掉了）。
+     v5.1 修上面選單按不了：這條頂欄 width 被全域
+     `.screen .screenHead { width:100% !important }` 撐滿整列，
+     先前又設 pointer-events:auto，整條透明欄就蓋住同列的
+     六個分類鈕吃掉點擊。頂欄本身不吃點擊（返回鈕自己有
+     pointer-events:auto），寬度也收回返回鈕大小雙保險。 */
   #stage #screenSocial .screenHead { position:absolute !important;
-    z-index:9; width:auto; max-width:none; margin:0;
-    pointer-events:auto !important; }
+    z-index:9; width:42px !important; max-width:none; margin:0;
+    pointer-events:none !important; }
   #stage #screenSocial .socTabs { min-height:42px; }
   #stage #screenSocial .socTab { height:auto; min-height:42px !important; }
   #stage .sheepFly { filter:none; backface-visibility:hidden; }
@@ -14716,6 +14721,37 @@
     body.miniUpright .screen { padding-bottom:max(10px,
       calc(6px + max(env(safe-area-inset-bottom,0px),
         var(--bottom-padding,0px)))) !important; }
+  }
+
+  /* ================= v5.1 每日挑戰開始鈕被切修復 =================
+     根因：矮橫屏（iPhone 橫拿約 402 高）面板可用高約 300px，
+     日期＋VS 頭像＋膠囊＋紀錄空狀態＋開始鈕合計約 360px，
+     面板 overflow:hidden 把最後的開始鈕整顆切掉，只剩頂邊一條。
+     本來紀錄區有 flex:1 1 auto 可吸收不足，但被權重較高的
+     `#stage #dailyRank { flex:0 0 auto }` 蓋掉，縮不下去。
+     修法：紀錄區改可縮小（不足時內部捲動）、開始鈕與上方
+     區塊固定不縮，任何高度都不會再被擠出框外；矮舞台再
+     把頭像、空狀態、間距收一級，讓內容完整一屏不用捲。 */
+  #stage .dailyPanel { justify-content:center; }
+  #stage .dailyPanel > :is(.dailyDate,.dailyVs,.dailyChips) {
+    flex:0 0 auto; }
+  #stage #dailyRank { flex:0 1 auto; min-height:0;
+    overflow-y:auto; }
+  #stage #btnDailyStart { flex:0 0 auto; }
+  @media (max-height:500px) and (orientation:landscape),
+         (max-width:500px) and (orientation:portrait) {
+    #stage .dailyPanel { gap:6px; padding:10px 16px; }
+    #stage .dailyDate { font-size:14px; line-height:1.15; }
+    #stage .dailySide { gap:4px; }
+    #stage .dailySide .vsAvatar {
+      width:clamp(56px,calc(16.5*var(--sh)),74px); }
+    #stage .dailySide .nm { font-size:15px; }
+    #stage .dailyVs .vsMark { font-size:30px; }
+    #stage .dailyChip { font-size:12.5px; padding:3px 12px; }
+    #stage #dailyRank .rankEmpty { flex-direction:row;
+      justify-content:center; padding:7px 14px; gap:8px; }
+    #stage #dailyRank .rankEmpty::before { width:22px; height:22px; }
+    #stage #btnDailyStart { min-height:44px; }
   }
 </style>
 </head>
@@ -48882,6 +48918,18 @@ ANNOUNCEMENTS.unshift(
     return dur;
   };
 })();
+
+/* ================= v5.1 帳號頁上面選單按不了 =================
+   根因：社交頁返回鈕的頂欄被全域 width:100% !important 撐滿
+   整列，先前又設 pointer-events:auto，透明頂欄蓋住同列的
+   主頁／成就／編輯／好友／私訊／排行六個分類鈕吃掉點擊
+   （返回鈕在欄內所以還能按）。改頂欄不吃點擊、寬度收回
+   返回鈕大小，分類鈕恢復可按，返回鈕照常。 */
+GAME_VERSION = "v5.1";
+ANNOUNCEMENTS.unshift(
+  "【v5.1 帳號頁選單修復】",
+  "帳號頁上面主頁、成就、編輯、好友、私訊、排行六個選單按不了修好了：先前有一條看不見的頂欄蓋住整列選單吃掉點擊，現在選單與返回鈕都能正常按。"
+);
 </script>
 </body>
 </html>
