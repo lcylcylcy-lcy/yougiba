@@ -14614,6 +14614,109 @@
     box-shadow:0 24px 54px rgba(2,4,20,.72),
       0 4px 14px rgba(2,4,20,.5),
       inset 0 1px 0 rgba(255,233,168,.3); }
+
+  /* ================= v5.0 按鈕觸控＋珠了個珠 iOS 效能 =================
+     社交選單按鈕觸控怪的根因群：
+     1) .socBtn 有斜切 clip-path，命中範圍被切成平行四邊形，
+        點角落沒反應；選單內按鈕取消 clip-path，整格可點。
+     2) 按鈕內 svg/span/img 是 click 目標、圖片可被拖曳，
+        目標統一回到按鈕本身。
+     3) 選單從左滑入 44px＋0.22s，手指瞄準時按鈕還在移動；
+        改短距離快滑入。
+     4) 按壓縮放 .96 會讓邊緣點按在放開時滑出按鈕外；
+        改 .97＋更快過渡，另有 JS 滑出救援（見檔尾）。
+     珠了個珠：盤面＋槽欄改依可用高度定寬（重開一局不再被切）、
+     側欄重開／選單並排；牌面拿掉逐張 filter/drop-shadow
+     （69 張各一個濾鏡層是 iOS 合成記憶體大戶），被壓住改透明度。 */
+  #stage button { touch-action:manipulation; cursor:pointer;
+    -webkit-user-select:none; user-select:none; }
+  #stage button :is(img,svg) { pointer-events:none;
+    -webkit-user-drag:none; }
+  #stage img { -webkit-user-drag:none; }
+  #stage button { transition:scale .08s ease, filter .08s ease,
+    border-color .12s ease, box-shadow .12s ease,
+    background-color .12s ease, opacity .12s ease; }
+  #stage button:active:not(:disabled) { scale:.97; }
+  /* 社交選單 */
+  #stage .socSheet .btns .socBtn { clip-path:none;
+    touch-action:manipulation; }
+  #stage .socSheet.compact {
+    animation:socSheetIn2 .16s ease-out both; }
+  @keyframes socSheetIn2 {
+    from { opacity:0; transform:translateX(-16px); }
+    to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #stage .socSheet.compact { animation:none; } }
+  #stage .socSheet.compact .btns .socBtn:active {
+    transform:none; filter:brightness(1.3); }
+  #stage .socSheetX { position:relative; width:38px; height:38px;
+    touch-action:manipulation; }
+  #stage .socSheetX::after { content:""; position:absolute;
+    inset:-8px; border-radius:50%; }
+  #stage .socDmItem .socAvatarWrap { cursor:pointer;
+    touch-action:manipulation; }
+  #stage .socDmItem .socAvatarWrap :is(img,.lvBadge) {
+    pointer-events:none; }
+  #stage .socMiniBtn.more { min-width:46px; min-height:40px; }
+  /* 珠了個珠版面：完整顯示，不切底 */
+  #stage .sheepWrap { height:100%; min-height:0; }
+  #stage .sheepMain { container-type:size; justify-content:center; }
+  #stage .sheepBoard, #stage .sheepSlot {
+    width:min(100%, calc(54*var(--sh)*1.75), 860px);
+    width:min(100%, calc((100cqh - 26px)*1.5), 860px); }
+  #stage .sheepSide { display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:auto auto auto auto 1fr;
+    align-content:start; overflow:hidden;
+    gap:clamp(5px,calc(1.4*var(--sh)),10px);
+    padding:clamp(9px,calc(2.2*var(--sh)),16px); }
+  #stage .sheepSide > :is(.sheepName,.sheepChips,.sheepTools,
+    .sheepHold) { grid-column:1 / -1; }
+  #stage .sheepName { font-size:clamp(20px,calc(5.2*var(--sh)),30px); }
+  #stage .sheepChips { gap:5px; }
+  #stage .sheepChip { padding:3px 9px;
+    font-size:clamp(11px,calc(2.8*var(--sh)),13px); }
+  #stage .sheepTool { min-height:clamp(42px,calc(10.5*var(--sh)),54px); }
+  #stage .sheepHoldCell { aspect-ratio:auto;
+    height:clamp(42px,calc(11*var(--sh)),58px); }
+  #stage .sheepStart, #stage .sheepMenuBtn {
+    align-self:end; margin-top:0; width:100%;
+    min-height:clamp(40px,calc(10*var(--sh)),52px); }
+  #stage .sheepMenuBtn { font-size:14px; letter-spacing:.18em; }
+  /* 珠了個珠效能：拿掉逐張濾鏡層 */
+  #stage .sheepTile .orbBall svg { filter:none; }
+  #stage .sheepTile.covered .face { filter:none; opacity:.55; }
+  #stage .sheepTile .face { transition:transform .08s ease-out; }
+  body.perfLow #titleBg { filter:none; }
+  #stage .sheepFly { contain:layout paint; will-change:transform; }
+  #stage .socDmItem .socAvatarWrap::after { content:"";
+    position:absolute; inset:-7px; border-radius:50%; }
+
+  /* 所有畫面底部防切排查：滿版（overflow:hidden）畫面的內容區
+     允許縮小而不是把底部按鈕擠出畫面；每個畫面底部保留
+     安全區／host bar 留白（直屏旋轉舞台時舞台底部＝螢幕左邊，
+     拼分直向則是物理底部）。彈層同樣留底部安全區。 */
+  #stage :is(#screenTitle,#screenChar,#screenSocial,
+    #screenChallenges,#screenStoryMap,#screenMap) > * {
+    min-height:0; }
+  #stage :is(.hubBody,.socBody,.socWrap,.chWrap,.growWrap,
+    .shopGrid,.achGrid,.rewardGrid,.eventGrid) { min-height:0; }
+  @media (orientation:landscape) {
+    #stage .screen { padding-bottom:max(10px,
+      calc(6px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)))) !important; }
+    #stage :is(.modal,.socSheetWrap,.gamePause,#rosterSheet,
+      #unlockSheet,#devPanel) { padding-bottom:max(14px,
+      calc(8px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)))); }
+  }
+  @media (orientation:portrait) {
+    #stage .screen { padding-bottom:max(10px,
+      calc(6px + env(safe-area-inset-left,0px))) !important; }
+    body.miniUpright .screen { padding-bottom:max(10px,
+      calc(6px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)))) !important; }
+  }
 </style>
 </head>
 <body>
@@ -14750,7 +14853,7 @@
 <div id="devPanel">
   <div class="panel">
     <h2>⚙ 開發者模式</h2>
-    <p>測試用開關，開著的時候上方 DEV 按鈕會亮金色。點招式直接試放（自動關面板）。</p>
+    <p>測試用開關。點招式直接試放（自動關面板）。</p>
     <div class="devGrid" id="devToggles"></div>
     <div class="devGrid" id="devActions"></div>
     <div class="devSec">基礎 12 招・點了直接放</div>
@@ -15361,7 +15464,11 @@ function saveSettings() {
    Android 從 tier 1 起步；主迴圈量測幀時，持續掉幀自動降級、順暢自動升回，
    畫質只小幅退讓、不糊成一團。高畫質開關關閉＝直接 tier 2 解析度。 */
 var IS_ANDROID = /Android/i.test(navigator.userAgent || "");
-var perfTier = IS_ANDROID ? 1 : 0;
+/* iOS Safari 合成記憶體吃緊（毛玻璃＋全屏 canvas 會被系統回收頁面），
+   與 Android 同樣從 tier 1 起步：關 backdrop-filter、DPR 上限 1.4 */
+var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var perfTier = (IS_ANDROID || IS_IOS) ? 1 : 0;
 var perfFrameMs = 16, perfEvalN = 0, perfLastChange = 0;
 function particleMul() { return perfTier >= 2 ? 0.4 : perfTier === 1 ? 0.65 : 1; }
 function partsCap() { return perfTier >= 2 ? 170 : perfTier === 1 ? 280 : 420; }
@@ -15377,7 +15484,7 @@ function perfTick(frameMs, now) {
   perfFrameMs = perfFrameMs * 0.92 + Math.min(frameMs, 100) * 0.08;
   if (++perfEvalN < 100 || now - perfLastChange < 2500) return;
   perfEvalN = 0;
-  var floor = IS_ANDROID ? 1 : 0;
+  var floor = (IS_ANDROID || IS_IOS) ? 1 : 0;
   if (perfFrameMs > 21 && perfTier < 2) { perfTier++; perfLastChange = now; applyPerf(); }
   else if (perfFrameMs < 12.5 && perfTier > floor) { perfTier--; perfLastChange = now; applyPerf(); }
 }
@@ -26116,6 +26223,7 @@ function buildBgAlt(g) {
 }
 
 /* ---------- 尺寸 ---------- */
+var lastResizeKey = "";
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, dprCap());
   /* 與 CSS portrait media query 同步判定，避免兩邊不一致 */
@@ -26123,10 +26231,18 @@ function resize() {
   if (rotated) {
     /* 舞台旋轉呈現：遊戲寬 = viewport 高、遊戲高 = viewport 寬 */
     W = window.innerHeight; H = window.innerWidth;
+  } else {
+    W = window.innerWidth; H = window.innerHeight;
+  }
+  /* iOS 工具列收放／效能分級會反覆觸發 resize，尺寸沒變就不要
+     重配 canvas＋重建背景（每重配一次就是一整張全屏圖的記憶體 churn） */
+  var key = W + "x" + H + "@" + DPR + (rotated ? "r" : "");
+  if (key === lastResizeKey && canvas.width > 0) return;
+  lastResizeKey = key;
+  if (rotated) {
     stageEl.style.width = W + "px";
     stageEl.style.height = H + "px";
   } else {
-    W = window.innerWidth; H = window.innerHeight;
     stageEl.style.width = "";
     stageEl.style.height = "";
   }
@@ -30678,7 +30794,7 @@ var lastTs = 0;
     }
     e.preventDefault();
   }, { passive: false });
-  if (IS_ANDROID) document.body.classList.add("perfLow");
+  if (IS_ANDROID || IS_IOS) document.body.classList.add("perfLow");
 })();
 
 function frame(ts) {
@@ -30703,6 +30819,14 @@ function frame(ts) {
   /* 拼分／地圖畫面不透明蓋住戰鬥場：背後 canvas 整幀重繪純浪費，
      直接跳過物理與繪製，把幀預算全留給拖珠與地圖慣性捲動。 */
   if (document.body.classList.contains("miniUpright")) {
+    if (typeof mpTick === "function") mpTick(rawDt);
+    return;
+  }
+  /* 選單／大廳／活動頁是不透明畫面，背後戰鬥場整幀重繪純浪費：
+     iOS 上全屏 canvas 60fps 重畫＋毛玻璃取樣是記憶體與發熱主因，
+     珠了個珠玩到一半被系統回收頁面（重複發生問題）就是這樣來的。
+     選單開著只跑多人 tick，進戰鬥 menuOpen=false 立刻恢復繪製。 */
+  if (menuOpen) {
     if (typeof mpTick === "function") mpTick(rawDt);
     return;
   }
@@ -30888,6 +31012,13 @@ function closeResult() {
   el._closeT = setTimeout(function () { el.classList.remove("closing"); }, 330);
 }
 function showScreen(id) {
+  /* 換畫面清殘留：社交選單彈層／DEV 面板若還開著會蓋住新畫面，
+     第一下點擊被它們吃掉（社交選單有時點不開就是殘留彈層在擋） */
+  document.querySelectorAll(".socSheetWrap").forEach(function (w) {
+    w.remove();
+  });
+  var dpResidue = document.getElementById("devPanel");
+  if (dpResidue) dpResidue.classList.remove("open");
   ["screenTitle", "screenMode", "screenChar", "screenStage", "screenMulti",
    "screenChallenges", "screenStoryMap",
    "screenCpu", "screenDaily", "screenMini", "screenMap", "screenAchieve",
@@ -32861,16 +32992,20 @@ document.getElementById("battleMenuPanel").addEventListener("click", function (e
   setBattleMenu(false);
 });
 /* 暫停中點面板外：關選單並吃掉這一下，不誤觸搖桿／靈魂盤／其他按鈕 */
-var bmSwallowClickT = 0;
+var bmSwallowClickT = 0, bmSwallowX = -999, bmSwallowY = -999;
 document.addEventListener("pointerdown", function (e) {
   if (!battleMenuEl.classList.contains("open")) return;
   if (e.target.closest && e.target.closest("#battleMenu")) return;
   e.preventDefault(); e.stopPropagation();
-  bmSwallowClickT = performance.now() + 450;
+  bmSwallowClickT = performance.now() + 400;
+  bmSwallowX = e.clientX; bmSwallowY = e.clientY;
   uiTone(520); setBattleMenu(false);
 }, true);
 document.addEventListener("click", function (e) {
+  /* 只吃掉同一次點按產生的 click（位置相近）；快速改點別顆
+     按鈕不該被 400ms 窗口誤吞 */
   if (performance.now() < bmSwallowClickT &&
+      Math.hypot(e.clientX - bmSwallowX, e.clientY - bmSwallowY) < 56 &&
       !(e.target.closest && e.target.closest("#battleMenu"))) {
     e.preventDefault(); e.stopPropagation();
   }
@@ -38873,6 +39008,9 @@ function socSetMsg(msg) {
 }
 function renderSocial() {
   socChatStop();
+  /* 切分頁／重繪時清掉好友選單彈層，不讓它蓋著新內容吃點擊 */
+  document.querySelectorAll("#screenSocial > .socSheetWrap")
+    .forEach(function (w) { w.remove(); });
   document.querySelectorAll("#socTabs .socTab").forEach(function (b) {
     b.classList.toggle("on", b.getAttribute("data-soc") === socTab);
   });
@@ -39439,6 +39577,9 @@ function socStartSocialPoll() {
         document.getElementById("socBody").contains(ae) &&
         ae.id !== "socDmSearch";
       if (typing) return;
+      /* 手指正按著社交頁按鈕時不要整區重繪，按鈕被換掉 click 會消失 */
+      if (typeof uiPointerBusyIn === "function" &&
+          uiPointerBusyIn(document.getElementById("socBody"))) return;
       if (socTab === "friends") renderSocFriends(
         document.getElementById("socBody"), true);
       else if (socTab === "chat") socRefreshDmList();
@@ -39618,8 +39759,16 @@ function socConfirmSheet(title, entry, buttons, opts) {
     "</div></div>";
   host.appendChild(wrap);
   function close() { wrap.remove(); }
+  /* 點選單外關閉：按下與放開都在背景上才算。手指按在按鈕上
+     微微滑出選單外放開時，click 目標會變成共同祖先 wrap，
+     舊寫法會把這種「按鈕沒按到」誤判成點外面直接關選單。 */
+  var downOnWrap = false;
+  wrap.addEventListener("pointerdown", function (e) {
+    downOnWrap = e.target === wrap;
+  });
   wrap.addEventListener("click", function (e) {
-    if (e.target === wrap) close();
+    if (e.target === wrap && downOnWrap) close();
+    downOnWrap = false;
   });
   wrap.querySelectorAll("[data-sheet]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -40353,6 +40502,10 @@ function socMountChat(container, entry, opts) {
       acctEsc(m.text || "") + likeHTML(m) + acts + mt + "</div>";
   }
   function paint(forceBottom) {
+    /* 每 3 秒重繪訊息區：手指正按著訊息按鈕就跳過這輪，
+       不然按鈕在指下被換掉、click 消失（按了沒反應） */
+    if (!forceBottom && typeof uiPointerBusyIn === "function" &&
+        uiPointerBusyIn(msgs)) return;
     var nearBottom = first || forceBottom ||
       msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
     var html = "", lastDay = "";
@@ -41063,17 +41216,9 @@ function eventHTML() {
     else { wrap.insertBefore(jump, wrap.firstChild);
       wrap.insertBefore(jumpSec, jump); }
   }
-  var floatBtn = document.createElement("button");
-  floatBtn.id = "devFloat"; floatBtn.type = "button";
-  floatBtn.textContent = "⚙ DEV";
-  floatBtn.setAttribute("aria-label", "開發者模式");
-  floatBtn.addEventListener("click", function () { openDev(); });
-  document.getElementById("stage").appendChild(floatBtn);
-  setInterval(function () {
-    floatBtn.classList.toggle("show",
-      typeof devUnlocked !== "undefined" && devUnlocked &&
-      !document.getElementById("devPanel").classList.contains("open"));
-  }, 400);
+  /* DEV 浮動鈕已移除：解鎖後常駐右下角會擋住各頁按鈕
+     （社交選單、珠了個珠選單鈕都中過），入口保留戰鬥選單
+     與設定列即可，不留殘影。 */
   var devRow = document.getElementById("setDevRow");
   if (devRow) devRow.addEventListener("click", function () {
     if (typeof closeSettings === "function") closeSettings();
@@ -48050,6 +48195,11 @@ ANNOUNCEMENTS.unshift(
         window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       done(); return 0;
     }
+    /* 連點多指同時飛太多顆會在 iOS 疊出大量合成層；超過上限
+       直接落格（邏輯已入槽，飛珠只是視覺），不擋輸入 */
+    if (wrap.querySelectorAll(".sheepFly").length >= 6) {
+      done(); return 0;
+    }
     var to = sheepLocalRect(cell, wrap);
     var fly = document.createElement("div");
     fly.className = "sheepFly";
@@ -48102,6 +48252,7 @@ ANNOUNCEMENTS.unshift(
     var wrap = document.querySelector("#hubBody .sheepWrap");
     var slotEl = wrap && wrap.querySelector(".sheepSlot");
     if (!slotEl) return;
+    if (slotEl.querySelectorAll(".sheepGhost").length >= 9) return;
     var cells = slotEl.querySelectorAll(".sheepCell");
     indices.forEach(function (idx) {
       var cell = cells[idx];
@@ -48556,6 +48707,181 @@ ANNOUNCEMENTS.unshift(
   "【v4.9 好友選單從左邊出來】",
   "點左邊好友頭像後，三點選單改從左邊滑出來、貼在好友列這一側，不用再跳到畫面另一端；選單照樣懸空浮著，不擠壓私訊面板，點選單外或右上角叉叉即可關閉。"
 );
+
+/* ================= v5.0 按鈕觸控偵錯＋珠了個珠 iOS 崩潰 =================
+   社交選單按鈕觸控怪，逐項根因與修法：
+   - 選單按鈕 clip-path 切命中、滑入動畫移動目標、點外面誤判
+     （手指從按鈕滑出放開被當點背景關閉）：CSS＋socConfirmSheet 已修。
+   - 社交每 20 秒／私訊每 3 秒整區重繪，按住的按鈕被換掉、
+     click 消失：重繪前檢查手指是否正按著（uiPointerBusyIn）。
+   - 按壓縮放＋手指微滑，放開點落在按鈕外幾 px 就沒反應：
+     下方「滑出救援」在小範圍內補送 click。
+   - 點頭像開選單後，同一位置快速再點會穿透到選單按鈕
+     （可能誤觸刪除／封鎖）：同位置不同按鈕 260ms 內擋下。
+   珠了個珠 iOS「重複發生問題」：選單開著時背後戰鬥 canvas
+   不再 60fps 重畫、iOS 比照 Android 從效能 tier 1 起步
+   （關毛玻璃、DPR 上限）、resize 尺寸沒變不重配 canvas、
+   牌面拿掉逐張 filter、飛珠／殘影數量設上限；
+   盤面與側欄改依可用高度排版，重開一局完整顯示不切底。 */
+GAME_VERSION = "v5.0";
+ANNOUNCEMENTS.unshift(
+  "【v5.0 按鈕觸控＋珠了個珠穩定】",
+  "社交選單按鈕觸控修好：整格都能點、選單滑入不再移動目標、手指微滑出按鈕外也算數、點頭像開選單不會穿透誤觸選單按鈕，私訊與好友列表更新時不會把正按著的按鈕換掉。珠了個珠在 iOS 不再容易崩潰：選單頁面不再讓背後戰鬥畫面空轉重畫，牌面與飛珠的圖層用量大幅降低；盤面、槽欄與右側欄依畫面高度排版，重開一局與選單完整顯示、不再被切掉。社交選單有時點不開也修好：殘留彈層換頁自動清掉、點頭像永遠放行；開發者浮動鈕殘留移除，不再擋住各頁按鈕。所有畫面底部防切排查完成：滿版畫面內容可縮、底部保留安全區，彈層也不貼底被切。"
+);
+(function buttonTouchFix() {
+  var down = null;         /* {btn,x,y,t,id} 目前按住的按鈕 */
+  var lastClick = null;    /* {btn,x,y,t} 上一次 click */
+  var rescueBypassT = 0;
+  function btnOf(e) {
+    var t = e.target;
+    if (!t || !t.closest) return null;
+    var b = t.closest("button");
+    if (!b || b.disabled) return null;
+    return b;
+  }
+  function exempt(b) {
+    /* 連點型／拖曳型控制不套用救援與穿透保護：
+       珠了個珠牌與暫存（連點每下都要算）、開始字珠（拖珠） */
+    return b.classList.contains("sheepTile") ||
+      b.classList.contains("sheepHoldCell") ||
+      b.classList.contains("startOrb") ||
+      b.hasAttribute("data-sheep") ||
+      b.hasAttribute("data-sheep-hold");
+  }
+  /* 社交重繪守衛：手指正按在 el 裡面就回 true */
+  window.uiPointerBusyIn = function (el) {
+    return !!(down && el && down.btn.isConnected &&
+      el.contains(down.btn));
+  };
+  document.addEventListener("pointerdown", function (e) {
+    if (e.isPrimary === false) return;
+    var b = btnOf(e);
+    down = b ? { btn: b, x: e.clientX, y: e.clientY,
+                 t: performance.now(), id: e.pointerId,
+                 avatar: !!(e.target.closest &&
+                   e.target.closest(".socAvatarWrap")) } : null;
+  }, true);
+  document.addEventListener("pointerup", function (e) {
+    var d = down;
+    down = null;
+    if (!d || e.pointerId !== d.id) return;
+    var b = d.btn;
+    if (!b.isConnected || b.disabled || exempt(b)) return;
+    /* 按在頭像上是開社交選單，滑出救援補送整列 click 會變成
+       切換對話、選單反而點不開，這種不救援 */
+    if (d.avatar) return;
+    if (performance.now() - d.t > 700) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 26) return;
+    /* 放開還在按鈕上：原生 click 會自己來，不用補 */
+    if (btnOf(e) === b) return;
+    /* 放開點在按鈕外擴 14px 內：微滑／按壓縮放造成的落空，補送 */
+    var r = b.getBoundingClientRect();
+    if (e.clientX < r.left - 14 || e.clientX > r.right + 14 ||
+        e.clientY < r.top - 14 || e.clientY > r.bottom + 14) return;
+    rescueBypassT = performance.now() + 80;
+    b.click();
+  }, true);
+  ["pointercancel", "blur"].forEach(function (tn) {
+    window.addEventListener(tn, function () { down = null; }, true);
+  });
+  /* 穿透保護：同位置、260ms 內、不同按鈕的第二次 click 擋下
+     （畫面／選單在手指底下換掉時，快速再點不誤觸新按鈕） */
+  document.addEventListener("click", function (e) {
+    if (e.detail === 0) return;              /* 鍵盤 click 不擋 */
+    if (e.target.closest && e.target.closest(".socAvatarWrap")) {
+      lastClick = null; return;   /* 點頭像開選單永遠放行 */
+    }
+    var b = btnOf(e);
+    if (!b || exempt(b)) { lastClick = null; return; }
+    var now = performance.now();
+    if (lastClick && lastClick.btn !== b &&
+        now - lastClick.t < 260 &&
+        now > rescueBypassT &&
+        Math.hypot(e.clientX - lastClick.x,
+                   e.clientY - lastClick.y) < 44) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    lastClick = { btn: b, x: e.clientX, y: e.clientY, t: now };
+  }, true);
+})();
+
+/* 珠了個珠入欄動畫高幀：所有飛珠共用一條 rAF 迴圈批次寫
+   transform（連點多顆也不各跑一條），牌面底淡出併入同一迴圈
+   不再另開 WAAPI；槽格位置快取，點牌當下不強制重排版。
+   飛珠元素 contain＋will-change，合成層只動 transform/opacity。 */
+(function sheepFlySmooth() {
+  var flies = [], rafId = 0, cellCache = null, cellCacheKey = "";
+  function loop(ts) {
+    rafId = 0;
+    for (var i = flies.length - 1; i >= 0; i--) {
+      var f = flies[i];
+      if (!f.el.isConnected) { flies.splice(i, 1); f.done(); continue; }
+      if (f.t0 == null) f.t0 = ts;
+      var t = Math.min(1, (ts - f.t0) / f.dur);
+      var e = t < 0.5 ? 4 * t * t * t
+        : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      var u = 1 - e;
+      var x = 2 * u * e * f.cx + e * e * f.dx;
+      var y = 2 * u * e * f.cy + e * e * f.dy;
+      var sc = 1 + (f.sc - 1) * e;
+      f.el.style.transform = "translate3d(" + x.toFixed(2) + "px," +
+        y.toFixed(2) + "px,0) scale(" + sc.toFixed(4) + ")";
+      if (f.bg) f.bg.style.opacity =
+        String(Math.max(0, 1 - t / 0.45));
+      if (t >= 1) {
+        flies.splice(i, 1);
+        f.el.remove();
+        f.done();
+      }
+    }
+    if (flies.length && !rafId)
+      rafId = requestAnimationFrame(loop);
+  }
+  sheepFly = function (from, type, cellIdx, done) {
+    var wrap = document.querySelector("#hubBody .sheepWrap");
+    if (!wrap || !from ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      done(); return 0;
+    }
+    if (flies.length >= 6) { done(); return 0; }
+    var key = wrap.clientWidth + "x" + wrap.clientHeight;
+    if (key !== cellCacheKey) {
+      cellCacheKey = key;
+      cellCache = Array.prototype.map.call(
+        wrap.querySelectorAll(".sheepCell"), function (c) {
+          return sheepLocalRect(c, wrap);
+        });
+    }
+    var to = cellCache[cellIdx];
+    if (!to) { done(); return 0; }
+    var fly = document.createElement("div");
+    fly.className = "sheepFly";
+    fly.innerHTML = '<span class="faceBg"></span>' + sheepOrbHTML(type);
+    fly.style.left = from.x + "px"; fly.style.top = from.y + "px";
+    fly.style.width = from.w + "px"; fly.style.height = from.h + "px";
+    wrap.appendChild(fly);
+    var dx = to.x + to.w / 2 - (from.x + from.w / 2);
+    var dy = to.y + to.h / 2 - (from.y + from.h / 2);
+    var dist = Math.hypot(dx, dy);
+    var lift = Math.max(10, Math.min(34, dist * 0.09));
+    var dur = Math.round(Math.max(270, Math.min(390, 240 + dist * 0.22)));
+    var rec = { el: fly, bg: fly.querySelector(".faceBg"),
+      t0: null, dur: dur, dx: dx, dy: dy,
+      cx: dx / 2, cy: dy / 2 - lift * 2,
+      sc: (to.w * 0.90) / Math.max(1, from.w * 0.82),
+      done: done };
+    flies.push(rec);
+    if (!rafId) rafId = requestAnimationFrame(loop);
+    /* 保底：分頁切換 rAF 停擺時也要落格結算 */
+    setTimeout(function () {
+      var i = flies.indexOf(rec);
+      if (i >= 0) { flies.splice(i, 1); fly.remove(); done(); }
+    }, dur + 260);
+    return dur;
+  };
+})();
 </script>
 </body>
 </html>
