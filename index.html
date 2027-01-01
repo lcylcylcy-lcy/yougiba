@@ -14759,6 +14759,256 @@
     #stage #dailyRank .rankEmpty::before { width:22px; height:22px; }
     #stage #btnDailyStart { min-height:44px; }
   }
+
+  /* ================= v5.5 第二章冰封城堡（地圖＋2-2 滑珠樣本） =================
+     冰藍＋金幣配色與第一章夜市暖色區隔；右下小條／詳情面板沿用
+     第一章版式只換色，滑珠盤面全屏、資訊放右欄。 */
+  #stage .smDetail.iceDetail {
+    background:linear-gradient(180deg,rgba(16,52,86,.96),
+      rgba(8,24,48,.97));
+    border-color:rgba(150,220,255,.85);
+    box-shadow:0 14px 34px rgba(2,10,28,.65),
+      inset 0 1px 0 rgba(220,245,255,.35); }
+  #stage .smDetail.iceDetail .smMiniInfo {
+    background:rgba(10,34,64,.6);
+    border-color:rgba(150,220,255,.4); }
+  #stage .smDetail.iceDetail .smMiniInfo .ch { color:#bfeaff; }
+  #stage .smDetail.iceDetail .smMiniInfo .stageNo {
+    background:linear-gradient(180deg,#e8fbff,#8fd8f7);
+    border-color:rgba(255,255,255,.9); color:#0a2c4a; }
+  #stage .smDetail.iceDetail .smMiniInfo .prog {
+    color:rgba(191,234,255,.92); }
+  #stage .smDetail.iceDetail .smMiniInfo .chev { color:#bfeaff; }
+  #stage .smDetail.iceDetail .smMiniDots i {
+    border-radius:38% 38% 46% 46%;
+    background:rgba(150,200,240,.22);
+    border-color:rgba(210,240,255,.5); }
+  #stage .smDetail.iceDetail .smMiniDots i.on {
+    background:radial-gradient(circle at 38% 30%,#fff6d6,#f0cd72 62%,
+      #c99b3f);
+    border-color:#ffe9a8; box-shadow:0 0 8px rgba(240,205,114,.9); }
+  #stage .smDetail.iceDetail .smMiniDots i.cur {
+    background:radial-gradient(circle at 38% 30%,#ffffff,#7fd4f7 60%,
+      #2b8fc7);
+    border-color:#e8fbff; box-shadow:0 0 10px rgba(127,212,247,1); }
+  #stage .smSheet.iceSheet {
+    background:linear-gradient(180deg,rgba(16,52,86,.97),
+      rgba(7,20,44,.98) 34%);
+    border-color:rgba(150,220,255,.85); }
+  #stage .smSheet.iceSheet .smSheetTab.on {
+    border-color:#8fd8f7; color:#d8f4ff;
+    background:rgba(127,212,247,.16);
+    box-shadow:0 0 12px rgba(127,212,247,.35); }
+  #stage .smSheet.iceSheet .smSheetClose { color:#bfeaff;
+    border-color:rgba(150,220,255,.55); }
+  #stage .smSheet.iceSheet .smStageRow.cur {
+    border-color:rgba(143,216,247,.9);
+    background:rgba(127,212,247,.14); }
+  #stage .smSheet.iceSheet .smStageRow .no { color:#bfeaff; }
+  #stage .smSheet.iceSheet .smLamp {
+    border-radius:38% 38% 46% 46%;
+    background:rgba(150,200,240,.22);
+    border-color:rgba(210,240,255,.5); }
+  #stage .smSheet.iceSheet .smLamp.on {
+    background:radial-gradient(circle at 38% 30%,#fff6d6,#f0cd72 62%,
+      #c99b3f);
+    border-color:#ffe9a8; box-shadow:0 0 8px rgba(240,205,114,.9); }
+  #stage .smSheet.iceSheet .smLamp.cur {
+    background:radial-gradient(circle at 38% 30%,#ffffff,#7fd4f7 60%,
+      #2b8fc7);
+    border-color:#e8fbff; box-shadow:0 0 10px rgba(127,212,247,1); }
+  #stage .smSheet.iceSheet .smStageDetail {
+    background:rgba(6,20,42,.62);
+    border-color:rgba(150,220,255,.35); }
+  #stage .smSheet.iceSheet .smDRow .lb { color:#bfeaff; }
+  #stage .smSheet.iceSheet .smTag { color:#d8f4ff;
+    background:rgba(127,212,247,.13);
+    border-color:rgba(150,220,255,.45); }
+
+  /* ---- 2-2 冰面滑珠：全屏盤面＋右欄 ---- */
+  #stage .icePuzzle { position:absolute; inset:0; z-index:9;
+    display:flex; flex-direction:column; box-sizing:border-box;
+    padding:calc(var(--headPad) + env(safe-area-inset-top,0px))
+      clamp(12px,calc(2.6*var(--sw)),30px)
+      calc(10px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)));
+    background:
+      radial-gradient(70% 46% at 22% -6%, rgba(94,234,212,.20),
+        rgba(94,234,212,0) 70%),
+      radial-gradient(60% 40% at 84% 0%, rgba(127,212,247,.18),
+        rgba(127,212,247,0) 70%),
+      linear-gradient(180deg,#081a3d 0%,#0e3560 52%,#0a2a4e 100%);
+    animation:smSheetIn .2s ease-out both; }
+  #stage .icePuzzle[hidden] { display:none; }
+  #stage .iceTop { flex:0 0 42px; position:relative;
+    display:flex; align-items:center; }
+  #stage .iceMenuBtn { flex:0 0 auto; min-width:64px; min-height:38px;
+    font:inherit; font-size:14px; font-weight:900;
+    letter-spacing:.14em; cursor:pointer; color:#e8fbff;
+    border-radius:999px; background:rgba(10,34,64,.72);
+    border:1.5px solid rgba(150,220,255,.6);
+    -webkit-tap-highlight-color:transparent; }
+  #stage .iceMenuBtn:active { background:rgba(127,212,247,.25); }
+  #stage .iceTitle { position:absolute; left:0; right:0; top:50%;
+    transform:translateY(-50%); margin:0; text-align:center;
+    font-size:17px; font-weight:900; letter-spacing:.2em;
+    color:#fff; pointer-events:none;
+    text-shadow:0 2px 14px rgba(43,143,199,.8); }
+  #stage .iceTop .coinChip { margin-left:auto; flex:0 0 auto;
+    pointer-events:none; }
+  #stage .iceMain { flex:1 1 auto; min-height:0; display:flex;
+    align-items:center; justify-content:center;
+    gap:clamp(12px,calc(2.4*var(--sw)),30px); }
+  #stage .iceBoardWrap { position:relative; flex:0 1 auto;
+    width:min(calc(62*var(--sw)), calc(104*var(--sh)), 880px);
+    aspect-ratio:8/5; }
+  #stage .iceBoard { position:absolute; inset:0; overflow:hidden;
+    border-radius:18px; touch-action:none;
+    background:
+      radial-gradient(90% 120% at 50% 0%, rgba(210,240,255,.30),
+        rgba(210,240,255,0) 55%),
+      linear-gradient(160deg,#bfe6f7 0%,#7fc4e8 46%,#4f97c4 100%);
+    border:2px solid rgba(232,251,255,.9);
+    box-shadow:inset 0 0 0 2px rgba(43,120,180,.45),
+      inset 0 -26px 40px rgba(10,60,110,.35),
+      0 22px 48px rgba(2,10,28,.55); }
+  #stage .iceCells { position:absolute; inset:0; display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(5,1fr); }
+  #stage .iceCell { position:relative;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.34); }
+  #stage .iceCell.alt { background:rgba(255,255,255,.10); }
+  #stage .iceCell .startRing { position:absolute; inset:16%;
+    border-radius:50%; border:2.5px dashed rgba(10,60,110,.45); }
+  #stage .iceBlock { position:absolute; inset:3% 5%;
+    clip-path:polygon(50% 0,86% 24%,98% 76%,76% 100%,24% 100%,
+      2% 76%,14% 24%);
+    background:linear-gradient(160deg,#ffffff 0%,#d8f2fd 34%,
+      #6fb6de 76%,#3d84b8 100%);
+    filter:drop-shadow(0 4px 5px rgba(8,60,110,.45)); }
+  #stage .iceBlock::after { content:""; position:absolute; inset:0;
+    background:linear-gradient(115deg,rgba(255,255,255,.75) 0 18%,
+      rgba(255,255,255,0) 42%); }
+  #stage .iceCrack { position:absolute; inset:6%;
+    color:rgba(8,44,84,.78); }
+  #stage .iceCrack svg { width:100%; height:100%; display:block; }
+  #stage .iceKey { position:absolute; inset:10%; color:#f5b921;
+    filter:drop-shadow(0 3px 7px rgba(120,72,0,.55));
+    animation:iceKeyFloat 1.6s ease-in-out infinite; }
+  #stage .iceKey svg { width:100%; height:100%; display:block; }
+  @keyframes iceKeyFloat {
+    0%,100% { transform:translateY(0) rotate(-6deg); }
+    50% { transform:translateY(-7%) rotate(5deg); } }
+  #stage .iceTrail { position:absolute; border-radius:999px;
+    background:rgba(255,255,255,.55); pointer-events:none;
+    transform-origin:left center; }
+  #stage .iceOrb { position:absolute; left:0; top:0; width:12.5%;
+    aspect-ratio:1; z-index:3; pointer-events:none;
+    will-change:transform; }
+  #stage .iceOrb .body { position:absolute; inset:9%;
+    border-radius:50%;
+    background:radial-gradient(circle at 36% 28%,#ffffff 0 26%,
+      #eef6ff 55%,#b9d4f2 100%);
+    border:2px solid rgba(120,170,220,.85);
+    box-shadow:0 8px 16px rgba(8,44,84,.4),
+      inset 0 -8px 14px rgba(120,170,220,.5); }
+  #stage .iceOrb .eye { position:absolute; top:38%; width:9%;
+    height:13%; border-radius:50%; background:#173a5e; }
+  #stage .iceOrb .eye.l { left:34%; }
+  #stage .iceOrb .eye.r { right:34%; }
+  #stage .iceOrb .cheek { position:absolute; top:54%; width:15%;
+    height:9%; border-radius:50%; background:rgba(255,150,190,.65); }
+  #stage .iceOrb .cheek.l { left:20%; }
+  #stage .iceOrb .cheek.r { right:20%; }
+  #stage .iceOrb.bump .body { animation:iceBump .22s ease-out; }
+  @keyframes iceBump {
+    35% { transform:scale(.88,1.06); } }
+  #stage .iceOrb.fall .body { transition:transform .34s ease-in,
+      opacity .34s ease-in;
+    transform:scale(.25) translateY(30%); opacity:0; }
+  #stage .iceSide { flex:0 0 auto; display:flex;
+    flex-direction:column; align-items:center;
+    gap:clamp(8px,calc(1.8*var(--sh)),16px); }
+  #stage .iceGoal { display:flex; align-items:center; gap:9px;
+    padding:7px 16px 7px 11px; border-radius:999px; color:#fff;
+    font-size:15px; font-weight:900; letter-spacing:.1em;
+    background:rgba(10,34,64,.72);
+    border:1.5px solid rgba(240,205,114,.75);
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #stage .iceGoal .k { width:24px; height:24px; color:#f5b921;
+    display:block; }
+  #stage .iceGoal .k svg { width:100%; height:100%; display:block; }
+  #stage .iceSteps { color:#d8f4ff; font-size:14px; font-weight:900;
+    letter-spacing:.12em; font-variant-numeric:tabular-nums;
+    white-space:nowrap; text-shadow:0 2px 10px rgba(8,44,84,.8); }
+  #stage .iceSteps b { color:#fff; font-size:19px; }
+  #stage .icePad { display:grid; gap:6px;
+    grid-template-columns:repeat(3,52px);
+    grid-template-rows:repeat(3,52px); }
+  #stage .icePadBtn { font:inherit; cursor:pointer; color:#e8fbff;
+    display:grid; place-items:center; border-radius:15px;
+    background:rgba(10,34,64,.72);
+    border:1.5px solid rgba(150,220,255,.55);
+    -webkit-tap-highlight-color:transparent; touch-action:none; }
+  #stage .icePadBtn svg { width:24px; height:24px; display:block; }
+  #stage .icePadBtn:active { background:rgba(127,212,247,.35);
+    transform:scale(.94); }
+  #stage .icePadBtn.up { grid-area:1/2; }
+  #stage .icePadBtn.left { grid-area:2/1; }
+  #stage .icePadBtn.right { grid-area:2/3; }
+  #stage .icePadBtn.down { grid-area:3/2; }
+  #stage .iceResetBtn { min-width:104px; min-height:42px;
+    font:inherit; font-size:14.5px; font-weight:900;
+    letter-spacing:.16em; cursor:pointer; color:#0a2c4a;
+    border-radius:999px; border:1.5px solid rgba(255,255,255,.9);
+    background:linear-gradient(180deg,#e8fbff,#8fd8f7);
+    box-shadow:0 10px 24px rgba(2,10,28,.45);
+    -webkit-tap-highlight-color:transparent; }
+  #stage .iceResetBtn:active { transform:translateY(1px); }
+  #stage .iceClear { position:absolute; inset:0; z-index:4;
+    display:grid; place-items:center; padding:16px;
+    box-sizing:border-box; background:rgba(4,16,38,.55);
+    animation:smSheetIn .2s ease-out both; }
+  #stage .iceClear[hidden] { display:none; }
+  #stage .iceClearCard { width:min(340px,94%); text-align:center;
+    padding:22px 22px 18px; border-radius:22px; color:#fff;
+    background:linear-gradient(180deg,rgba(22,70,116,.97),
+      rgba(9,32,64,.98));
+    border:2px solid rgba(240,205,114,.9);
+    box-shadow:0 26px 60px rgba(2,10,28,.7),
+      inset 0 1px 0 rgba(255,246,214,.4); }
+  #stage .iceClearCard .k { width:58px; height:58px; margin:0 auto;
+    color:#f5b921;
+    filter:drop-shadow(0 6px 14px rgba(120,72,0,.6)); }
+  #stage .iceClearCard .k svg { width:100%; height:100%;
+    display:block; }
+  #stage .iceClearCard h3 { margin:8px 0 2px; font-size:23px;
+    font-weight:900; letter-spacing:.18em; }
+  #stage .iceClearCard .st { font-size:14px; font-weight:800;
+    color:#d8f4ff; font-variant-numeric:tabular-nums; }
+  #stage .iceClearBtns { display:flex; gap:10px; margin-top:16px; }
+  #stage .iceClearBtns button { flex:1 1 0; min-height:46px;
+    font:inherit; font-size:15px; font-weight:900;
+    letter-spacing:.14em; cursor:pointer; border-radius:13px;
+    -webkit-tap-highlight-color:transparent; }
+  #stage .iceClearBtns .again { color:#e8fbff;
+    background:rgba(10,34,64,.8);
+    border:1.5px solid rgba(150,220,255,.65); }
+  #stage .iceClearBtns .back { color:#2a1e05;
+    background:linear-gradient(180deg,#ffe9a8,#f0cd72);
+    border:1.5px solid rgba(255,246,214,.95); }
+  @media (max-height:500px) and (orientation:landscape),
+         (max-width:500px) and (orientation:portrait) {
+    #stage .icePad { grid-template-columns:repeat(3,44px);
+      grid-template-rows:repeat(3,44px); }
+    #stage .iceGoal { font-size:13.5px; padding:5px 13px 5px 9px; }
+    #stage .iceResetBtn { min-height:38px; min-width:92px; }
+    #stage .iceTitle { font-size:15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #stage .iceKey, #stage .icePuzzle, #stage .iceClear {
+      animation:none; }
+  }
 </style>
 </head>
 <body>
@@ -48783,6 +49033,1223 @@ ANNOUNCEMENTS.unshift(
   "【v5.4 退出檢查】",
   "多人對戰對手開選單暫停時會一直等他回來，不會自己恢復；如果對手退出戰鬥或離線，就直接返回主畫面。珠了個珠被蓋住的牌改成變暗不透明，不再透出後面的牌，盤面更好看清。"
 );
+
+/* ================= v5.5 第二章・冰封城堡（第一批樣本） =================
+   照企劃草案「冰封城堡・撒幣王座」先做地圖一屏＋2-2 冰面滑珠
+   可玩樣本：城堡剖面地圖可左右滑、五地標城門／冰湖／金庫／
+   雪人庭／王座廳，詳情小條右下、點關下方按鈕玩，沿用第一章
+   版式。2-1／2-3／2-4／2-5 尚未製作，一律標未解鎖不假裝完成；
+   2-2 推一下滑到底撞冰塊才停、拿鑰匙通關，掉進裂冰立刻重來
+   不扣血，可重玩，選單可暫停退出。樣本批第二章不綁第一章
+   通關門檻，方便直接測手感；正式章節再綁進度。 */
+GAME_VERSION = "v5.5";
+ANNOUNCEMENTS.unshift(
+  "【v5.5 第二章・冰封城堡樣本】",
+  "第二章先開放地圖與 2-2 冰面滑珠一關樣本：挑戰中心或主線地圖詳情選第二章，進冰封城堡剖面地圖，左右滑看城門、冰湖、金庫、雪人庭、王座廳五個地標；點冰湖、下方按開始 2-2，推一下凡石會滑到底、撞到冰塊才停，滑到鑰匙通關，掉進裂冰立刻重來不扣血，通關可重玩。2-1、2-3、2-4、2-5 還在製作中，先標未解鎖。"
+);
+(function chapter2Ice() {
+  var CH2 = [
+    { id: "2-1", name: "城門雪原", land: "城門" },
+    { id: "2-2", name: "冰面滑珠", land: "冰湖" },
+    { id: "2-3", name: "金庫密碼", land: "金庫" },
+    { id: "2-4", name: "雪人連戰", land: "雪人庭" },
+    { id: "2-5", name: "撒幣王座", land: "王座廳" }
+  ];
+  var PLAYABLE = 1; /* 本批只有 2-2 可玩 */
+  var storyChapter = 1;
+  var sel2 = PLAYABLE;
+  var sheet2Open = false, sheet2Sel = null, sheet2El = null;
+  var CHEV_UP = '<svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="m5 15 7-7 7 7"/></svg>';
+  var CHEV_DOWN = '<svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="m5 9 7 7 7-7"/></svg>';
+  function ice22Clear() { return !!(chSave.flags && chSave.flags.ice22Clear); }
+  function ch2ClearCount() { return ice22Clear() ? 1 : 0; }
+  function ch1ClearCount() {
+    return Math.min(chSave.storyClear, CH_STORY.length);
+  }
+  function status2(i) {
+    if (i === PLAYABLE) return ice22Clear() ? "已通關" : "進行中";
+    return "未解鎖";
+  }
+
+  /* ---------- 章節切換 ---------- */
+  function closeCh1Sheet() {
+    var sheet = document.querySelector(
+      "#screenStoryMap .smSheet:not(.iceSheet)");
+    if (sheet && !sheet.hidden) {
+      var close = sheet.querySelector("[data-sm-close]");
+      if (close) close.click();
+      else sheet.hidden = true;
+    }
+  }
+  function gotoChapter2(atSel) {
+    closeCh1Sheet();
+    storyChapter = 2;
+    if (atSel != null)
+      sel2 = Math.max(0, Math.min(CH2.length - 1, atSel));
+    ch.mode = "story"; battleMode = "story";
+    menuOpen = true; paused = true;
+    menuEl.classList.remove("hidden");
+    showScreen("screenStoryMap");
+    sm.x = SM_NODES[sel2].x - 128; sm.y = 668;
+    sm.near = sel2;
+    var stage = document.getElementById("stage");
+    smCam.x = sm41CenterCam(sel2, stage.clientWidth,
+      stage.clientHeight);
+    smCam.target = null; smCam.vx = 0;
+    smWalk = { x: SM_NODES[sel2].x - 128, y: 668 };
+    paint2();
+    smLoopStart();
+  }
+  function gotoChapter1() {
+    storyChapter = 1;
+    sheet2Open = false;
+    if (sheet2El) sheet2El.hidden = true;
+    var el = smEnsureDetail();
+    el.classList.remove("iceDetail");
+    smPaintDetail(); /* 走第一章原版小條 */
+    var stage = document.getElementById("stage");
+    smCam.target = sm41CenterCam(smSel, stage.clientWidth,
+      stage.clientHeight);
+    smCam.vx = 0;
+  }
+
+  /* ---------- 第二章右下小條＋詳情面板（沿用第一章版式） ---------- */
+  function dots2HTML() {
+    var out = "";
+    for (var i = 0; i < CH2.length; i++)
+      out += '<i class="' + (i === PLAYABLE
+        ? (ice22Clear() ? "on" : "cur") : "") +
+        (i === sel2 ? " sel" : "") + '"></i>';
+    return out;
+  }
+  function detail2HTML(i) {
+    var s = CH2[i];
+    var rows = '<div class="smDRow"><span class="lb">地點</span>' +
+      '<span class="vl">' + s.land + "</span></div>";
+    if (i === PLAYABLE) {
+      rows += '<div class="smDRow"><span class="lb">目標</span>' +
+        '<span class="vl"><span class="smTag">鑰匙</span>' +
+        (ice22Clear() && chSave.flags.ice22Best
+          ? '<span class="smTag">最佳 ' +
+            chSave.flags.ice22Best + " 步</span>" : "") +
+        "</span></div>";
+    } else {
+      rows += '<div class="smDRow"><span class="lb">狀態</span>' +
+        '<span class="vl"><span class="smTag">未解鎖</span>' +
+        "</span></div>";
+    }
+    return '<div class="smStageDetail">' + rows + "</div>";
+  }
+  function sheet2HTML() {
+    var rows = CH2.map(function (s, i) {
+      var st = status2(i);
+      var lamp = i === PLAYABLE
+        ? (ice22Clear() ? " on" : " cur") : "";
+      var row = '<button type="button" class="smStageRow' +
+        (i === sel2 ? " cur" : "") +
+        (st === "未解鎖" ? " locked" : "") +
+        (sheet2Sel === i ? " open" : "") +
+        '" data-ice-stage="' + i + '" aria-expanded="' +
+        (sheet2Sel === i) + '" aria-label="' + s.id + " " + s.name +
+        "，" + st + '，點開看詳情">' +
+        '<span class="smLamp' + lamp + '"></span>' +
+        '<span class="no">' + s.id + '</span>' +
+        '<span class="nm">' + s.name + "</span>" +
+        '<span class="st">' + st + "</span>" +
+        '<span class="chev">' + CHEV_DOWN + "</span></button>";
+      if (sheet2Sel === i) row += detail2HTML(i);
+      return row;
+    }).join("");
+    return '<div class="smSheetHead" role="group" aria-label="選擇章節">' +
+      '<button type="button" class="smSheetTab" data-ice-ch="1">' +
+      "<b>第一章</b><span>進度 " + ch1ClearCount() + " / " +
+      CH_STORY.length + "</span></button>" +
+      '<button type="button" class="smSheetTab on" aria-pressed="true">' +
+      "<b>第二章</b><span>進度 " + ch2ClearCount() + " / " +
+      CH2.length + "</span></button>" +
+      '<button type="button" class="smSheetClose" data-ice-close ' +
+      'aria-label="收起詳情"><svg viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+      'aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+      "</button></div>" +
+      '<div class="smSheetList">' + rows + "</div>";
+  }
+  function ensureSheet2() {
+    if (sheet2El && sheet2El.isConnected) return sheet2El;
+    var wrap = document.querySelector("#screenStoryMap .smWrap");
+    if (!wrap) return null;
+    sheet2El = document.createElement("div");
+    sheet2El.className = "smSheet iceSheet";
+    sheet2El.setAttribute("role", "dialog");
+    sheet2El.setAttribute("aria-label", "第二章關卡詳情");
+    sheet2El.hidden = true;
+    wrap.appendChild(sheet2El);
+    return sheet2El;
+  }
+  function panTo2(i) {
+    var stage = document.getElementById("stage");
+    if (!stage) return;
+    smCam.target = sm41CenterCam(i, stage.clientWidth,
+      stage.clientHeight);
+    smCam.vx = 0;
+  }
+  function paintSheet2() {
+    var el = ensureSheet2();
+    if (!el) return;
+    el.innerHTML = sheet2HTML();
+    el.querySelector("[data-ice-close]").addEventListener("click",
+      function () { uiTone(520); setSheet2(false, true); });
+    el.querySelector("[data-ice-ch]").addEventListener("click",
+      function () { uiTone(880); gotoChapter1(); });
+    el.querySelectorAll("[data-ice-stage]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var i = parseInt(btn.getAttribute("data-ice-stage"), 10);
+        uiTone(i === PLAYABLE ? 880 : 520);
+        sheet2Sel = sheet2Sel === i ? null : i;
+        sel2 = i; sm.near = i;
+        smWalk = { x: SM_NODES[i].x - 128, y: 668 };
+        panTo2(i);
+        paint2();
+      });
+    });
+  }
+  function setSheet2(open, panBack) {
+    sheet2Open = open;
+    var el = ensureSheet2();
+    var detail = smDetailEl;
+    if (detail) {
+      detail.classList.toggle("open", open);
+      var info = detail.querySelector(".smMiniInfo");
+      if (info) info.setAttribute("aria-expanded", String(open));
+    }
+    if (!el) return;
+    if (open) {
+      el.hidden = false;
+      paintSheet2();
+    } else {
+      el.hidden = true;
+      if (panBack) panTo2(sel2);
+    }
+  }
+  function paint2() {
+    var el = smEnsureDetail();
+    var s = CH2[sel2];
+    el.classList.add("iceDetail");
+    el.classList.toggle("open", sheet2Open);
+    el.innerHTML =
+      '<button type="button" class="smMiniInfo" aria-haspopup="dialog" ' +
+      'aria-expanded="' + sheet2Open + '" aria-label="第二章，選到 ' +
+      s.id + " " + s.name + "，進度 " + ch2ClearCount() + " / " +
+      CH2.length + '，點開看各關詳情">' +
+      '<span class="ch">第二章</span>' +
+      '<span class="stageNo">' + s.id + "</span>" +
+      '<span class="smMiniDots" aria-hidden="true">' + dots2HTML() +
+      '</span><span class="prog">' + ch2ClearCount() + " / " +
+      CH2.length + '</span><span class="chev">' + CHEV_UP +
+      "</span></button>";
+    document.querySelectorAll("#btnSmEnter").forEach(function (old) {
+      old.remove();
+    });
+    var btn = document.createElement("button");
+    btn.className = "smEnter show";
+    btn.id = "btnSmEnter";
+    btn.type = "button";
+    var playable = sel2 === PLAYABLE;
+    btn.textContent = playable
+      ? (ice22Clear() ? "重玩 " : "開始 ") + s.id : "未解鎖";
+    btn.disabled = !playable;
+    btn.setAttribute("aria-label", playable
+      ? btn.textContent + " " + s.name
+      : s.id + " " + s.name + "，未解鎖");
+    btn.addEventListener("click", function () {
+      if (sel2 !== PLAYABLE) return;
+      uiTone(988);
+      setSheet2(false, false);
+      openIcePuzzle();
+    });
+    el.appendChild(btn);
+    el.querySelector(".smMiniInfo").addEventListener("click",
+      function () {
+        uiTone(sheet2Open ? 520 : 880);
+        setSheet2(!sheet2Open, true);
+      });
+    if (sheet2Open) paintSheet2();
+    sm41PaintTop();
+  }
+
+  /* ---------- 接管地圖函式（第二章分支，第一章原樣） ---------- */
+  var _smPaintDetail2 = smPaintDetail;
+  smPaintDetail = function () {
+    if (storyChapter === 2) { paint2(); return; }
+    var el = smEnsureDetail();
+    el.classList.remove("iceDetail");
+    _smPaintDetail2();
+  };
+  var _sm41PaintTop2 = sm41PaintTop;
+  sm41PaintTop = function () {
+    if (storyChapter === 2) {
+      var title = document.querySelector("#screenStoryMap .smTitle");
+      if (title) title.textContent = "冰封城堡";
+      var hint = document.querySelector("#screenStoryMap .smHint");
+      if (hint) hint.textContent = "";
+      return;
+    }
+    _sm41PaintTop2();
+  };
+  var _smSelect2 = smSelect;
+  smSelect = function (i, snap) {
+    if (storyChapter === 2) {
+      sel2 = Math.max(0, Math.min(CH2.length - 1, i));
+      sm.near = sel2;
+      var stage = document.getElementById("stage");
+      smCam.target = sm41CenterCam(sel2, stage.clientWidth,
+        stage.clientHeight);
+      smCam.vx = 0;
+      if (snap) smCam.x = smCam.target;
+      smWalk = { x: SM_NODES[sel2].x - 128, y: 668 };
+      sm.face = smWalk.x >= sm.x ? 1 : -1;
+      paint2();
+      return;
+    }
+    _smSelect2(i, snap);
+  };
+  var _openStoryMap2 = openStoryMap;
+  openStoryMap = function (atNode) {
+    if (storyChapter === 2) { gotoChapter2(sel2); return; }
+    sheet2Open = false;
+    if (sheet2El) sheet2El.hidden = true;
+    _openStoryMap2(atNode);
+  };
+  /* 第一章詳情面板的第二章分頁：原本 disabled，啟用並接上切換。
+     面板每次重繪都會換新分頁鈕，用 MutationObserver 補綁。 */
+  function enableCh2Tab() {
+    if (storyChapter !== 1) return;
+    var tabs = document.querySelectorAll(
+      "#screenStoryMap .smSheet:not(.iceSheet) .smSheetTab[disabled]");
+    tabs.forEach(function (tab) {
+      tab.disabled = false;
+      tab.removeAttribute("aria-label");
+      tab.innerHTML = "<b>第二章</b><span>進度 " +
+        ch2ClearCount() + " / " + CH2.length + "</span>";
+      tab.addEventListener("click", function () {
+        uiTone(880);
+        gotoChapter2(sel2);
+      });
+    });
+  }
+  var smWrapEl = document.querySelector("#screenStoryMap .smWrap");
+  if (smWrapEl && window.MutationObserver) {
+    new MutationObserver(function () { enableCh2Tab(); })
+      .observe(smWrapEl, { childList: true, subtree: true });
+  }
+  /* 點地圖收起第二章詳情（與第一章行為一致） */
+  var mapCanvasEl = document.getElementById("storyMapCanvas");
+  if (mapCanvasEl) mapCanvasEl.addEventListener("pointerdown",
+    function () {
+      if (storyChapter === 2 && sheet2Open) setSheet2(false, true);
+    });
+
+  /* ---------- 挑戰中心：第二章可選，開始鈕跟著章節走 ---------- */
+  var _renderChDetail2 = renderChDetail;
+  renderChDetail = function () {
+    _renderChDetail2();
+    if (ch.sel !== "story") return;
+    var box = document.getElementById("chDetail");
+    if (!box) return;
+    var chapters = box.querySelectorAll(".chChapter");
+    if (chapters.length < 2) return;
+    var btn1 = chapters[0], btn2 = chapters[1];
+    btn2.disabled = false;
+    btn2.removeAttribute("aria-label");
+    btn2.innerHTML = '<div class="n">第二章</div>' +
+      '<div class="t">冰封城堡・進度 ' + ch2ClearCount() + " / " +
+      CH2.length + "</div>";
+    btn1.classList.toggle("on", storyChapter === 1);
+    btn2.classList.toggle("on", storyChapter === 2);
+    btn1.setAttribute("aria-pressed", String(storyChapter === 1));
+    btn2.setAttribute("aria-pressed", String(storyChapter === 2));
+    btn1.addEventListener("click", function () {
+      if (storyChapter === 1) return;
+      uiTone(880);
+      storyChapter = 1;
+      renderChDetail();
+    });
+    btn2.addEventListener("click", function () {
+      if (storyChapter === 2) return;
+      uiTone(880);
+      storyChapter = 2;
+      renderChDetail();
+    });
+    var story = box.querySelector(".chStory");
+    if (story && storyChapter === 2) {
+      story.innerHTML = "<b>進度 " + ch2ClearCount() + " / " +
+        CH2.length + "</b>・冰封城堡";
+    }
+    var start = document.getElementById("btnChStart");
+    if (start && storyChapter === 2 && !start.disabled)
+      start.textContent = "進入第二章";
+  };
+
+  /* ---------- 冰封城堡剖面地圖 ---------- */
+  function iceLandmark(g, idx, x, groundY, s, t, lit) {
+    g.save();
+    g.translate(x, groundY);
+    g.scale(s, s);
+    g.globalAlpha = lit ? 1 : 0.62;
+    function snowCap(cx, cy, w) {
+      g.fillStyle = "#eef8ff";
+      g.beginPath();
+      g.ellipse(cx, cy, w / 2, 13, 0, Math.PI, 0);
+      g.fill();
+    }
+    function icicles(x0, x1, y, n) {
+      g.fillStyle = "rgba(190,232,255,.9)";
+      for (var i = 0; i < n; i++) {
+        var ix = x0 + (x1 - x0) * (n === 1 ? 0.5 : i / (n - 1));
+        var len = 26 + ((i * 37) % 30);
+        g.beginPath();
+        g.moveTo(ix - 7, y); g.lineTo(ix + 7, y);
+        g.lineTo(ix, y + len); g.closePath(); g.fill();
+      }
+    }
+    if (idx === 0) {
+      /* 城門：雙塔＋冰封拱門 */
+      [-150, 150].forEach(function (px) {
+        g.fillStyle = "#274b78";
+        g.fillRect(px - 52, -330, 104, 330);
+        g.fillStyle = "#1b3a63";
+        g.beginPath();
+        g.moveTo(px - 66, -330); g.lineTo(px, -428);
+        g.lineTo(px + 66, -330); g.closePath(); g.fill();
+        snowCap(px, -330, 132);
+        g.fillStyle = "rgba(255,201,110,.92)";
+        g.fillRect(px - 15, -282, 30, 42);
+        g.fillRect(px - 15, -196, 30, 42);
+      });
+      g.fillStyle = "#2e568a";
+      g.fillRect(-150, -300, 300, 300);
+      snowCap(0, -300, 300);
+      g.fillStyle = "#0d2242";
+      g.beginPath();
+      g.moveTo(-86, 0); g.lineTo(-86, -168);
+      g.quadraticCurveTo(0, -262, 86, -168);
+      g.lineTo(86, 0); g.closePath(); g.fill();
+      g.fillStyle = "rgba(150,220,255,.55)";
+      g.beginPath();
+      g.moveTo(-86, 0); g.lineTo(-86, -168);
+      g.quadraticCurveTo(0, -262, 86, -168);
+      g.lineTo(86, 0); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(232,251,255,.85)"; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(0, -214); g.lineTo(0, 0); g.stroke();
+      g.strokeStyle = "rgba(232,251,255,.5)"; g.lineWidth = 2.6;
+      [[-60, -60, -18, -118], [54, -44, 16, -104], [-38, -150, 30, -186]]
+        .forEach(function (l) {
+          g.beginPath(); g.moveTo(l[0], l[1]);
+          g.lineTo(l[2], l[3]); g.stroke();
+        });
+      icicles(-140, 140, -296, 7);
+      [-108, 108].forEach(function (px) {
+        g.fillStyle = "#2b8fc7";
+        g.beginPath();
+        g.moveTo(px - 17, -292); g.lineTo(px + 17, -292);
+        g.lineTo(px + 17, -208); g.lineTo(px, -228);
+        g.lineTo(px - 17, -208); g.closePath(); g.fill();
+        g.fillStyle = "#e8fbff";
+        g.beginPath(); g.arc(px, -256, 8, 0, 7); g.fill();
+      });
+    } else if (idx === 1) {
+      /* 冰湖：冰面裂紋＋鑰匙微光＋冰晶 */
+      g.fillStyle = "#274b78";
+      g.fillRect(-196, -252, 56, 252);
+      g.fillRect(140, -252, 56, 252);
+      snowCap(-168, -252, 112); snowCap(168, -252, 112);
+      icicles(-188, -148, -248, 3);
+      icicles(148, 188, -248, 3);
+      var lake = g.createLinearGradient(0, -70, 0, 26);
+      lake.addColorStop(0, "#cdeffb"); lake.addColorStop(1, "#5da8d4");
+      g.fillStyle = lake;
+      g.beginPath(); g.ellipse(0, -16, 228, 46, 0, 0, 7); g.fill();
+      g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3;
+      g.stroke();
+      g.strokeStyle = "rgba(13,60,110,.55)"; g.lineWidth = 2.6;
+      [[-150, -30, -60, -8], [-60, -8, 30, -34], [30, -34, 128, -14],
+       [-96, 6, -8, -2], [66, 8, 158, -4]].forEach(function (l) {
+        g.beginPath(); g.moveTo(l[0], l[1]);
+        g.lineTo(l[2], l[3]); g.stroke();
+      });
+      [[-176, -120, 54], [178, -96, 42], [-128, -74, 34]]
+        .forEach(function (c) {
+          g.fillStyle = "rgba(190,232,255,.92)";
+          g.beginPath();
+          g.moveTo(c[0] - c[2] * 0.42, -18);
+          g.lineTo(c[0], -18 - c[2] * 2);
+          g.lineTo(c[0] + c[2] * 0.42, -18);
+          g.closePath(); g.fill();
+          g.fillStyle = "rgba(255,255,255,.75)";
+          g.beginPath();
+          g.moveTo(c[0] - c[2] * 0.42, -18);
+          g.lineTo(c[0], -18 - c[2] * 2);
+          g.lineTo(c[0] - c[2] * 0.08, -18);
+          g.closePath(); g.fill();
+        });
+      var bob = Math.sin(t / 520) * 7;
+      g.fillStyle = "rgba(240,205,114,.28)";
+      g.beginPath(); g.arc(88, -118 + bob, 44, 0, 7); g.fill();
+      g.strokeStyle = "#f0cd72"; g.lineWidth = 11; g.lineCap = "round";
+      g.beginPath(); g.arc(70, -118 + bob, 19, 0, 7); g.stroke();
+      g.beginPath();
+      g.moveTo(86, -104 + bob); g.lineTo(126, -64 + bob);
+      g.moveTo(112, -78 + bob); g.lineTo(128, -92 + bob);
+      g.moveTo(122, -68 + bob); g.lineTo(138, -82 + bob);
+      g.stroke();
+    } else if (idx === 2) {
+      /* 金庫：圓形金庫門＋金幣山 */
+      g.fillStyle = "#22436e";
+      g.fillRect(-190, -320, 380, 320);
+      snowCap(0, -320, 380);
+      icicles(-170, 170, -316, 8);
+      g.fillStyle = "rgba(255,201,110,.16)";
+      g.beginPath(); g.arc(0, -168, 148, 0, 7); g.fill();
+      var door = g.createRadialGradient(-36, -216, 20, 0, -168, 138);
+      door.addColorStop(0, "#8fa9c4"); door.addColorStop(0.62, "#546e8c");
+      door.addColorStop(1, "#33475f");
+      g.fillStyle = door;
+      g.beginPath(); g.arc(0, -168, 132, 0, 7); g.fill();
+      g.strokeStyle = "#f0cd72"; g.lineWidth = 9; g.stroke();
+      g.strokeStyle = "rgba(240,205,114,.65)"; g.lineWidth = 4;
+      g.beginPath(); g.arc(0, -168, 104, 0, 7); g.stroke();
+      for (var bi = 0; bi < 10; bi++) {
+        var ba = bi / 10 * Math.PI * 2;
+        g.fillStyle = "#f0cd72";
+        g.beginPath();
+        g.arc(Math.cos(ba) * 118, -168 + Math.sin(ba) * 118, 7, 0, 7);
+        g.fill();
+      }
+      g.strokeStyle = "#d9e6f5"; g.lineWidth = 13; g.lineCap = "round";
+      for (var si2 = 0; si2 < 4; si2++) {
+        var sa = si2 * Math.PI / 2 + 0.4;
+        g.beginPath();
+        g.moveTo(Math.cos(sa) * 24, -168 + Math.sin(sa) * 24);
+        g.lineTo(Math.cos(sa) * 74, -168 + Math.sin(sa) * 74);
+        g.stroke();
+      }
+      g.fillStyle = "#f0cd72";
+      g.beginPath(); g.arc(0, -168, 27, 0, 7); g.fill();
+      g.fillStyle = "#8a5a2b";
+      g.beginPath(); g.arc(0, -168, 12, 0, 7); g.fill();
+      [[-148, -8], [148, -8], [-104, 4], [108, 4]].forEach(
+        function (p, pi) {
+          for (var ci = 0; ci < 7; ci++) {
+            g.fillStyle = ci % 2 ? "#f0cd72" : "#ffd93d";
+            g.beginPath();
+            g.ellipse(p[0] + ((ci * 29 + pi * 13) % 56) - 28,
+              p[1] - Math.floor(ci / 3) * 13, 17, 8, 0, 0, 7);
+            g.fill();
+          }
+        });
+    } else if (idx === 3) {
+      /* 雪人庭：松樹＋三隻雪人 */
+      [-176, 182].forEach(function (px) {
+        g.fillStyle = "#3a2a18"; g.fillRect(px - 9, -64, 18, 64);
+        [0, 1, 2].forEach(function (tier) {
+          var tw = 118 - tier * 28, ty = -64 - tier * 74;
+          g.fillStyle = tier % 2 ? "#1d5f57" : "#23736a";
+          g.beginPath();
+          g.moveTo(px - tw / 2, ty); g.lineTo(px, ty - 108);
+          g.lineTo(px + tw / 2, ty); g.closePath(); g.fill();
+          snowCap(px, ty - 62, tw * 0.62);
+        });
+      });
+      function snowman(cx, h, scarf) {
+        var wob = Math.sin(t / 640 + cx) * 0.02;
+        g.save(); g.translate(cx, 0); g.rotate(wob);
+        g.fillStyle = "#f4faff";
+        g.beginPath(); g.ellipse(0, -h * 0.24, h * 0.34, h * 0.26, 0, 0, 7);
+        g.fill();
+        g.beginPath(); g.arc(0, -h * 0.62, h * 0.24, 0, 7); g.fill();
+        g.beginPath(); g.arc(0, -h * 0.92, h * 0.17, 0, 7); g.fill();
+        g.fillStyle = "#173a5e";
+        g.beginPath(); g.arc(-h * 0.06, -h * 0.95, 4.4, 0, 7); g.fill();
+        g.beginPath(); g.arc(h * 0.06, -h * 0.95, 4.4, 0, 7); g.fill();
+        g.fillStyle = "#f58a3c";
+        g.beginPath();
+        g.moveTo(0, -h * 0.9); g.lineTo(h * 0.2, -h * 0.865);
+        g.lineTo(0, -h * 0.845); g.closePath(); g.fill();
+        g.fillStyle = scarf;
+        g.fillRect(-h * 0.17, -h * 0.79, h * 0.34, h * 0.085);
+        g.fillRect(h * 0.06, -h * 0.79, h * 0.1, h * 0.24);
+        g.strokeStyle = "#5e430f"; g.lineWidth = 6; g.lineCap = "round";
+        g.beginPath();
+        g.moveTo(-h * 0.2, -h * 0.66); g.lineTo(-h * 0.42, -h * 0.84);
+        g.moveTo(h * 0.2, -h * 0.66); g.lineTo(h * 0.42, -h * 0.5);
+        g.stroke();
+        g.fillStyle = "#173a5e";
+        [-0.56, -0.66].forEach(function (yy) {
+          g.beginPath(); g.arc(0, h * yy, 4.6, 0, 7); g.fill();
+        });
+        g.restore();
+      }
+      snowman(-88, 208, "#e5484d");
+      snowman(28, 268, "#2b8fc7");
+      snowman(128, 176, "#f0cd72");
+    } else {
+      /* 王座廳：柱廊＋王座＋大鋼門（未解鎖剪影） */
+      [-178, 178].forEach(function (px) {
+        g.fillStyle = "#2e568a";
+        g.fillRect(px - 27, -336, 54, 336);
+        g.fillStyle = "#f0cd72";
+        g.fillRect(px - 35, -352, 70, 20);
+        g.fillRect(px - 35, -22, 70, 22);
+        snowCap(px, -352, 76);
+      });
+      g.fillStyle = "#22436e";
+      g.fillRect(-178, -336, 356, 44);
+      snowCap(0, -336, 356);
+      icicles(-160, 160, -292, 7);
+      g.fillStyle = "rgba(255,180,84,.20)";
+      g.beginPath(); g.ellipse(0, -150, 150, 158, 0, 0, 7); g.fill();
+      g.fillStyle = "#7c2418";
+      g.beginPath();
+      g.moveTo(-74, 0); g.lineTo(-74, -238);
+      g.quadraticCurveTo(0, -292, 74, -238);
+      g.lineTo(74, 0); g.closePath(); g.fill();
+      g.strokeStyle = "#f0cd72"; g.lineWidth = 8; g.stroke();
+      g.fillStyle = "#f0cd72";
+      g.beginPath();
+      g.moveTo(-34, -272); g.lineTo(-34, -308); g.lineTo(-16, -286);
+      g.lineTo(0, -318); g.lineTo(16, -286); g.lineTo(34, -308);
+      g.lineTo(34, -272); g.closePath(); g.fill();
+      g.fillStyle = "#a83226";
+      g.fillRect(-58, -96, 116, 96);
+      var gim = vnImg(menuCharOf("steelgate").img);
+      if (gim.complete && gim.naturalWidth) {
+        var gh = 252, gw = gh * gim.naturalWidth / gim.naturalHeight;
+        g.globalAlpha = 0.88;
+        g.drawImage(gim, -gw / 2, -gh - 6, gw, gh);
+        g.globalAlpha = lit ? 1 : 0.62;
+      }
+      [[-128, -6], [128, -6]].forEach(function (p, pi) {
+        for (var ci = 0; ci < 6; ci++) {
+          g.fillStyle = ci % 2 ? "#f0cd72" : "#ffd93d";
+          g.beginPath();
+          g.ellipse(p[0] + ((ci * 31 + pi * 17) % 52) - 26,
+            p[1] - Math.floor(ci / 3) * 12, 16, 8, 0, 0, 7);
+          g.fill();
+        }
+      });
+    }
+    g.restore();
+  }
+  function drawIceMap() {
+    var cv = document.getElementById("storyMapCanvas");
+    var stage = document.getElementById("stage");
+    var W = stage.clientWidth, H = stage.clientHeight;
+    if (!W || !H) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== W * dpr || cv.height !== H * dpr) {
+      cv.width = W * dpr; cv.height = H * dpr;
+    }
+    var g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var now = performance.now();
+    var s = sm41Scale(W, H);
+    var cam = smCam.x;
+    smView = { scale: s, ox: -cam * s, oy: 0, cam: cam };
+    function X(wx) { return (wx - cam) * s; }
+    function Y(wy) { return wy * s - H * 0.05; }
+    /* 夜空＋極光 */
+    var sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#050f2c"); sky.addColorStop(0.55, "#10335f");
+    sky.addColorStop(1, "#1a5a74");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for (var band = 0; band < 3; band++) {
+      g.beginPath();
+      for (var ax = -20; ax <= W + 20; ax += 26) {
+        var ay = H * (0.1 + band * 0.055) +
+          Math.sin(ax * 0.006 + now / 2400 + band * 1.7) * H * 0.035 -
+          cam * s * 0.01;
+        if (ax === -20) g.moveTo(ax, ay);
+        else g.lineTo(ax, ay);
+      }
+      g.strokeStyle = band === 1
+        ? "rgba(127,212,247,.20)" : "rgba(94,234,212,.15)";
+      g.lineWidth = H * (0.036 - band * 0.008);
+      g.lineCap = "round";
+      g.stroke();
+    }
+    var mx = W * 0.1 + (cam * s * 0.03 % 50), my = H * 0.15,
+        mr = H * 0.055;
+    g.fillStyle = "rgba(232,251,255,.16)";
+    g.beginPath(); g.arc(mx, my, mr * 1.9, 0, 7); g.fill();
+    g.fillStyle = "#eef8ff";
+    g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+    for (var i = 0; i < 110; i++) {
+      var sx = ((i * 173.3 - cam * s * 0.12) % (W + 20) + W + 20) %
+        (W + 20);
+      var sy = (i * 97.7) % (H * 0.42);
+      g.fillStyle = "rgba(255,255,255," +
+        (0.18 + (i % 5) * 0.15 + Math.sin(now / 700 + i) * 0.08) + ")";
+      g.fillRect(sx, sy, 2, 2);
+    }
+    /* 遠景雪山（視差） */
+    g.fillStyle = "#16355e";
+    var mOff = -(cam * s * 0.3 % 340);
+    for (var rx = mOff - 340; rx < W + 340; rx += 340) {
+      g.beginPath();
+      g.moveTo(rx, Y(580)); g.lineTo(rx + 110, Y(372));
+      g.lineTo(rx + 190, Y(470)); g.lineTo(rx + 262, Y(398));
+      g.lineTo(rx + 340, Y(580)); g.closePath(); g.fill();
+      g.fillStyle = "rgba(238,248,255,.9)";
+      g.beginPath();
+      g.moveTo(rx + 84, Y(414)); g.lineTo(rx + 110, Y(372));
+      g.lineTo(rx + 136, Y(414)); g.lineTo(rx + 118, Y(402));
+      g.lineTo(rx + 104, Y(416)); g.lineTo(rx + 94, Y(404));
+      g.closePath(); g.fill();
+      g.fillStyle = "#16355e";
+    }
+    /* 城堡剖面牆體：整段連續，地標是牆上的五個房間 */
+    var wallY = Y(300), groundY = Y(676);
+    g.fillStyle = "#1d4066";
+    g.fillRect(X(40), wallY, (SM_WORLD.w - 80) * s, groundY - wallY);
+    g.fillStyle = "#26507e";
+    for (var bx = 60; bx < SM_WORLD.w - 60; bx += 92) {
+      var bxp = X(bx);
+      if (bxp < -90 * s || bxp > W + 90 * s) continue;
+      g.fillRect(bxp, wallY - 34 * s, 52 * s, 36 * s);
+    }
+    g.fillStyle = "#eef8ff";
+    g.fillRect(X(40), wallY - 8 * s, (SM_WORLD.w - 80) * s, 12 * s);
+    g.strokeStyle = "rgba(150,220,255,.20)"; g.lineWidth = 2;
+    for (var wy2 = 356; wy2 < 660; wy2 += 56) {
+      g.beginPath(); g.moveTo(0, Y(wy2)); g.lineTo(W, Y(wy2));
+      g.stroke();
+    }
+    for (var div = 0; div <= CH2.length; div++) {
+      var dxp = X(50 + div * 540);
+      if (dxp < -60 * s || dxp > W + 60 * s) continue;
+      g.fillStyle = "#16355e";
+      g.fillRect(dxp - 17 * s, wallY, 34 * s, groundY - wallY);
+      g.fillStyle = "rgba(240,205,114,.75)";
+      g.fillRect(dxp - 17 * s, wallY + 26 * s, 34 * s, 5 * s);
+    }
+    /* 雪地 */
+    var gr = g.createLinearGradient(0, groundY, 0, H);
+    gr.addColorStop(0, "#dceefb"); gr.addColorStop(1, "#8fb8d8");
+    g.fillStyle = gr; g.fillRect(0, groundY, W, H - groundY);
+    g.fillStyle = "rgba(255,255,255,.85)";
+    for (var gi = 0; gi < 60; gi++) {
+      var gx = ((gi * 211.7 - cam * s) % (W + 16) + W + 16) % (W + 16);
+      var gy = groundY + 12 + (gi * 53.3) % Math.max(20, H - groundY - 16);
+      if (Math.sin(now / 500 + gi * 2.1) > 0.55)
+        g.fillRect(gx, gy, 2.6, 2.6);
+    }
+    /* 地標 */
+    SM_NODES.forEach(function (n, idx) {
+      var x = X(n.x);
+      if (x < -360 * s || x > W + 360 * s) return;
+      iceLandmark(g, idx, x, groundY, s, now,
+        idx === PLAYABLE);
+    });
+    /* 冰徑光帶 */
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(43,143,199,.4)";
+    g.lineWidth = Math.max(3, 7 * s);
+    g.setLineDash([18 * s, 14 * s]);
+    g.beginPath();
+    g.moveTo(X(90), Y(690));
+    SM_NODES.forEach(function (n) { g.lineTo(X(n.x), Y(690)); });
+    g.lineTo(X(SM_WORLD.w - 90), Y(690));
+    g.stroke(); g.setLineDash([]);
+    if (ice22Clear()) {
+      g.strokeStyle = "rgba(240,205,114,.95)";
+      g.shadowColor = "#f0cd72"; g.shadowBlur = 14;
+      g.beginPath();
+      g.moveTo(X(90), Y(690));
+      g.lineTo(X(SM_NODES[PLAYABLE].x), Y(690));
+      g.stroke(); g.shadowBlur = 0;
+    }
+    /* 冰晶節點 */
+    SM_NODES.forEach(function (n, idx) {
+      var x = X(n.x), y = Y(n.y);
+      if (x < -190 * s || x > W + 190 * s) return;
+      var playable = idx === PLAYABLE;
+      var cleared = playable && ice22Clear();
+      var isSel = idx === sel2;
+      var pulse = isSel ? 1 + Math.sin(now / 330) * 0.07 : 1;
+      var R = 54 * s * pulse;
+      g.fillStyle = "rgba(8,34,64,.4)";
+      g.beginPath();
+      g.ellipse(x, Y(696), R * 1.1, 11 * s, 0, 0, 7); g.fill();
+      if (isSel) {
+        g.strokeStyle = "rgba(232,251,255,.95)"; g.lineWidth = 3;
+        g.beginPath();
+        g.arc(x, y, R + 13 * s + Math.sin(now / 330) * 4 * s, 0, 7);
+        g.stroke();
+      }
+      var body = g.createRadialGradient(x - R * 0.34, y - R * 0.42,
+        R * 0.14, x, y, R * 1.2);
+      if (cleared) {
+        body.addColorStop(0, "#fff6d6"); body.addColorStop(0.6, "#f0cd72");
+        body.addColorStop(1, "#c99b3f");
+      } else if (playable) {
+        body.addColorStop(0, "#ffffff"); body.addColorStop(0.55, "#a8e2fa");
+        body.addColorStop(1, "#2b8fc7");
+      } else {
+        body.addColorStop(0, "#5d7ea3"); body.addColorStop(1, "#2c4462");
+      }
+      g.fillStyle = body;
+      g.shadowColor = playable ? "#7fd4f7" : "transparent";
+      g.shadowBlur = playable ? 34 * s : 0;
+      g.beginPath();
+      for (var hex = 0; hex < 6; hex++) {
+        var ha = hex / 6 * Math.PI * 2 - Math.PI / 2;
+        var hx = x + Math.cos(ha) * R, hy = y + Math.sin(ha) * R;
+        if (hex === 0) g.moveTo(hx, hy);
+        else g.lineTo(hx, hy);
+      }
+      g.closePath(); g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = playable ? "rgba(255,255,255,.9)"
+        : "rgba(190,232,255,.45)";
+      g.lineWidth = 2.6; g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x, y - R); g.lineTo(x, y + R);
+      g.moveTo(x - R * 0.87, y - R * 0.5);
+      g.lineTo(x + R * 0.87, y + R * 0.5);
+      g.moveTo(x + R * 0.87, y - R * 0.5);
+      g.lineTo(x - R * 0.87, y + R * 0.5);
+      g.stroke();
+      g.textAlign = "center"; g.textBaseline = "middle";
+      if (playable) {
+        g.fillStyle = "#0a2c4a";
+        g.font = "900 " + Math.round(30 * s) +
+          "px 'Noto Sans TC',sans-serif";
+        g.fillText(cleared ? "✓" : CH2[idx].id, x, y + 2 * s);
+      } else {
+        g.strokeStyle = "#cfe6f7"; g.lineWidth = Math.max(3, 5 * s);
+        g.beginPath();
+        g.arc(x, y - 8 * s, 13 * s, Math.PI, 0); g.stroke();
+        g.fillStyle = "#cfe6f7";
+        if (g.roundRect) {
+          g.beginPath();
+          g.roundRect(x - 17 * s, y - 8 * s, 34 * s, 28 * s, 6 * s);
+          g.fill();
+        } else g.fillRect(x - 17 * s, y - 8 * s, 34 * s, 28 * s);
+        g.fillStyle = "#2c4462";
+        g.beginPath(); g.arc(x, y + 6 * s, 5 * s, 0, 7); g.fill();
+      }
+      /* 冰牌：關名＋地標 */
+      var plaqueW = 196 * s, plaqueH = 62 * s;
+      var plaqueY = y + R + 58 * s;
+      g.fillStyle = isSel ? "rgba(16,64,104,.97)" : "rgba(10,34,64,.92)";
+      g.strokeStyle = isSel ? "#e8fbff" : "rgba(150,220,255,.65)";
+      g.lineWidth = isSel ? 3 : 2;
+      g.beginPath();
+      if (g.roundRect)
+        g.roundRect(x - plaqueW / 2, plaqueY, plaqueW, plaqueH, 12 * s);
+      else g.rect(x - plaqueW / 2, plaqueY, plaqueW, plaqueH);
+      g.fill(); g.stroke();
+      g.fillStyle = playable ? "#ffffff" : "rgba(207,230,247,.85)";
+      g.font = "900 " + Math.round(25 * s) +
+        "px 'Noto Sans TC',sans-serif";
+      g.fillText(CH2[idx].id + " " + CH2[idx].name,
+        x, plaqueY + 22 * s);
+      g.fillStyle = playable ? "#a8e2fa" : "rgba(160,195,230,.8)";
+      g.font = "800 " + Math.round(19 * s) +
+        "px 'Noto Sans TC',sans-serif";
+      g.fillText(CH2[idx].land + "・" + status2(idx),
+        x, plaqueY + 47 * s);
+    });
+    /* 夥伴站在選取節點旁 */
+    var selNode = SM_NODES[sel2];
+    g.fillStyle = "#0a2c4a";
+    g.font = "900 " + Math.round(16 * s) +
+      "px 'Noto Sans TC',sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = 7;
+    if (rosterUnlocked("sana")) {
+      var sim = vnImg(menuCharOf("sana").img);
+      if (sim.complete && sim.naturalWidth) {
+        var sh = 164 * s;
+        var sw = sh * sim.naturalWidth / sim.naturalHeight;
+        var sx2 = X(selNode.x + 250);
+        g.drawImage(sim, sx2 - sw / 2, groundY - sh, sw, sh);
+        g.fillText("sa娜", sx2, groundY + 24 * s);
+      }
+    }
+    if (rosterUnlocked("donggua")) {
+      var dim2 = vnImg(menuCharOf("donggua").img);
+      if (dim2.complete && dim2.naturalWidth) {
+        var dh = 158 * s;
+        var dw = dh * dim2.naturalWidth / dim2.naturalHeight;
+        var dx2 = X(selNode.x - 252);
+        g.drawImage(dim2, dx2 - dw / 2, groundY - dh, dw, dh);
+        g.fillText("冬瓜哥哥", dx2, groundY + 24 * s);
+      }
+    }
+    var px = X(sm.x), py = Y(sm.y);
+    var hop = smWalk ? Math.abs(Math.sin(sm.step)) * 10 * s : 0;
+    g.shadowBlur = 0;
+    g.fillStyle = "rgba(8,34,64,.4)";
+    g.beginPath();
+    g.ellipse(px, py + 46 * s, 40 * s, 11 * s, 0, 0, 7); g.fill();
+    drawHero(g, px, py - hop, s * 1.02);
+    g.fillStyle = "#0a2c4a";
+    g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = 7;
+    g.fillText("凡石", px, py + 68 * s);
+    g.shadowBlur = 0;
+    /* 飄雪 */
+    g.fillStyle = "rgba(255,255,255,.85)";
+    for (var fi = 0; fi < 70; fi++) {
+      var fx = ((fi * 167.3 - cam * s * 0.5 +
+        now * (0.012 + (fi % 5) * 0.004)) % (W + 12) + W + 12) %
+        (W + 12);
+      var fy = ((fi * 113.7 + now * (0.03 + (fi % 4) * 0.012)) %
+        (H + 12) + H + 12) % (H + 12);
+      g.beginPath();
+      g.arc(fx, fy, 1.4 + (fi % 3) * 0.9, 0, 7);
+      g.fill();
+    }
+    /* 邊緣箭頭 */
+    var maxCam = sm41MaxCam(W, H);
+    [[cam > 12, 30, "‹"], [cam < maxCam - 12, W - 30, "›"]]
+      .forEach(function (a) {
+        if (!a[0]) return;
+        var ay = H * 0.46 + Math.sin(now / 420) * 4;
+        g.fillStyle = "rgba(10,34,64,.8)";
+        g.strokeStyle = "rgba(150,220,255,.9)"; g.lineWidth = 2;
+        g.beginPath(); g.arc(a[1], ay, 21, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = "#e8fbff";
+        g.font = "900 30px 'Noto Sans TC',sans-serif";
+        g.fillText(a[2], a[1], ay + 1);
+      });
+    var vg = g.createRadialGradient(W / 2, H * 0.45, H * 0.32,
+      W / 2, H * 0.5, W * 0.72);
+    vg.addColorStop(0, "rgba(3,12,32,0)");
+    vg.addColorStop(1, "rgba(3,12,32,.4)");
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  }
+  var _smDraw2 = smDraw;
+  smDraw = function () {
+    if (icePuzzleOpen) return; /* 滑珠蓋住地圖時不空轉重畫 */
+    if (storyChapter === 2) { drawIceMap(); return; }
+    _smDraw2();
+  };
+
+  /* ---------- 2-2 冰面滑珠 ----------
+     8×5 小盤面容錯大：推一下滑到底、撞冰塊／邊牆才停；
+     裂冰掉下去立刻回起點重來不扣血；滑到鑰匙通關。 */
+  var ICE_ROWS = [
+    ".....#K.",
+    ".#......",
+    "....#...",
+    "..#...#.",
+    "S..X...."
+  ];
+  var ICE_W = 8, ICE_H = 5;
+  var iceWalls = {}, iceCracks = {}, iceStart = null, iceKeyPos = null;
+  ICE_ROWS.forEach(function (row, y) {
+    row.split("").forEach(function (c, x) {
+      if (c === "#") iceWalls[x + "," + y] = true;
+      else if (c === "X") iceCracks[x + "," + y] = true;
+      else if (c === "S") iceStart = { x: x, y: y };
+      else if (c === "K") iceKeyPos = { x: x, y: y };
+    });
+  });
+  var KEY_SVG = '<svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.3" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="8" cy="14" r="4.6"/>' +
+    '<path d="m11.4 10.6 8.2-8.2M16.4 5.6l2.8 2.8M13.8 8.2l2.4 2.4"/>' +
+    "</svg>";
+  var CRACK_SVG = '<svg viewBox="0 0 100 100" fill="none" ' +
+    'stroke="currentColor" stroke-width="4" stroke-linecap="round" ' +
+    'aria-hidden="true">' +
+    '<path d="M50 50 18 26M50 50 44 12M50 50 78 24M50 50 88 58' +
+    'M50 50 64 86M50 50 30 84M50 50 12 62"/>' +
+    '<path d="M32 38 20 52M66 36 82 44M58 68 44 80" ' +
+    'stroke-width="2.6"/></svg>';
+  var ARROW_SVG = {
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>',
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>',
+    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true"><path d="M5 12h14M12.5 5.5 19 12l-6.5 6.5"/></svg>'
+  };
+  var icePuzzleOpen = false;
+  var iceEl = null, iceOrbEl = null, iceBoardEl = null;
+  var icePos = { x: iceStart.x, y: iceStart.y };
+  var iceSteps = 0, iceBusy = false, icePaused = false,
+      iceDone = false;
+  function iceOrbTransform(p) {
+    return "translate3d(" + p.x * 100 + "%," + p.y * 100 + "%,0)";
+  }
+  function paintIceSteps() {
+    var el = iceEl && iceEl.querySelector(".iceSteps");
+    if (!el) return;
+    var best = chSave.flags && chSave.flags.ice22Best;
+    el.innerHTML = "步數 <b>" + iceSteps + "</b>" +
+      (best ? "・最佳 " + best : "");
+  }
+  function resetIce() {
+    icePos = { x: iceStart.x, y: iceStart.y };
+    iceSteps = 0;
+    iceBusy = false;
+    iceDone = false;
+    if (iceOrbEl) {
+      iceOrbEl.classList.remove("fall", "bump");
+      iceOrbEl.style.transition = "none";
+      iceOrbEl.style.transform = iceOrbTransform(icePos);
+    }
+    var clear = iceEl && iceEl.querySelector(".iceClear");
+    if (clear) clear.hidden = true;
+    paintIceSteps();
+  }
+  function buildIcePuzzle() {
+    if (iceEl) return iceEl;
+    var wrap = document.querySelector("#screenStoryMap .smWrap");
+    iceEl = document.createElement("div");
+    iceEl.className = "icePuzzle";
+    iceEl.setAttribute("role", "dialog");
+    iceEl.setAttribute("aria-label", "2-2 冰面滑珠");
+    var cells = "";
+    for (var y = 0; y < ICE_H; y++)
+      for (var x = 0; x < ICE_W; x++) {
+        var k = x + "," + y, inner = "";
+        if (iceWalls[k]) inner = '<span class="iceBlock"></span>';
+        else if (iceCracks[k])
+          inner = '<span class="iceCrack">' + CRACK_SVG + "</span>";
+        else if (x === iceKeyPos.x && y === iceKeyPos.y)
+          inner = '<span class="iceKey">' + KEY_SVG + "</span>";
+        else if (x === iceStart.x && y === iceStart.y)
+          inner = '<span class="startRing"></span>';
+        cells += '<div class="iceCell' +
+          ((x + y) % 2 ? " alt" : "") + '">' + inner + "</div>";
+      }
+    iceEl.innerHTML =
+      '<div class="iceTop">' +
+      '<button type="button" class="iceMenuBtn">選單</button>' +
+      '<h3 class="iceTitle">2-2 冰面滑珠</h3>' +
+      '<span class="coinChip"><span class="coinIco">魂</span>' +
+      '<span class="coinVal">0</span></span></div>' +
+      '<div class="iceMain"><div class="iceBoardWrap">' +
+      '<div class="iceBoard"><div class="iceCells">' + cells +
+      '</div><div class="iceOrb"><span class="body"></span>' +
+      '<span class="eye l"></span><span class="eye r"></span>' +
+      '<span class="cheek l"></span><span class="cheek r"></span>' +
+      "</div></div></div>" +
+      '<div class="iceSide">' +
+      '<span class="iceGoal"><span class="k">' + KEY_SVG +
+      "</span>鑰匙</span>" +
+      '<span class="iceSteps"></span>' +
+      '<div class="icePad" role="group" aria-label="滑動方向">' +
+      '<button type="button" class="icePadBtn up" data-ice-dir="up" ' +
+      'aria-label="往上滑">' + ARROW_SVG.up + "</button>" +
+      '<button type="button" class="icePadBtn left" data-ice-dir="left" ' +
+      'aria-label="往左滑">' + ARROW_SVG.left + "</button>" +
+      '<button type="button" class="icePadBtn right" ' +
+      'data-ice-dir="right" aria-label="往右滑">' +
+      ARROW_SVG.right + "</button>" +
+      '<button type="button" class="icePadBtn down" data-ice-dir="down" ' +
+      'aria-label="往下滑">' + ARROW_SVG.down + "</button></div>" +
+      '<button type="button" class="iceResetBtn">重來</button>' +
+      "</div></div>" +
+      '<div class="iceClear" hidden><div class="iceClearCard">' +
+      '<div class="k">' + KEY_SVG + "</div>" +
+      "<h3>2-2 通關</h3>" +
+      '<div class="st"></div>' +
+      '<div class="iceClearBtns">' +
+      '<button type="button" class="again">重玩</button>' +
+      '<button type="button" class="back">回地圖</button>' +
+      "</div></div></div>";
+    wrap.appendChild(iceEl);
+    iceBoardEl = iceEl.querySelector(".iceBoard");
+    iceOrbEl = iceEl.querySelector(".iceOrb");
+    iceEl.querySelector(".iceMenuBtn").addEventListener("click",
+      function () {
+        uiTone(880);
+        icePaused = true;
+        gamePauseMenu("暫停", [
+          { label: "繼續", cls: "primary", fn: function () {} },
+          { label: "重來", fn: function () { resetIce(); } },
+          { label: "回地圖", cls: "danger",
+            fn: function () { closeIcePuzzle(); } }
+        ], function () { icePaused = false; });
+      });
+    iceEl.querySelector(".iceResetBtn").addEventListener("click",
+      function () {
+        if (iceBusy) return;
+        uiTone(660);
+        resetIce();
+      });
+    iceEl.querySelectorAll("[data-ice-dir]").forEach(function (b) {
+      b.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        iceSlide(b.getAttribute("data-ice-dir"));
+      });
+    });
+    /* 盤面滑動手勢 */
+    var swipe = null;
+    iceBoardEl.addEventListener("pointerdown", function (e) {
+      swipe = { x: e.clientX, y: e.clientY };
+      if (iceBoardEl.setPointerCapture) {
+        try { iceBoardEl.setPointerCapture(e.pointerId); }
+        catch (err) {}
+      }
+    });
+    iceBoardEl.addEventListener("pointerup", function (e) {
+      if (!swipe) return;
+      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      swipe = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      iceSlide(Math.abs(dx) > Math.abs(dy)
+        ? (dx > 0 ? "right" : "left")
+        : (dy > 0 ? "down" : "up"));
+    });
+    iceBoardEl.addEventListener("pointercancel", function () {
+      swipe = null;
+    });
+    iceEl.querySelector(".iceClear .again").addEventListener("click",
+      function () { uiTone(880); resetIce(); });
+    iceEl.querySelector(".iceClear .back").addEventListener("click",
+      function () { uiTone(660); closeIcePuzzle(); });
+    return iceEl;
+  }
+  function openIcePuzzle() {
+    buildIcePuzzle();
+    icePuzzleOpen = true;
+    icePaused = false;
+    sm.keys = {};
+    iceEl.hidden = false;
+    resetIce();
+    if (typeof metaCoinsUI === "function") metaCoinsUI();
+  }
+  function closeIcePuzzle() {
+    icePuzzleOpen = false;
+    icePaused = false;
+    if (iceEl) iceEl.hidden = true;
+    sm.keys = {};
+    paint2(); /* 通關狀態即時反映到小條與地圖 */
+  }
+  function iceSlide(dir) {
+    if (!icePuzzleOpen || iceBusy || icePaused || iceDone) return;
+    var d = { up: [0, -1], down: [0, 1], left: [-1, 0],
+              right: [1, 0] }[dir];
+    if (!d) return;
+    var x = icePos.x, y = icePos.y, dist = 0, hit = null;
+    while (true) {
+      var nx = x + d[0], ny = y + d[1];
+      if (nx < 0 || ny < 0 || nx >= ICE_W || ny >= ICE_H ||
+          iceWalls[nx + "," + ny]) break;
+      x = nx; y = ny; dist++;
+      if (iceCracks[x + "," + y]) { hit = "crack"; break; }
+      if (x === iceKeyPos.x && y === iceKeyPos.y) {
+        hit = "key"; break;
+      }
+    }
+    if (dist === 0) {
+      tone(220, 180, 0.08, "triangle", 0.05);
+      vibrate(8);
+      iceOrbEl.classList.remove("bump");
+      void iceOrbEl.offsetWidth;
+      iceOrbEl.classList.add("bump");
+      return;
+    }
+    iceBusy = true;
+    iceSteps++;
+    paintIceSteps();
+    var from = { x: icePos.x, y: icePos.y };
+    icePos = { x: x, y: y };
+    var dur = Math.max(240, Math.min(560, dist * 130));
+    tone(520, 880, dur / 1000, "sine", 0.035);
+    /* 滑痕 */
+    var trail = document.createElement("span");
+    trail.className = "iceTrail";
+    var cellPct = 12.5;
+    if (d[0] !== 0) {
+      trail.style.left = (Math.min(from.x, x) * cellPct + 3) + "%";
+      trail.style.top = (from.y * cellPct + 5.4) + "%";
+      trail.style.width = (dist * cellPct) + "%";
+      trail.style.height = "1.7%";
+    } else {
+      trail.style.left = (from.x * cellPct + 5.4) + "%";
+      trail.style.top = (Math.min(from.y, y) * cellPct + 3) + "%";
+      trail.style.width = "1.7%";
+      trail.style.height = (dist * cellPct) + "%";
+    }
+    iceBoardEl.appendChild(trail);
+    trail.animate([{ opacity: 0.9 }, { opacity: 0 }],
+      { duration: dur + 320, easing: "ease-out", fill: "forwards" });
+    setTimeout(function () { trail.remove(); }, dur + 360);
+    iceOrbEl.classList.remove("bump");
+    iceOrbEl.style.transition =
+      "transform " + dur + "ms cubic-bezier(.25,.75,.3,1)";
+    iceOrbEl.style.transform = iceOrbTransform(icePos);
+    setTimeout(function () {
+      if (!icePuzzleOpen) { iceBusy = false; return; }
+      if (hit === "crack") {
+        tone(660, 196, 0.32, "sine", 0.07);
+        vibrate([20, 40, 30]);
+        iceOrbEl.classList.add("fall");
+        setTimeout(function () {
+          if (icePuzzleOpen) resetIce();
+          else iceBusy = false;
+        }, 360);
+        return;
+      }
+      tone(330, 247, 0.09, "triangle", 0.055);
+      vibrate(12);
+      iceOrbEl.classList.remove("bump");
+      void iceOrbEl.offsetWidth;
+      iceOrbEl.classList.add("bump");
+      iceBusy = false;
+      if (hit === "key") {
+        iceDone = true;
+        tone(880, 1318, 0.16, "sine", 0.07);
+        tone(1318, 1760, 0.2, "sine", 0.06, 0.1);
+        vibrate([16, 30, 40]);
+        if (!chSave.flags) chSave.flags = {};
+        chSave.flags.ice22Clear = true;
+        if (!chSave.flags.ice22Best ||
+            iceSteps < chSave.flags.ice22Best)
+          chSave.flags.ice22Best = iceSteps;
+        chPersist();
+        var clear = iceEl.querySelector(".iceClear");
+        clear.querySelector(".st").textContent =
+          "步數 " + iceSteps + "・最佳 " + chSave.flags.ice22Best;
+        setTimeout(function () {
+          if (icePuzzleOpen) clear.hidden = false;
+        }, 320);
+      }
+    }, dur + 20);
+  }
+  /* 鍵盤方向鍵滑珠（攔截地圖的鏡頭鍵） */
+  document.addEventListener("keydown", function (e) {
+    if (!icePuzzleOpen) return;
+    var k = e.key.toLowerCase();
+    var dir = { arrowup: "up", w: "up", arrowdown: "down", s: "down",
+                arrowleft: "left", a: "left",
+                arrowright: "right", d: "right" }[k];
+    if (!dir) return;
+    e.preventDefault();
+    e.stopPropagation();
+    iceSlide(dir);
+  }, true);
+})();
 </script>
 </body>
 </html>
